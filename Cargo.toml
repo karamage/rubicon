@@ -1,0 +1,35 @@
+[package]
+name = "rubicon"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+description = "Lint the logic of natural-language Markdown specs, lift them into structured data, and compile them into a deterministic meta-lang Quality Gate."
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+repository = "https://github.com/karamage/rubicon"
+keywords = ["specification", "markdown", "linter", "quality-gate", "formal-verification"]
+categories = ["development-tools", "command-line-utilities", "text-processing"]
+
+[[bin]]
+name = "rubicon"
+path = "src/main.rs"
+
+[lib]
+name = "rubicon"
+path = "src/lib.rs"
+
+[dependencies]
+meta-lang = { git = "https://github.com/karamage/meta-lang", tag = "v0.2.1" }
+pulldown-cmark = { version = "0.13", default-features = false }
+clap = { version = "4.5", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+regex = "1"
+sha2 = "0.10"
+unicode-width = "0.2"
+unicode-normalization = "0.1"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

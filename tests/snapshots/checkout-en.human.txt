@@ -1,0 +1,5 @@
+examples/checkout-en/spec.md · 4 requirements (MUST 4) · 1 decision table · 1 state machine · 1 numeric constraint · 1 scenario · 3 terms
+  ✓ decision `fee` :40 complete and disjoint: 4 rows cover all 36 input partitions; 36 test vectors
+  ✓ machine `Order lifecycle` :51 5 states, 4 transitions, deadlock freedom proved over the full state space; 4 reachability goals witnessed
+  formalization ████████████████████ 100% / min 80%  4/4 normative statements gated · proved 2 · checked 1 · traced 1 · none 0
+✓ no errors · 0 warnings · 0 notes

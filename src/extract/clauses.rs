@@ -1,0 +1,168 @@
+//! Labeled clauses under a requirement (`根拠: ...`, `Verify: ...`) and
+//! Given/When/Then steps, recognized in Japanese and English.
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ClauseKind {
+    Rationale,
+    Verify,
+    Hint,
+    Trace,
+    Depends,
+    Priority,
+    /// Test a decision table against the implementation (`bind cli "…"`).
+    Bind,
+    Note,
+    Acceptance,
+    Given,
+    When,
+    Then,
+    And,
+    Initial,
+    Terminal,
+    Policy,
+}
+
+const LABELS: &[(ClauseKind, &[&str])] = &[
+    (
+        ClauseKind::Rationale,
+        &["根拠", "理由", "背景", "目的", "rationale", "reason", "why", "background", "motivation"],
+    ),
+    (
+        ClauseKind::Verify,
+        &[
+            "検証",
+            "検査",
+            "チェック",
+            "ゲート",
+            "判定方法",
+            "検証方法",
+            "verify",
+            "verification",
+            "check",
+            "checks",
+            "gate",
+            "enforce",
+            "enforced by",
+        ],
+    ),
+    (
+        ClauseKind::Hint,
+        &["ヒント", "修正方法", "対処", "対処法", "hint", "fix", "remedy", "how to fix"],
+    ),
+    (
+        ClauseKind::Trace,
+        &["テスト", "トレース", "試験", "trace", "traces", "test", "tests", "tested by"],
+    ),
+    (
+        ClauseKind::Depends,
+        &[
+            "依存",
+            "関連",
+            "参照",
+            "関連要件",
+            "depends",
+            "depends on",
+            "refs",
+            "references",
+            "see",
+            "related",
+            "see also",
+        ],
+    ),
+    (ClauseKind::Priority, &["優先度", "重要度", "priority", "moscow"]),
+    (ClauseKind::Bind, &["照合", "実装照合", "バインド", "bind", "binding", "conformance"]),
+    (
+        ClauseKind::Note,
+        &["備考", "補足", "注記", "注意", "メモ", "note", "notes", "remark", "remarks", "example", "例"],
+    ),
+    (
+        ClauseKind::Acceptance,
+        &[
+            "受け入れ条件",
+            "受入条件",
+            "受け入れ基準",
+            "受入基準",
+            "シナリオ",
+            "acceptance",
+            "acceptance criteria",
+            "scenario",
+        ],
+    ),
+    (ClauseKind::Given, &["前提", "given"]),
+    (ClauseKind::When, &["もし", "操作", "when"]),
+    (ClauseKind::Then, &["ならば", "期待", "期待結果", "結果", "then"]),
+    (ClauseKind::And, &["かつ", "and", "but"]),
+    (ClauseKind::Initial, &["初期状態", "開始状態", "initial", "initial state", "start state"]),
+    (
+        ClauseKind::Terminal,
+        &[
+            "終了状態",
+            "最終状態",
+            "終端状態",
+            "完了状態",
+            "terminal",
+            "terminal states",
+            "final",
+            "final states",
+            "end states",
+        ],
+    ),
+    (ClauseKind::Policy, &["評価順", "優先順位", "policy"]),
+];
+
+/// Split `Label: value` (half- or full-width colon). Gherkin steps may also
+/// be written without a colon (`Given a user ...`).
+pub fn parse_clause(text: &str) -> Option<(ClauseKind, String)> {
+    let t = text.trim();
+    // Label with colon.
+    let colon = t.char_indices().find(|&(_, c)| c == ':' || c == '：').map(|(i, c)| (i, c.len_utf8()));
+    if let Some((i, w)) = colon {
+        let label = t[..i].trim().trim_matches('*').trim().to_lowercase();
+        if label.chars().count() <= 24 {
+            for (kind, words) in LABELS {
+                if words.contains(&label.as_str()) {
+                    return Some((*kind, t[i + w..].trim().to_string()));
+                }
+            }
+        }
+    }
+    // Gherkin keyword without colon.
+    let first: String = t.chars().take_while(|c| c.is_ascii_alphabetic()).collect();
+    let rest = t[first.len()..].trim_start();
+    if !rest.is_empty() && t[first.len()..].starts_with(' ') {
+        match first.as_str() {
+            "Given" => return Some((ClauseKind::Given, rest.to_string())),
+            "When" => return Some((ClauseKind::When, rest.to_string())),
+            "Then" => return Some((ClauseKind::Then, rest.to_string())),
+            "And" | "But" => return Some((ClauseKind::And, rest.to_string())),
+            _ => {}
+        }
+    }
+    None
+}
+
+/// Split a comma/space separated list of identifiers or globs.
+pub fn split_list(s: &str) -> Vec<String> {
+    s.split(|c: char| c == ',' || c == '、' || c == '，' || c.is_whitespace())
+        .map(|x| x.trim().trim_matches('`').trim().to_string())
+        .filter(|x| !x.is_empty())
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn labels() {
+        assert_eq!(
+            parse_clause("根拠：障害 #142 の再発防止"),
+            Some((ClauseKind::Rationale, "障害 #142 の再発防止".into()))
+        );
+        assert_eq!(parse_clause("**Verify**: `file \"a\" exists`").map(|x| x.0), Some(ClauseKind::Verify));
+        assert_eq!(parse_clause("Given a logged-in user").map(|x| x.0), Some(ClauseKind::Given));
+        assert_eq!(parse_clause("終了状態: 出荷済み, 取消"), Some((ClauseKind::Terminal, "出荷済み, 取消".into())));
+        assert_eq!(parse_clause("金額は整数とする: 例外なし"), None);
+        assert_eq!(parse_clause("Whenever possible"), None);
+    }
+}

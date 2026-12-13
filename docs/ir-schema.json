@@ -1,0 +1,1052 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/karamage/rubicon/blob/main/docs/ir-schema.json",
+  "title": "rubicon.spec/v1",
+  "description": "Structured primary data lifted from a Markdown specification by `rubicon emit --to ir`. Deterministic: the same Markdown always yields byte-identical JSON. Within v1, fields are only added, never removed or renamed.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "rubicon.spec/v1"
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "lines": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "lines"
+      ],
+      "additionalProperties": false
+    },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "meta-lang spec name"
+        },
+        "title": {
+          "type": "string"
+        },
+        "tier": {
+          "enum": [
+            "prototype",
+            "standard",
+            "critical"
+          ]
+        },
+        "lang": {
+          "enum": [
+            "en",
+            "ja"
+          ]
+        },
+        "version": {
+          "type": "string"
+        },
+        "protect": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "trace": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min_coverage": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "gate": {
+          "type": "string"
+        },
+        "disable": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "tier",
+        "lang",
+        "protect",
+        "trace",
+        "disable"
+      ],
+      "additionalProperties": false
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "anchor": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based line in the Markdown source"
+          },
+          "parent": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "index into `sections`"
+          }
+        },
+        "required": [
+          "anchor",
+          "title",
+          "level",
+          "line"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "glossary": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "type": "string"
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "definition": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based line in the Markdown source"
+          }
+        },
+        "required": [
+          "term",
+          "definition",
+          "line"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "types": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/typedef"
+      }
+    },
+    "requirements": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/requirement"
+      }
+    },
+    "statements": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/statement"
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/decision"
+      }
+    },
+    "machines": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/machine"
+      }
+    },
+    "constraints": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/constraint"
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/scenario"
+      }
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/reference"
+      }
+    },
+    "embedded": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/embedded"
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "properties": {
+        "requirements": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "by_strength": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "normative": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unidentified": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "decisions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "machines": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "constraints": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scenarios": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "terms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "verification": {
+          "type": "object",
+          "properties": {
+            "proved": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "checked": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "traced": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "none": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "proved",
+            "checked",
+            "traced",
+            "none"
+          ],
+          "additionalProperties": false
+        },
+        "coverage": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "share of normative statements a deterministic check can fail"
+        }
+      },
+      "required": [
+        "requirements",
+        "by_strength",
+        "normative",
+        "unidentified",
+        "decisions",
+        "machines",
+        "constraints",
+        "scenarios",
+        "terms",
+        "verification",
+        "coverage"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema",
+    "source",
+    "meta",
+    "sections",
+    "glossary",
+    "types",
+    "requirements",
+    "statements",
+    "decisions",
+    "machines",
+    "constraints",
+    "scenarios",
+    "references",
+    "embedded",
+    "metrics"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "variant": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "description": "as written in the Markdown"
+        },
+        "ident": {
+          "type": "string",
+          "description": "ASCII identifier used in meta-lang"
+        }
+      },
+      "required": [
+        "label",
+        "ident"
+      ],
+      "additionalProperties": false
+    },
+    "typedef": {
+      "type": "object",
+      "description": "A type: declared in a types section or a column annotation, inferred from one table, or derived from numeric constraints.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "ident": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "enum",
+            "int",
+            "bool"
+          ]
+        },
+        "variants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/variant"
+          }
+        },
+        "min": {
+          "type": "integer"
+        },
+        "max": {
+          "type": "integer"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "1-based line in the Markdown source"
+        },
+        "origin": {
+          "enum": [
+            "declared",
+            "inferred",
+            "constraint"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "ident",
+        "kind",
+        "line",
+        "origin"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "enum"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "variants"
+        ]
+      }
+    },
+    "pattern": {
+      "type": "object",
+      "description": "A normalized table cell.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "any",
+            "int",
+            "bool",
+            "enum",
+            "str",
+            "range",
+            "alt",
+            "expr"
+          ]
+        },
+        "value": {},
+        "label": {
+          "type": "string"
+        },
+        "ident": {
+          "type": "string"
+        },
+        "min": {
+          "type": "integer"
+        },
+        "max": {
+          "type": "integer"
+        },
+        "of": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/pattern"
+          }
+        },
+        "source": {
+          "type": "string"
+        },
+        "raw": {
+          "type": "string",
+          "description": "the cell as written"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "cell": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/pattern"
+        }
+      ],
+      "required": [
+        "raw"
+      ]
+    },
+    "column": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "ident": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "description": "meta-lang type expression"
+        },
+        "unit": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "ident",
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "verdict": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "proved",
+            "bounded",
+            "failed",
+            "skipped"
+          ]
+        },
+        "detail": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "requirement": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "strength": {
+          "enum": [
+            "must",
+            "must_not",
+            "should",
+            "should_not",
+            "may"
+          ]
+        },
+        "keyword": {
+          "type": "string",
+          "description": "the modal phrase as written"
+        },
+        "section": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "index into `sections`"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "1-based line in the Markdown source"
+        },
+        "end_line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "1-based line in the Markdown source"
+        },
+        "rationale": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "hints": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "traces": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "glob of tests that must mention the id"
+          }
+        },
+        "depends": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "priority": {
+          "type": "string"
+        },
+        "binds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "meta-lang bind target that tests the requirement's decision tables against the implementation"
+          }
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "index into `embedded`"
+          }
+        },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "index into `decisions`"
+          }
+        },
+        "machines": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "index into `machines`"
+          }
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "index into `constraints`"
+          }
+        },
+        "scenarios": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "index into `scenarios`"
+          }
+        },
+        "verification": {
+          "enum": [
+            "none",
+            "traced",
+            "checked",
+            "proved"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "line",
+        "end_line",
+        "verification"
+      ],
+      "additionalProperties": false
+    },
+    "statement": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "strength": {
+          "enum": [
+            "must",
+            "must_not",
+            "should",
+            "should_not",
+            "may"
+          ]
+        },
+        "keyword": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "1-based line in the Markdown source"
+        },
+        "section": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "index into `sections`"
+        }
+      },
+      "required": [
+        "text",
+        "strength",
+        "keyword",
+        "line"
+      ],
+      "additionalProperties": false,
+      "description": "A normative sentence that carries no requirement id."
+    },
+    "decision": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "ident": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "1-based line in the Markdown source"
+        },
+        "requirement": {
+          "type": "string"
+        },
+        "section": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "index into `sections`"
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/column"
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/column"
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "line": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "1-based line in the Markdown source"
+              },
+              "inputs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/cell"
+                }
+              },
+              "outputs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/cell"
+                }
+              }
+            },
+            "required": [
+              "line",
+              "inputs",
+              "outputs"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "policy": {
+          "enum": [
+            "disjoint",
+            "first_match"
+          ]
+        },
+        "verdict": {
+          "$ref": "#/$defs/verdict"
+        }
+      },
+      "required": [
+        "name",
+        "ident",
+        "line",
+        "inputs",
+        "outputs",
+        "rows",
+        "policy"
+      ],
+      "additionalProperties": false
+    },
+    "machine": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "ident": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "1-based line in the Markdown source"
+        },
+        "requirement": {
+          "type": "string"
+        },
+        "section": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "index into `sections`"
+        },
+        "state_type": {
+          "type": "string"
+        },
+        "states": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/variant"
+          }
+        },
+        "initial": {
+          "type": "string",
+          "description": "state ident"
+        },
+        "terminal": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "transitions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string"
+              },
+              "event": {
+                "type": "string"
+              },
+              "event_ident": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "guard": {
+                "type": "string"
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "1-based line in the Markdown source"
+              }
+            },
+            "required": [
+              "from",
+              "event",
+              "event_ident",
+              "to",
+              "line"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "source": {
+          "enum": [
+            "table",
+            "mermaid"
+          ]
+        },
+        "verdict": {
+          "$ref": "#/$defs/verdict"
+        }
+      },
+      "required": [
+        "name",
+        "ident",
+        "line",
+        "state_type",
+        "states",
+        "terminal",
+        "transitions",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "constraint": {
+      "type": "object",
+      "properties": {
+        "subject": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string",
+          "description": "grouping key: normalized subject and unit family"
+        },
+        "lower": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "inclusive": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "value",
+            "inclusive"
+          ],
+          "additionalProperties": false
+        },
+        "upper": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "inclusive": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "value",
+            "inclusive"
+          ],
+          "additionalProperties": false
+        },
+        "unit": {
+          "type": "string"
+        },
+        "canonical_unit": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "1-based line in the Markdown source"
+        },
+        "requirement": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "subject",
+        "key",
+        "text",
+        "line"
+      ],
+      "additionalProperties": false
+    },
+    "scenario": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "1-based line in the Markdown source"
+        },
+        "requirement": {
+          "type": "string"
+        },
+        "given": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "when": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "then": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "line",
+        "given",
+        "when",
+        "then"
+      ],
+      "additionalProperties": false
+    },
+    "reference": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "requirement",
+            "anchor"
+          ]
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "1-based line in the Markdown source"
+        },
+        "resolved": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "target",
+        "kind",
+        "line",
+        "resolved"
+      ],
+      "additionalProperties": false
+    },
+    "embedded": {
+      "type": "object",
+      "properties": {
+        "requirement": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "1-based line in the Markdown source"
+        },
+        "kind": {
+          "enum": [
+            "inline",
+            "block",
+            "program"
+          ]
+        },
+        "scope": {
+          "enum": [
+            "top",
+            "spec",
+            "requirement",
+            "program"
+          ]
+        },
+        "formal": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "source",
+        "line",
+        "kind",
+        "scope",
+        "formal"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

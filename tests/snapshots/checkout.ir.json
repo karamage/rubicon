@@ -1,0 +1,473 @@
+{
+  "schema": "rubicon.spec/v1",
+  "source": {
+    "path": "examples/checkout/spec.md",
+    "sha256": "9a23b5ffcd3ac7afb7cb4595c043492d9fc2c2c664d0d0a7deb108822abc147d",
+    "lines": 68
+  },
+  "meta": {
+    "name": "checkout",
+    "title": "決済仕様",
+    "tier": "standard",
+    "lang": "ja",
+    "protect": [],
+    "trace": [],
+    "min_coverage": 80,
+    "disable": []
+  },
+  "sections": [
+    {
+      "anchor": "決済仕様",
+      "title": "決済仕様",
+      "level": 1,
+      "line": 8
+    },
+    {
+      "anchor": "用語",
+      "title": "用語",
+      "level": 2,
+      "line": 14,
+      "parent": 0
+    },
+    {
+      "anchor": "型",
+      "title": "型",
+      "level": 2,
+      "line": 22,
+      "parent": 0
+    },
+    {
+      "anchor": "金額の扱い",
+      "title": "金額の扱い",
+      "level": 2,
+      "line": 27,
+      "parent": 0
+    },
+    {
+      "anchor": "手数料",
+      "title": "手数料",
+      "level": 2,
+      "line": 34,
+      "parent": 0
+    },
+    {
+      "anchor": "注文の状態遷移",
+      "title": "注文の状態遷移",
+      "level": 2,
+      "line": 47,
+      "parent": 0
+    },
+    {
+      "anchor": "性能",
+      "title": "性能",
+      "level": 2,
+      "line": 61,
+      "parent": 0
+    }
+  ],
+  "glossary": [
+    {
+      "term": "注文",
+      "definition": "購入者が確定した商品と金額の組",
+      "line": 18
+    },
+    {
+      "term": "加盟店",
+      "definition": "決済サービスを利用して販売する事業者",
+      "line": 19
+    },
+    {
+      "term": "手数料",
+      "definition": "決済ごとに加盟店が負担する金額",
+      "line": 20
+    }
+  ],
+  "types": [
+    {
+      "name": "プラン",
+      "ident": "Plan",
+      "kind": "enum",
+      "variants": [
+        {
+          "label": "無料",
+          "ident": "Free"
+        },
+        {
+          "label": "プロ",
+          "ident": "Pro"
+        },
+        {
+          "label": "チーム",
+          "ident": "Team"
+        }
+      ],
+      "line": 24,
+      "origin": "declared"
+    },
+    {
+      "name": "金額",
+      "ident": "Amount",
+      "kind": "int",
+      "min": 0,
+      "max": 1000000,
+      "line": 25,
+      "origin": "declared"
+    },
+    {
+      "name": "注文の状態遷移 state",
+      "ident": "ORD001State",
+      "kind": "enum",
+      "variants": [
+        {
+          "label": "下書き",
+          "ident": "Draft"
+        },
+        {
+          "label": "支払待ち",
+          "ident": "AwaitingPayment"
+        },
+        {
+          "label": "支払済み",
+          "ident": "Paid"
+        },
+        {
+          "label": "取消",
+          "ident": "Cancelled"
+        },
+        {
+          "label": "出荷済み",
+          "ident": "Shipped"
+        }
+      ],
+      "line": 54,
+      "origin": "inferred"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "PAY-001",
+      "text": "金額は日本円の整数で扱い、浮動小数点を使ってはならない。",
+      "strength": "must_not",
+      "keyword": "てはならない",
+      "section": 3,
+      "line": 29,
+      "end_line": 29,
+      "rationale": [
+        "丸め誤差による過請求（障害 #142）の再発防止"
+      ],
+      "hints": [
+        "金額は整数の円で扱い、表示するときだけ整形してください"
+      ],
+      "checks": [
+        0
+      ],
+      "verification": "checked"
+    },
+    {
+      "id": "FEE-001",
+      "text": "加盟店の手数料は次の判定表に従わなければならない。",
+      "strength": "must",
+      "keyword": "なければならない",
+      "section": 4,
+      "line": 36,
+      "end_line": 36,
+      "decisions": [
+        0
+      ],
+      "verification": "proved"
+    },
+    {
+      "id": "ORD-001",
+      "text": "注文の状態は次の遷移表に従わなければならない。",
+      "strength": "must",
+      "keyword": "なければならない",
+      "section": 5,
+      "line": 49,
+      "end_line": 49,
+      "machines": [
+        0
+      ],
+      "verification": "proved"
+    },
+    {
+      "id": "PERF-001",
+      "text": "決済APIの応答時間は500ms以内でなければならない。",
+      "strength": "must",
+      "keyword": "なければならない",
+      "section": 6,
+      "line": 63,
+      "end_line": 63,
+      "traces": [
+        "tests/perf/**"
+      ],
+      "constraints": [
+        0
+      ],
+      "scenarios": [
+        0
+      ],
+      "verification": "traced"
+    }
+  ],
+  "statements": [],
+  "decisions": [
+    {
+      "name": "手数料",
+      "ident": "fee",
+      "line": 40,
+      "requirement": "FEE-001",
+      "section": 4,
+      "inputs": [
+        {
+          "label": "プラン",
+          "ident": "plan",
+          "type": "Plan"
+        },
+        {
+          "label": "金額",
+          "ident": "amount",
+          "type": "Amount"
+        }
+      ],
+      "outputs": [
+        {
+          "label": "手数料",
+          "ident": "fee",
+          "type": "Int"
+        }
+      ],
+      "rows": [
+        {
+          "line": 42,
+          "inputs": [
+            {
+              "raw": "無料",
+              "kind": "enum",
+              "label": "無料",
+              "ident": "Free"
+            },
+            {
+              "raw": "0〜999",
+              "kind": "range",
+              "min": 0,
+              "max": 999
+            }
+          ],
+          "outputs": [
+            {
+              "raw": "0",
+              "kind": "int",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "line": 43,
+          "inputs": [
+            {
+              "raw": "無料",
+              "kind": "enum",
+              "label": "無料",
+              "ident": "Free"
+            },
+            {
+              "raw": "1,000以上",
+              "kind": "range",
+              "min": 1000
+            }
+          ],
+          "outputs": [
+            {
+              "raw": "50",
+              "kind": "int",
+              "value": 50
+            }
+          ]
+        },
+        {
+          "line": 44,
+          "inputs": [
+            {
+              "raw": "プロ",
+              "kind": "enum",
+              "label": "プロ",
+              "ident": "Pro"
+            },
+            {
+              "raw": "-",
+              "kind": "any"
+            }
+          ],
+          "outputs": [
+            {
+              "raw": "0",
+              "kind": "int",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "line": 45,
+          "inputs": [
+            {
+              "raw": "チーム",
+              "kind": "enum",
+              "label": "チーム",
+              "ident": "Team"
+            },
+            {
+              "raw": "-",
+              "kind": "any"
+            }
+          ],
+          "outputs": [
+            {
+              "raw": "0",
+              "kind": "int",
+              "value": 0
+            }
+          ]
+        }
+      ],
+      "policy": "disjoint",
+      "verdict": {
+        "status": "proved",
+        "detail": "complete and disjoint: 4 rows cover all 36 input partitions; 36 test vectors"
+      }
+    }
+  ],
+  "machines": [
+    {
+      "name": "注文の状態遷移",
+      "ident": "ORD001",
+      "line": 54,
+      "requirement": "ORD-001",
+      "section": 5,
+      "state_type": "ORD001State",
+      "states": [
+        {
+          "label": "下書き",
+          "ident": "Draft"
+        },
+        {
+          "label": "支払待ち",
+          "ident": "AwaitingPayment"
+        },
+        {
+          "label": "支払済み",
+          "ident": "Paid"
+        },
+        {
+          "label": "取消",
+          "ident": "Cancelled"
+        },
+        {
+          "label": "出荷済み",
+          "ident": "Shipped"
+        }
+      ],
+      "initial": "Draft",
+      "terminal": [
+        "Shipped",
+        "Cancelled"
+      ],
+      "transitions": [
+        {
+          "from": "Draft",
+          "event": "確定",
+          "event_ident": "submit",
+          "to": "AwaitingPayment",
+          "line": 56
+        },
+        {
+          "from": "AwaitingPayment",
+          "event": "支払",
+          "event_ident": "pay",
+          "to": "Paid",
+          "line": 57
+        },
+        {
+          "from": "AwaitingPayment",
+          "event": "取消",
+          "event_ident": "cancel",
+          "to": "Cancelled",
+          "line": 58
+        },
+        {
+          "from": "Paid",
+          "event": "出荷",
+          "event_ident": "ship",
+          "to": "Shipped",
+          "line": 59
+        }
+      ],
+      "source": "table",
+      "verdict": {
+        "status": "proved",
+        "detail": "5 states, 4 transitions, deadlock freedom proved over the full state space; 4 reachability goals witnessed"
+      }
+    }
+  ],
+  "constraints": [
+    {
+      "subject": "決済APIの応答時間",
+      "key": "決済apiの応答時間@ms",
+      "upper": {
+        "value": 500.0,
+        "inclusive": true
+      },
+      "unit": "ms",
+      "text": "決済APIの応答時間は500ms以内",
+      "line": 63,
+      "requirement": "PERF-001"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "平常時の応答",
+      "line": 65,
+      "requirement": "PERF-001",
+      "given": [
+        "加盟店がプロプランで契約している"
+      ],
+      "when": [
+        "1,000円の決済を依頼する"
+      ],
+      "then": [
+        "500ms以内に承認結果が返る"
+      ]
+    }
+  ],
+  "references": [],
+  "embedded": [
+    {
+      "requirement": "PAY-001",
+      "source": "files \"src/payments/**/*.ts\" must not contain /parseFloat|toFixed/",
+      "line": 31,
+      "kind": "inline",
+      "scope": "requirement",
+      "formal": false
+    }
+  ],
+  "metrics": {
+    "requirements": 4,
+    "by_strength": {
+      "MUST": 3,
+      "MUST NOT": 1
+    },
+    "normative": 4,
+    "unidentified": 0,
+    "decisions": 1,
+    "machines": 1,
+    "constraints": 1,
+    "scenarios": 1,
+    "terms": 3,
+    "verification": {
+      "proved": 2,
+      "checked": 1,
+      "traced": 1,
+      "none": 0
+    },
+    "coverage": 100
+  }
+}

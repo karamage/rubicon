@@ -1,0 +1,38 @@
+---
+name: rubicon
+description: Check, structure and gate Markdown specifications with the rubicon CLI. Use when writing or editing a spec, requirements or design document in Markdown (spec.md, SPEC.md, specs/, docs/specs/), when a requirement id like PAY-001 appears, when asked whether a spec is complete or consistent, and before reporting implementation work done in a repository that has a rubicon gate. Also use for decision tables, state transition tables and acceptance criteria written in Markdown.
+---
+
+# rubicon
+
+rubicon checks the logic of a Markdown spec, proves its decision tables and state machines with meta-lang, and runs the generated Quality Gate against the code. Its output is deterministic. Trust it over your own reading of the spec.
+
+## When you edit a spec
+
+1. Run `rubicon check <spec> --format agent` after every edit.
+2. Fix findings in the Markdown in the order given. Errors first. A counterexample (`uncovered input: (plan: Team, months: 0)`) names the case to add, so add a row for it and do not delete the column.
+3. Do not silence findings with `<!-- rubicon-disable -->` unless the user asks. A vague word (`RB0301`) needs a number, not a suppression. If you do not know the number, ask the user.
+4. Keep formalization coverage from going down. Give each new MUST a `Verify:` check, a decision table, a state machine or a `Trace:` glob.
+5. Run `rubicon build <spec>` and include the regenerated `.meta` in the same change. CI runs `rubicon build --check`.
+
+How to write each construct: `docs/writing-specs.md` in the rubicon repository, or `rubicon init` for a starter file. `rubicon explain <CODE>` explains any finding.
+
+## When you implement against a spec
+
+1. Read the spec, not only the task. Requirement ids are the contract.
+2. Before you report the work done, run `rubicon gate <spec> --format agent`.
+3. If the gate fails, fix the implementation. Never edit the spec, the generated `.meta`, `meta.lock` or protected test files to make the gate pass. Those files are the judge. A `RULER` failure means a protected file changed: revert that change.
+4. If you believe the spec itself is wrong, stop and tell the user which requirement and why. Do not change it yourself.
+
+## Commands
+
+| Command | Use |
+|---|---|
+| `rubicon check [paths] --format agent` | findings as a numbered fix list |
+| `rubicon check --strict --min-coverage 80` | also fail on warnings or low coverage |
+| `rubicon build <spec> [--check]` | write (or verify) the gate |
+| `rubicon gate <spec> --format agent` | run the gate against the code |
+| `rubicon emit <spec> --to ir\|meta\|gherkin\|trace` | structured views of the spec |
+| `rubicon explain [CODE]` | what a rule means and how to fix it |
+
+Exit codes: 0 clean, 1 findings or gate failure, 2 usage error.

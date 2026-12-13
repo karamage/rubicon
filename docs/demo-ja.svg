@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1102" height="803" viewBox="0 0 1102 803" role="img" aria-label="rubicon check examples/broken/spec.md">
+<rect width="1102" height="803" rx="10" fill="#0d1117"/>
+<circle cx="20" cy="18" r="6" fill="#ff5f57"/><circle cx="40" cy="18" r="6" fill="#febc2e"/><circle cx="60" cy="18" r="6" fill="#28c840"/>
+<text x="551.0" y="22" fill="#8b949e" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="13" text-anchor="middle">rubicon check examples/broken/spec.md</text>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Noto Sans Mono CJK JP',monospace" font-size="14" xml:space="preserve">
+<text x="18.0" y="48" fill="#ff7b72" font-weight="bold" textLength="109.2" lengthAdjust="spacingAndGlyphs">error[RB0501]</text>
+<text x="127.2" y="48" fill="#c9d1d9" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">:</text>
+<text x="135.6" y="48" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="144.0" y="48" fill="#c9d1d9" font-weight="bold" textLength="403.2" lengthAdjust="spacingAndGlyphs">判定表がすべての入力を網羅していません: `割引率`</text>
+<text x="18.0" y="67" fill="#c9d1d9" textLength="16.8" lengthAdjust="spacingAndGlyphs">  </text>
+<text x="34.8" y="67" fill="#58a6ff" font-weight="bold" textLength="25.2" lengthAdjust="spacingAndGlyphs">--&gt;</text>
+<text x="60.0" y="67" fill="#c9d1d9" textLength="226.8" lengthAdjust="spacingAndGlyphs"> examples/broken/spec.md:37</text>
+<text x="18.0" y="86" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="86" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="18.0" y="105" fill="#58a6ff" font-weight="bold" textLength="16.8" lengthAdjust="spacingAndGlyphs">37</text>
+<text x="34.8" y="105" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="43.2" y="105" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="51.6" y="105" fill="#c9d1d9" textLength="294.0" lengthAdjust="spacingAndGlyphs"> | プラン | 契約月数 | → | 割引率 |</text>
+<text x="18.0" y="124" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="124" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">=</text>
+<text x="51.6" y="124" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="60.0" y="124" fill="#c9d1d9" font-weight="bold" textLength="42.0" lengthAdjust="spacingAndGlyphs">note:</text>
+<text x="102.0" y="124" fill="#c9d1d9" textLength="504.0" lengthAdjust="spacingAndGlyphs"> どの行にも当てはまらない入力: (プラン: チーム, 契約月数: 0)</text>
+<text x="18.0" y="143" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="143" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">=</text>
+<text x="51.6" y="143" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="60.0" y="143" fill="#c9d1d9" font-weight="bold" textLength="42.0" lengthAdjust="spacingAndGlyphs">help:</text>
+<text x="102.0" y="143" fill="#c9d1d9" textLength="638.4" lengthAdjust="spacingAndGlyphs"> 漏れているケースの行を追加するか、全入力列が `-` の最終行を追加してください</text>
+<text x="18.0" y="181" fill="#ff7b72" font-weight="bold" textLength="109.2" lengthAdjust="spacingAndGlyphs">error[RB0502]</text>
+<text x="127.2" y="181" fill="#c9d1d9" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">:</text>
+<text x="135.6" y="181" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="144.0" y="181" fill="#c9d1d9" font-weight="bold" textLength="436.8" lengthAdjust="spacingAndGlyphs">判定表の行が重なり、結果が食い違っています: `割引率`</text>
+<text x="18.0" y="200" fill="#c9d1d9" textLength="16.8" lengthAdjust="spacingAndGlyphs">  </text>
+<text x="34.8" y="200" fill="#58a6ff" font-weight="bold" textLength="25.2" lengthAdjust="spacingAndGlyphs">--&gt;</text>
+<text x="60.0" y="200" fill="#c9d1d9" textLength="226.8" lengthAdjust="spacingAndGlyphs"> examples/broken/spec.md:41</text>
+<text x="18.0" y="219" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="219" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="18.0" y="238" fill="#58a6ff" font-weight="bold" textLength="16.8" lengthAdjust="spacingAndGlyphs">41</text>
+<text x="34.8" y="238" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="43.2" y="238" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="51.6" y="238" fill="#c9d1d9" textLength="226.8" lengthAdjust="spacingAndGlyphs"> | プロ | 12以上 | → | 10 |</text>
+<text x="18.0" y="257" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="257" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="18.0" y="276" fill="#58a6ff" font-weight="bold" textLength="16.8" lengthAdjust="spacingAndGlyphs">40</text>
+<text x="34.8" y="276" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="43.2" y="276" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="51.6" y="276" fill="#c9d1d9" textLength="210.0" lengthAdjust="spacingAndGlyphs"> | プロ | 0〜12 | → | 0 |</text>
+<text x="18.0" y="295" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="295" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="51.6" y="295" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="60.0" y="295" fill="#58a6ff" font-weight="bold" textLength="243.6" lengthAdjust="spacingAndGlyphs">- 最初に一致する行 (結果 `0`)</text>
+<text x="18.0" y="314" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="314" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">=</text>
+<text x="51.6" y="314" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="60.0" y="314" fill="#c9d1d9" font-weight="bold" textLength="42.0" lengthAdjust="spacingAndGlyphs">note:</text>
+<text x="102.0" y="314" fill="#c9d1d9" textLength="453.6" lengthAdjust="spacingAndGlyphs"> 2つの行に当てはまる入力: (プラン: プロ, 契約月数: 12)</text>
+<text x="18.0" y="333" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="333" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">=</text>
+<text x="51.6" y="333" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="60.0" y="333" fill="#c9d1d9" font-weight="bold" textLength="42.0" lengthAdjust="spacingAndGlyphs">help:</text>
+<text x="102.0" y="333" fill="#c9d1d9" textLength="982.8" lengthAdjust="spacingAndGlyphs"> 行の条件が重ならないようにするか、上の行を優先することを明記してください（`評価順: 上から` / `Policy: first match`）</text>
+<text x="18.0" y="371" fill="#ff7b72" font-weight="bold" textLength="109.2" lengthAdjust="spacingAndGlyphs">error[RB0701]</text>
+<text x="127.2" y="371" fill="#c9d1d9" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">:</text>
+<text x="135.6" y="371" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="144.0" y="371" fill="#c9d1d9" font-weight="bold" textLength="487.2" lengthAdjust="spacingAndGlyphs">数値制約が矛盾しています: `パスワード`: ≤ 8文字 ↔ ≥ 12文字</text>
+<text x="18.0" y="390" fill="#c9d1d9" textLength="16.8" lengthAdjust="spacingAndGlyphs">  </text>
+<text x="34.8" y="390" fill="#58a6ff" font-weight="bold" textLength="25.2" lengthAdjust="spacingAndGlyphs">--&gt;</text>
+<text x="60.0" y="390" fill="#c9d1d9" textLength="252.0" lengthAdjust="spacingAndGlyphs"> examples/broken/spec.md:46:15</text>
+<text x="18.0" y="409" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="409" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="18.0" y="428" fill="#58a6ff" font-weight="bold" textLength="16.8" lengthAdjust="spacingAndGlyphs">46</text>
+<text x="34.8" y="428" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="43.2" y="428" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="51.6" y="428" fill="#c9d1d9" textLength="369.6" lengthAdjust="spacingAndGlyphs"> - **SEC-002** パスワードは8文字以下とする。</text>
+<text x="18.0" y="447" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="447" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="51.6" y="447" fill="#c9d1d9" textLength="126.0" lengthAdjust="spacingAndGlyphs">               </text>
+<text x="177.6" y="447" fill="#ff7b72" font-weight="bold" textLength="176.4" lengthAdjust="spacingAndGlyphs">^^^^^^^^^^^^^^^^^^^^^</text>
+<text x="18.0" y="466" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="466" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="18.0" y="485" fill="#58a6ff" font-weight="bold" textLength="16.8" lengthAdjust="spacingAndGlyphs">45</text>
+<text x="34.8" y="485" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="43.2" y="485" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="51.6" y="485" fill="#c9d1d9" textLength="478.8" lengthAdjust="spacingAndGlyphs"> - **SEC-001** パスワードは12文字以上でなければならない。</text>
+<text x="18.0" y="504" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="504" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="51.6" y="504" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="60.0" y="504" fill="#58a6ff" font-weight="bold" textLength="218.4" lengthAdjust="spacingAndGlyphs">- &quot;パスワードは12文字以上&quot;</text>
+<text x="18.0" y="523" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="523" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">=</text>
+<text x="51.6" y="523" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="60.0" y="523" fill="#c9d1d9" font-weight="bold" textLength="42.0" lengthAdjust="spacingAndGlyphs">note:</text>
+<text x="102.0" y="523" fill="#c9d1d9" textLength="243.6" lengthAdjust="spacingAndGlyphs"> 両方を満たす値が存在しません</text>
+<text x="18.0" y="561" fill="#ff7b72" font-weight="bold" textLength="109.2" lengthAdjust="spacingAndGlyphs">error[RB0603]</text>
+<text x="127.2" y="561" fill="#c9d1d9" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">:</text>
+<text x="135.6" y="561" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="144.0" y="561" fill="#c9d1d9" font-weight="bold" textLength="747.6" lengthAdjust="spacingAndGlyphs">行き止まり: この状態から出る遷移がなく、終了状態でもありません: `停止中` (契約の状態遷移)</text>
+<text x="18.0" y="580" fill="#c9d1d9" textLength="16.8" lengthAdjust="spacingAndGlyphs">  </text>
+<text x="34.8" y="580" fill="#58a6ff" font-weight="bold" textLength="25.2" lengthAdjust="spacingAndGlyphs">--&gt;</text>
+<text x="60.0" y="580" fill="#c9d1d9" textLength="226.8" lengthAdjust="spacingAndGlyphs"> examples/broken/spec.md:60</text>
+<text x="18.0" y="599" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="599" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="18.0" y="618" fill="#58a6ff" font-weight="bold" textLength="16.8" lengthAdjust="spacingAndGlyphs">60</text>
+<text x="34.8" y="618" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="43.2" y="618" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="51.6" y="618" fill="#c9d1d9" textLength="243.6" lengthAdjust="spacingAndGlyphs"> | 有効 | 支払失敗 | 停止中 |</text>
+<text x="18.0" y="637" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="637" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">=</text>
+<text x="51.6" y="637" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="60.0" y="637" fill="#c9d1d9" font-weight="bold" textLength="42.0" lengthAdjust="spacingAndGlyphs">note:</text>
+<text x="102.0" y="637" fill="#c9d1d9" textLength="428.4" lengthAdjust="spacingAndGlyphs"> 経路: 試用中 --本登録--&gt; 有効 --支払失敗--&gt; 停止中</text>
+<text x="18.0" y="656" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="656" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">=</text>
+<text x="51.6" y="656" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="60.0" y="656" fill="#c9d1d9" font-weight="bold" textLength="42.0" lengthAdjust="spacingAndGlyphs">help:</text>
+<text x="102.0" y="656" fill="#c9d1d9" textLength="663.6" lengthAdjust="spacingAndGlyphs"> 出ていく遷移を追加するか、終了状態として宣言してください（`終了状態: &lt;状態&gt;`）</text>
+<text x="18.0" y="694" fill="#c9d1d9" font-weight="bold" textLength="193.2" lengthAdjust="spacingAndGlyphs">examples/broken/spec.md</text>
+<text x="211.2" y="694" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="219.6" y="694" fill="#c9d1d9" opacity="0.6" textLength="840.0" lengthAdjust="spacingAndGlyphs">· 13 要件 (MUST 11 · MUST NOT 1 · NONE 1) · 1 判定表 · 1 状態遷移 · 2 数値制約 · 1 シナリオ · 3 用語</text>
+<text x="18.0" y="713" fill="#c9d1d9" textLength="16.8" lengthAdjust="spacingAndGlyphs">  </text>
+<text x="34.8" y="713" fill="#ff7b72" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">✗</text>
+<text x="43.2" y="713" fill="#c9d1d9" textLength="142.8" lengthAdjust="spacingAndGlyphs"> 判定表 `割引率` </text>
+<text x="186.0" y="713" fill="#c9d1d9" opacity="0.6" textLength="100.8" lengthAdjust="spacingAndGlyphs">:37 反例あり</text>
+<text x="18.0" y="732" fill="#c9d1d9" textLength="16.8" lengthAdjust="spacingAndGlyphs">  </text>
+<text x="34.8" y="732" fill="#ff7b72" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">✗</text>
+<text x="43.2" y="732" fill="#c9d1d9" textLength="226.8" lengthAdjust="spacingAndGlyphs"> 状態遷移 `契約の状態遷移` </text>
+<text x="270.0" y="732" fill="#c9d1d9" opacity="0.6" textLength="100.8" lengthAdjust="spacingAndGlyphs">:57 反例あり</text>
+<text x="18.0" y="751" fill="#c9d1d9" textLength="294.0" lengthAdjust="spacingAndGlyphs">  形式化 ███░░░░░░░░░░░░░░░░░ 14%  </text>
+<text x="312.0" y="751" fill="#c9d1d9" opacity="0.6" textLength="579.6" lengthAdjust="spacingAndGlyphs">2/14 件の規範文をゲート化 · proved 2 · checked 0 · traced 0 · none 12</text>
+<text x="18.0" y="770" fill="#ff7b72" font-weight="bold" textLength="92.4" lengthAdjust="spacingAndGlyphs">✗ 12 エラー</text>
+<text x="110.4" y="770" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="118.8" y="770" fill="#c9d1d9" opacity="0.6" textLength="142.8" lengthAdjust="spacingAndGlyphs">· 8 警告 · 3 注記</text>
+</g></svg>

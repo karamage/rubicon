@@ -1,0 +1,83 @@
+rubicon: FAIL examples/broken/spec.md — 12 errors, 8 warnings; formalization 14%
+この順に修正してください（正本は Markdown です。生成された .meta は編集しないこと）:
+1. examples/broken/spec.md:25 RB0304 未確定のプレースホルダが残っています: `未定`
+   > - **BILL-004** 請求書の保存期間は未定。
+   fix: ゲートに使う前に値を確定するか、規範文の外へ移してください
+2. examples/broken/spec.md:26 RB0202 未定義の要件を参照しています `BILL-009`
+   > - **BILL-005** 返金は BILL-009 の承認後に行わなければならない。
+   fix: もしかして `BILL-001`?
+3. examples/broken/spec.md:27 RB0201 要件IDが重複しています `BILL-002`
+   > - **BILL-002** 請求書はPDFで発行しなければならない。
+   see examples/broken/spec.md:23: 最初の定義
+4. examples/broken/spec.md:37 RB0501 判定表がすべての入力を網羅していません: `割引率`
+   > | プラン | 契約月数 | → | 割引率 |
+   note: どの行にも当てはまらない入力: (プラン: チーム, 契約月数: 0)
+   fix: 漏れているケースの行を追加するか、全入力列が `-` の最終行を追加してください
+5. examples/broken/spec.md:41 RB0502 判定表の行が重なり、結果が食い違っています: `割引率`
+   > | プロ | 12以上 | → | 10 |
+   note: 2つの行に当てはまる入力: (プラン: プロ, 契約月数: 12)
+   see examples/broken/spec.md:40: 最初に一致する行 (結果 `0`)
+   fix: 行の条件が重ならないようにするか、上の行を優先することを明記してください（`評価順: 上から` / `Policy: first match`）
+6. examples/broken/spec.md:46 RB0701 数値制約が矛盾しています: `パスワード`: ≤ 8文字 ↔ ≥ 12文字
+   > - **SEC-002** パスワードは8文字以下とする。
+   note: 両方を満たす値が存在しません
+   see examples/broken/spec.md:45: "パスワードは12文字以上"
+7. examples/broken/spec.md:48 RB0210 要件が矛盾しています: SEC-004 `MUST NOT` ↔ SEC-003 `MUST`
+   > - **SEC-004** 管理画面の操作ログを平文で出力してはならない。
+   note: "管理画面の操作ログを平文で出力してはならない。"
+   see examples/broken/spec.md:47: "管理画面の操作ログを平文で出力しなければならない。"
+8. examples/broken/spec.md:60 RB0603 行き止まり: この状態から出る遷移がなく、終了状態でもありません: `停止中` (契約の状態遷移)
+   > | 有効 | 支払失敗 | 停止中 |
+   note: 経路: 試用中 --本登録--> 有効 --支払失敗--> 停止中
+   fix: 出ていく遷移を追加するか、終了状態として宣言してください（`終了状態: <状態>`）
+9. examples/broken/spec.md:62 RB0601 遷移が一意に決まりません: `有効` + `解約` → `解約済み` / `停止中`
+   > | 有効 | 解約 | 停止中 |
+   see examples/broken/spec.md:61: もう一方の遷移
+   fix: 区別できる条件（条件列）を書くか、行をまとめてください
+10. examples/broken/spec.md:63 RB0602 到達できない状態があります: `休眠` (契約の状態遷移)
+   > | 休眠 | 復帰 | 有効 |
+   fix: この状態へ入る遷移を追加するか、状態を削除してください
+11. examples/broken/spec.md:68 RB0801 シナリオに期待結果（Then / ならば）がありません: `停止からの復帰`
+   > - 受け入れ条件: 停止からの復帰
+12. examples/broken/spec.md:72 RB0103 リンク先の見出しがありません: `#料金`
+   > 詳細は[料金表](#料金)を参照すること。
+   fix: もしかして `#課金`?
+13. examples/broken/spec.md:22 RB0301 曖昧な語で合否を判定できません: `適切な`
+   > - **BILL-001** 請求は適切なタイミングで速やかに実行しなければならない。
+   fix: 数値・単位・上限など、合否を判定できる条件に置き換えてください（例: 「最大3回、1秒間隔で」）
+14. examples/broken/spec.md:22 RB0301 曖昧な語で合否を判定できません: `速やかに`
+   > - **BILL-001** 請求は適切なタイミングで速やかに実行しなければならない。
+   fix: 数値・単位・上限など、合否を判定できる条件に置き換えてください（例: 「最大3回、1秒間隔で」）
+15. examples/broken/spec.md:23 RB0205 複合要件です: `BILL-002` (2 個の規範文)
+   > - **BILL-002** 請求金額は原則として税込みで表示し、明細を添付すること。領収書も発行しなければならない。
+   note: MUST: 請求金額は原則として税込みで表示し、明細を添付すること。
+   note: MUST: 領収書も発行しなければならない。
+   fix: 義務ごとに要件を分けてください。個別に合否を判定できるようになります
+16. examples/broken/spec.md:23 RB0302 逃げ道になる表現で要件が任意になっています: `原則として`
+   > - **BILL-002** 請求金額は原則として税込みで表示し、明細を添付すること。領収書も発行しなければならない。
+   fix: 例外を明示するか、この句を削除してください
+17. examples/broken/spec.md:24 RB0303 列挙が閉じていないため網羅を検査できません: `など`
+   > - **BILL-003** 支払い方法はカード、銀行振込などに対応しなければならない。
+   fix: 要素をすべて列挙するか、それを定義する型・表を参照してください
+18. examples/broken/spec.md:25 RB0203 要件に義務の強さを示す語がありません（しなければならない/すべきである/してもよい 等）: `BILL-004`
+   > - **BILL-004** 請求書の保存期間は未定。
+   fix: 「〜しなければならない」「〜してはならない」「〜することが望ましい」「〜してもよい」等で強さを明示してください
+19. examples/broken/spec.md:29 RB0403 表記ゆれ: `ユーザ` / `ユーザー`
+   > ユーザは請求履歴をいつでも参照できなければならない。
+   note: `ユーザ` ×1
+   see examples/broken/spec.md:13: `ユーザー`
+   fix: 表記を1つに統一してください（用語集で定義すると確実です）
+20. examples/broken/spec.md:29 RB0204 規範文に要件IDがありません: "ユーザは請求履歴をいつでも参照できなければならない。"
+   > ユーザは請求履歴をいつでも参照できなければならない。
+   fix: ID を付けてください（`- **AREA-001** ...`）。追跡・参照・ゲート化できるようになります
+決定論的な検査のない必須要件:
+- examples/broken/spec.md:22 BILL-001
+- examples/broken/spec.md:23 BILL-002
+- examples/broken/spec.md:24 BILL-003
+- examples/broken/spec.md:26 BILL-005
+- examples/broken/spec.md:27 BILL-002
+- examples/broken/spec.md:45 SEC-001
+- examples/broken/spec.md:46 SEC-002
+- examples/broken/spec.md:47 SEC-003
+- examples/broken/spec.md:48 SEC-004
+- examples/broken/spec.md:67 SUB-002

@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1472" height="803" viewBox="0 0 1472 803" role="img" aria-label="rubicon check examples/broken-en/spec.md">
+<rect width="1472" height="803" rx="10" fill="#0d1117"/>
+<circle cx="20" cy="18" r="6" fill="#ff5f57"/><circle cx="40" cy="18" r="6" fill="#febc2e"/><circle cx="60" cy="18" r="6" fill="#28c840"/>
+<text x="736.0" y="22" fill="#8b949e" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="13" text-anchor="middle">rubicon check examples/broken-en/spec.md</text>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Noto Sans Mono CJK JP',monospace" font-size="14" xml:space="preserve">
+<text x="18.0" y="48" fill="#ff7b72" font-weight="bold" textLength="109.2" lengthAdjust="spacingAndGlyphs">error[RB0501]</text>
+<text x="127.2" y="48" fill="#c9d1d9" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">:</text>
+<text x="135.6" y="48" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="144.0" y="48" fill="#c9d1d9" font-weight="bold" textLength="445.2" lengthAdjust="spacingAndGlyphs">decision table does not cover every input: `discount`</text>
+<text x="18.0" y="67" fill="#c9d1d9" textLength="16.8" lengthAdjust="spacingAndGlyphs">  </text>
+<text x="34.8" y="67" fill="#58a6ff" font-weight="bold" textLength="25.2" lengthAdjust="spacingAndGlyphs">--&gt;</text>
+<text x="60.0" y="67" fill="#c9d1d9" textLength="252.0" lengthAdjust="spacingAndGlyphs"> examples/broken-en/spec.md:36</text>
+<text x="18.0" y="86" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="86" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="18.0" y="105" fill="#58a6ff" font-weight="bold" textLength="16.8" lengthAdjust="spacingAndGlyphs">36</text>
+<text x="34.8" y="105" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="43.2" y="105" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="51.6" y="105" fill="#c9d1d9" textLength="277.2" lengthAdjust="spacingAndGlyphs"> | Plan | months | → | discount |</text>
+<text x="18.0" y="124" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="124" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">=</text>
+<text x="51.6" y="124" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="60.0" y="124" fill="#c9d1d9" font-weight="bold" textLength="42.0" lengthAdjust="spacingAndGlyphs">note:</text>
+<text x="102.0" y="124" fill="#c9d1d9" textLength="344.4" lengthAdjust="spacingAndGlyphs"> uncovered input: (Plan: Team, months: 0)</text>
+<text x="18.0" y="143" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="143" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">=</text>
+<text x="51.6" y="143" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="60.0" y="143" fill="#c9d1d9" font-weight="bold" textLength="42.0" lengthAdjust="spacingAndGlyphs">help:</text>
+<text x="102.0" y="143" fill="#c9d1d9" textLength="714.0" lengthAdjust="spacingAndGlyphs"> add a row for the missing case, or a final catch-all row (`-` in every input column)</text>
+<text x="18.0" y="181" fill="#ff7b72" font-weight="bold" textLength="109.2" lengthAdjust="spacingAndGlyphs">error[RB0502]</text>
+<text x="127.2" y="181" fill="#c9d1d9" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">:</text>
+<text x="135.6" y="181" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="144.0" y="181" fill="#c9d1d9" font-weight="bold" textLength="529.2" lengthAdjust="spacingAndGlyphs">decision table rows overlap with different outcomes: `discount`</text>
+<text x="18.0" y="200" fill="#c9d1d9" textLength="16.8" lengthAdjust="spacingAndGlyphs">  </text>
+<text x="34.8" y="200" fill="#58a6ff" font-weight="bold" textLength="25.2" lengthAdjust="spacingAndGlyphs">--&gt;</text>
+<text x="60.0" y="200" fill="#c9d1d9" textLength="252.0" lengthAdjust="spacingAndGlyphs"> examples/broken-en/spec.md:40</text>
+<text x="18.0" y="219" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="219" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="18.0" y="238" fill="#58a6ff" font-weight="bold" textLength="16.8" lengthAdjust="spacingAndGlyphs">40</text>
+<text x="34.8" y="238" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="43.2" y="238" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="51.6" y="238" fill="#c9d1d9" textLength="210.0" lengthAdjust="spacingAndGlyphs"> | Pro | &gt;= 12 | → | 10 |</text>
+<text x="18.0" y="257" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="257" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="18.0" y="276" fill="#58a6ff" font-weight="bold" textLength="16.8" lengthAdjust="spacingAndGlyphs">39</text>
+<text x="34.8" y="276" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="43.2" y="276" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="51.6" y="276" fill="#c9d1d9" textLength="210.0" lengthAdjust="spacingAndGlyphs"> | Pro | 0..=12 | → | 0 |</text>
+<text x="18.0" y="295" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="295" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="51.6" y="295" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="60.0" y="295" fill="#58a6ff" font-weight="bold" textLength="294.0" lengthAdjust="spacingAndGlyphs">- first matched here (produces `0`)</text>
+<text x="18.0" y="314" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="314" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">=</text>
+<text x="51.6" y="314" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="60.0" y="314" fill="#c9d1d9" font-weight="bold" textLength="42.0" lengthAdjust="spacingAndGlyphs">note:</text>
+<text x="102.0" y="314" fill="#c9d1d9" textLength="361.2" lengthAdjust="spacingAndGlyphs"> ambiguous witness: (Plan: Pro, months: 12)</text>
+<text x="18.0" y="333" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="333" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">=</text>
+<text x="51.6" y="333" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="60.0" y="333" fill="#c9d1d9" font-weight="bold" textLength="42.0" lengthAdjust="spacingAndGlyphs">help:</text>
+<text x="102.0" y="333" fill="#c9d1d9" textLength="739.2" lengthAdjust="spacingAndGlyphs"> make the rows disjoint, or say that the first matching row wins (`Policy: first match`)</text>
+<text x="18.0" y="371" fill="#ff7b72" font-weight="bold" textLength="109.2" lengthAdjust="spacingAndGlyphs">error[RB0701]</text>
+<text x="127.2" y="371" fill="#c9d1d9" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">:</text>
+<text x="135.6" y="371" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="144.0" y="371" fill="#c9d1d9" font-weight="bold" textLength="688.8" lengthAdjust="spacingAndGlyphs">contradictory numeric constraints on `Passwords`: ≤ 8 characters ↔ ≥ 12 characters</text>
+<text x="18.0" y="390" fill="#c9d1d9" textLength="16.8" lengthAdjust="spacingAndGlyphs">  </text>
+<text x="34.8" y="390" fill="#58a6ff" font-weight="bold" textLength="25.2" lengthAdjust="spacingAndGlyphs">--&gt;</text>
+<text x="60.0" y="390" fill="#c9d1d9" textLength="277.2" lengthAdjust="spacingAndGlyphs"> examples/broken-en/spec.md:45:15</text>
+<text x="18.0" y="409" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="409" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="18.0" y="428" fill="#58a6ff" font-weight="bold" textLength="16.8" lengthAdjust="spacingAndGlyphs">45</text>
+<text x="34.8" y="428" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="43.2" y="428" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="51.6" y="428" fill="#c9d1d9" textLength="453.6" lengthAdjust="spacingAndGlyphs"> - **SEC-002** Passwords MUST be at most 8 characters.</text>
+<text x="18.0" y="447" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="447" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="51.6" y="447" fill="#c9d1d9" textLength="126.0" lengthAdjust="spacingAndGlyphs">               </text>
+<text x="177.6" y="447" fill="#ff7b72" font-weight="bold" textLength="319.2" lengthAdjust="spacingAndGlyphs">^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^</text>
+<text x="18.0" y="466" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="466" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="18.0" y="485" fill="#58a6ff" font-weight="bold" textLength="16.8" lengthAdjust="spacingAndGlyphs">44</text>
+<text x="34.8" y="485" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="43.2" y="485" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="51.6" y="485" fill="#c9d1d9" textLength="470.4" lengthAdjust="spacingAndGlyphs"> - **SEC-001** Passwords MUST be at least 12 characters.</text>
+<text x="18.0" y="504" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="504" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="51.6" y="504" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="60.0" y="504" fill="#58a6ff" font-weight="bold" textLength="369.6" lengthAdjust="spacingAndGlyphs">- &quot;Passwords MUST be at least 12 characters&quot;</text>
+<text x="18.0" y="523" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="523" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">=</text>
+<text x="51.6" y="523" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="60.0" y="523" fill="#c9d1d9" font-weight="bold" textLength="42.0" lengthAdjust="spacingAndGlyphs">note:</text>
+<text x="102.0" y="523" fill="#c9d1d9" textLength="201.6" lengthAdjust="spacingAndGlyphs"> no value satisfies both</text>
+<text x="18.0" y="561" fill="#ff7b72" font-weight="bold" textLength="109.2" lengthAdjust="spacingAndGlyphs">error[RB0603]</text>
+<text x="127.2" y="561" fill="#c9d1d9" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">:</text>
+<text x="135.6" y="561" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="144.0" y="561" fill="#c9d1d9" font-weight="bold" textLength="856.8" lengthAdjust="spacingAndGlyphs">dead end: no transition leaves this state and it is not terminal: `Suspended` (Subscription lifecycle)</text>
+<text x="18.0" y="580" fill="#c9d1d9" textLength="16.8" lengthAdjust="spacingAndGlyphs">  </text>
+<text x="34.8" y="580" fill="#58a6ff" font-weight="bold" textLength="25.2" lengthAdjust="spacingAndGlyphs">--&gt;</text>
+<text x="60.0" y="580" fill="#c9d1d9" textLength="252.0" lengthAdjust="spacingAndGlyphs"> examples/broken-en/spec.md:59</text>
+<text x="18.0" y="599" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="599" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="18.0" y="618" fill="#58a6ff" font-weight="bold" textLength="16.8" lengthAdjust="spacingAndGlyphs">59</text>
+<text x="34.8" y="618" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="43.2" y="618" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">|</text>
+<text x="51.6" y="618" fill="#c9d1d9" textLength="327.6" lengthAdjust="spacingAndGlyphs"> | Active | paymentFailed | Suspended |</text>
+<text x="18.0" y="637" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="637" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">=</text>
+<text x="51.6" y="637" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="60.0" y="637" fill="#c9d1d9" font-weight="bold" textLength="42.0" lengthAdjust="spacingAndGlyphs">note:</text>
+<text x="102.0" y="637" fill="#c9d1d9" textLength="529.2" lengthAdjust="spacingAndGlyphs"> path: Trial --subscribe--&gt; Active --paymentFailed--&gt; Suspended</text>
+<text x="18.0" y="656" fill="#c9d1d9" textLength="25.2" lengthAdjust="spacingAndGlyphs">   </text>
+<text x="43.2" y="656" fill="#58a6ff" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">=</text>
+<text x="51.6" y="656" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="60.0" y="656" fill="#c9d1d9" font-weight="bold" textLength="42.0" lengthAdjust="spacingAndGlyphs">help:</text>
+<text x="102.0" y="656" fill="#c9d1d9" textLength="613.2" lengthAdjust="spacingAndGlyphs"> add an outgoing transition, or declare it terminal (`Terminal: &lt;state&gt;`)</text>
+<text x="18.0" y="694" fill="#c9d1d9" font-weight="bold" textLength="218.4" lengthAdjust="spacingAndGlyphs">examples/broken-en/spec.md</text>
+<text x="236.4" y="694" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="244.8" y="694" fill="#c9d1d9" opacity="0.6" textLength="1209.6" lengthAdjust="spacingAndGlyphs">· 13 requirements (MUST 10 · MUST NOT 1 · SHOULD 1 · NONE 1) · 1 decision table · 1 state machine · 2 numeric constraints · 1 scenario · 2 terms</text>
+<text x="18.0" y="713" fill="#c9d1d9" textLength="16.8" lengthAdjust="spacingAndGlyphs">  </text>
+<text x="34.8" y="713" fill="#ff7b72" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">✗</text>
+<text x="43.2" y="713" fill="#c9d1d9" textLength="176.4" lengthAdjust="spacingAndGlyphs"> decision `discount` </text>
+<text x="219.6" y="713" fill="#c9d1d9" opacity="0.6" textLength="201.6" lengthAdjust="spacingAndGlyphs">:36 counterexample found</text>
+<text x="18.0" y="732" fill="#c9d1d9" textLength="16.8" lengthAdjust="spacingAndGlyphs">  </text>
+<text x="34.8" y="732" fill="#ff7b72" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">✗</text>
+<text x="43.2" y="732" fill="#c9d1d9" textLength="285.6" lengthAdjust="spacingAndGlyphs"> machine `Subscription lifecycle` </text>
+<text x="328.8" y="732" fill="#c9d1d9" opacity="0.6" textLength="201.6" lengthAdjust="spacingAndGlyphs">:56 counterexample found</text>
+<text x="18.0" y="751" fill="#c9d1d9" textLength="352.8" lengthAdjust="spacingAndGlyphs">  formalization ███░░░░░░░░░░░░░░░░░ 14%  </text>
+<text x="370.8" y="751" fill="#c9d1d9" opacity="0.6" textLength="630.0" lengthAdjust="spacingAndGlyphs">2/14 normative statements gated · proved 2 · checked 0 · traced 0 · none 12</text>
+<text x="18.0" y="770" fill="#ff7b72" font-weight="bold" textLength="92.4" lengthAdjust="spacingAndGlyphs">✗ 12 errors</text>
+<text x="110.4" y="770" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="118.8" y="770" fill="#c9d1d9" opacity="0.6" textLength="184.8" lengthAdjust="spacingAndGlyphs">· 6 warnings · 3 notes</text>
+</g></svg>

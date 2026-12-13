@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1212" height="157" viewBox="0 0 1212 157" role="img" aria-label="rubicon check examples/checkout-en/spec.md">
+<rect width="1212" height="157" rx="10" fill="#0d1117"/>
+<circle cx="20" cy="18" r="6" fill="#ff5f57"/><circle cx="40" cy="18" r="6" fill="#febc2e"/><circle cx="60" cy="18" r="6" fill="#28c840"/>
+<text x="606.0" y="22" fill="#8b949e" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="13" text-anchor="middle">rubicon check examples/checkout-en/spec.md</text>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Noto Sans Mono CJK JP',monospace" font-size="14" xml:space="preserve">
+<text x="18.0" y="48" fill="#c9d1d9" font-weight="bold" textLength="235.2" lengthAdjust="spacingAndGlyphs">examples/checkout-en/spec.md</text>
+<text x="253.2" y="48" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="261.6" y="48" fill="#c9d1d9" opacity="0.6" textLength="907.2" lengthAdjust="spacingAndGlyphs">· 4 requirements (MUST 4) · 1 decision table · 1 state machine · 1 numeric constraint · 1 scenario · 3 terms</text>
+<text x="18.0" y="67" fill="#c9d1d9" textLength="16.8" lengthAdjust="spacingAndGlyphs">  </text>
+<text x="34.8" y="67" fill="#3fb950" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">✓</text>
+<text x="43.2" y="67" fill="#c9d1d9" textLength="134.4" lengthAdjust="spacingAndGlyphs"> decision `fee` </text>
+<text x="177.6" y="67" fill="#c9d1d9" opacity="0.6" textLength="672.0" lengthAdjust="spacingAndGlyphs">:40 complete and disjoint: 4 rows cover all 36 input partitions; 36 test vectors</text>
+<text x="18.0" y="86" fill="#c9d1d9" textLength="16.8" lengthAdjust="spacingAndGlyphs">  </text>
+<text x="34.8" y="86" fill="#3fb950" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">✓</text>
+<text x="43.2" y="86" fill="#c9d1d9" textLength="226.8" lengthAdjust="spacingAndGlyphs"> machine `Order lifecycle` </text>
+<text x="270.0" y="86" fill="#c9d1d9" opacity="0.6" textLength="924.0" lengthAdjust="spacingAndGlyphs">:51 5 states, 4 transitions, deadlock freedom proved over the full state space; 4 reachability goals witnessed</text>
+<text x="18.0" y="105" fill="#c9d1d9" textLength="445.2" lengthAdjust="spacingAndGlyphs">  formalization ████████████████████ 100% / min 80%  </text>
+<text x="463.2" y="105" fill="#c9d1d9" opacity="0.6" textLength="613.2" lengthAdjust="spacingAndGlyphs">4/4 normative statements gated · proved 2 · checked 1 · traced 1 · none 0</text>
+<text x="18.0" y="124" fill="#3fb950" font-weight="bold" textLength="92.4" lengthAdjust="spacingAndGlyphs">✓ no errors</text>
+<text x="110.4" y="124" fill="#c9d1d9" textLength="8.4" lengthAdjust="spacingAndGlyphs"> </text>
+<text x="118.8" y="124" fill="#c9d1d9" opacity="0.6" textLength="184.8" lengthAdjust="spacingAndGlyphs">· 0 warnings · 0 notes</text>
+</g></svg>

@@ -1,0 +1,38 @@
+name: rubicon
+description: Check the logic of Markdown specs, prove their decision tables and state machines, and gate code with the generated meta-lang Quality Gate.
+author: karamage
+branding:
+  icon: check-square
+  color: purple
+
+inputs:
+  args:
+    description: Arguments for rubicon, e.g. `check specs/ --format github --strict` or `gate SPEC.md --format github`.
+    default: check --format github
+  version:
+    description: Git tag of rubicon to install (e.g. v0.1.0), or "main".
+    default: v0.1.0
+
+runs:
+  using: composite
+  steps:
+    - name: Cache rubicon
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.cargo/bin/rubicon
+        key: rubicon-${{ runner.os }}-${{ inputs.version }}
+    - name: Install rubicon
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        if [ "${{ inputs.version }}" = "main" ]; then REF="--branch main"; else REF="--tag ${{ inputs.version }}"; fi
+        cargo install --locked --git https://github.com/karamage/rubicon $REF rubicon
+    - name: Run rubicon
+      shell: bash
+      run: |
+        ARGS="${{ inputs.args }}"
+        case "$ARGS" in
+          gate*) if [ -n "${{ github.base_ref }}" ] && ! echo "$ARGS" | grep -q -- "--base"; then ARGS="$ARGS --base origin/${{ github.base_ref }}"; fi ;;
+        esac
+        rubicon $ARGS

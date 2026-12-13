@@ -1,0 +1,374 @@
+{
+  "schema": "rubicon.report/v1",
+  "tool": {
+    "name": "rubicon",
+    "version": "0.1.0"
+  },
+  "passed": false,
+  "errors": 12,
+  "warnings": 8,
+  "files": [
+    {
+      "path": "examples/broken/spec.md",
+      "spec": "subscription",
+      "lang": "ja",
+      "metrics": {
+        "requirements": 13,
+        "by_strength": {
+          "MUST": 11,
+          "MUST NOT": 1,
+          "NONE": 1
+        },
+        "normative": 14,
+        "unidentified": 1,
+        "decisions": 1,
+        "machines": 1,
+        "constraints": 2,
+        "scenarios": 1,
+        "terms": 3,
+        "verification": {
+          "proved": 2,
+          "checked": 0,
+          "traced": 0,
+          "none": 12
+        },
+        "coverage": 14
+      },
+      "verdicts": {
+        "decisions": [
+          {
+            "name": "割引率",
+            "line": 37,
+            "verdict": {
+              "status": "failed"
+            }
+          }
+        ],
+        "machines": [
+          {
+            "name": "契約の状態遷移",
+            "line": 57,
+            "verdict": {
+              "status": "failed"
+            }
+          }
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "RB0402",
+          "severity": "note",
+          "message": "定義した用語が本文で使われていません: `ユーザー`",
+          "file": "examples/broken/spec.md",
+          "line": 13,
+          "col": 3,
+          "end_col": 7
+        },
+        {
+          "code": "RB0209",
+          "severity": "note",
+          "message": "10 件の必須要件を裏付ける決定論的な検査がありません",
+          "file": "examples/broken/spec.md",
+          "line": 22,
+          "col": 0,
+          "end_col": 0,
+          "help": "`検証: `<meta-lang の検査>``、判定表、状態遷移、`テスト: `tests/**`` のいずれかを付けるとゲートで落とせるようになります",
+          "notes": [
+            "BILL-001 (L22), BILL-002 (L23), BILL-003 (L24), BILL-005 (L26), BILL-002 (L27), SEC-001 (L45), SEC-002 (L46), SEC-003 (L47), SEC-004 (L48), SUB-002 (L67)"
+          ]
+        },
+        {
+          "code": "RB0301",
+          "severity": "warning",
+          "message": "曖昧な語で合否を判定できません: `適切な`",
+          "file": "examples/broken/spec.md",
+          "line": 22,
+          "col": 19,
+          "end_col": 22,
+          "label": "vague",
+          "help": "数値・単位・上限など、合否を判定できる条件に置き換えてください（例: 「最大3回、1秒間隔で」）",
+          "requirement": "BILL-001"
+        },
+        {
+          "code": "RB0301",
+          "severity": "warning",
+          "message": "曖昧な語で合否を判定できません: `速やかに`",
+          "file": "examples/broken/spec.md",
+          "line": 22,
+          "col": 28,
+          "end_col": 32,
+          "label": "vague",
+          "help": "数値・単位・上限など、合否を判定できる条件に置き換えてください（例: 「最大3回、1秒間隔で」）",
+          "requirement": "BILL-001"
+        },
+        {
+          "code": "RB0205",
+          "severity": "warning",
+          "message": "複合要件です: `BILL-002` (2 個の規範文)",
+          "file": "examples/broken/spec.md",
+          "line": 23,
+          "col": 0,
+          "end_col": 0,
+          "help": "義務ごとに要件を分けてください。個別に合否を判定できるようになります",
+          "notes": [
+            "MUST: 請求金額は原則として税込みで表示し、明細を添付すること。",
+            "MUST: 領収書も発行しなければならない。"
+          ],
+          "requirement": "BILL-002"
+        },
+        {
+          "code": "RB0302",
+          "severity": "warning",
+          "message": "逃げ道になる表現で要件が任意になっています: `原則として`",
+          "file": "examples/broken/spec.md",
+          "line": 23,
+          "col": 21,
+          "end_col": 26,
+          "label": "loophole",
+          "help": "例外を明示するか、この句を削除してください",
+          "requirement": "BILL-002"
+        },
+        {
+          "code": "RB0303",
+          "severity": "warning",
+          "message": "列挙が閉じていないため網羅を検査できません: `など`",
+          "file": "examples/broken/spec.md",
+          "line": 24,
+          "col": 30,
+          "end_col": 32,
+          "label": "open-ended",
+          "help": "要素をすべて列挙するか、それを定義する型・表を参照してください",
+          "requirement": "BILL-003"
+        },
+        {
+          "code": "RB0203",
+          "severity": "warning",
+          "message": "要件に義務の強さを示す語がありません（しなければならない/すべきである/してもよい 等）: `BILL-004`",
+          "file": "examples/broken/spec.md",
+          "line": 25,
+          "col": 0,
+          "end_col": 0,
+          "help": "「〜しなければならない」「〜してはならない」「〜することが望ましい」「〜してもよい」等で強さを明示してください",
+          "requirement": "BILL-004"
+        },
+        {
+          "code": "RB0304",
+          "severity": "error",
+          "message": "未確定のプレースホルダが残っています: `未定`",
+          "file": "examples/broken/spec.md",
+          "line": 25,
+          "col": 25,
+          "end_col": 27,
+          "label": "placeholder",
+          "help": "ゲートに使う前に値を確定するか、規範文の外へ移してください",
+          "requirement": "BILL-004"
+        },
+        {
+          "code": "RB0202",
+          "severity": "error",
+          "message": "未定義の要件を参照しています `BILL-009`",
+          "file": "examples/broken/spec.md",
+          "line": 26,
+          "col": 20,
+          "end_col": 28,
+          "help": "もしかして `BILL-001`?",
+          "requirement": "BILL-005"
+        },
+        {
+          "code": "RB0201",
+          "severity": "error",
+          "message": "要件IDが重複しています `BILL-002`",
+          "file": "examples/broken/spec.md",
+          "line": 27,
+          "col": 5,
+          "end_col": 13,
+          "related": [
+            {
+              "line": 23,
+              "message": "最初の定義"
+            }
+          ],
+          "requirement": "BILL-002"
+        },
+        {
+          "code": "RB0403",
+          "severity": "warning",
+          "message": "表記ゆれ: `ユーザ` / `ユーザー`",
+          "file": "examples/broken/spec.md",
+          "line": 29,
+          "col": 1,
+          "end_col": 4,
+          "help": "表記を1つに統一してください（用語集で定義すると確実です）",
+          "notes": [
+            "`ユーザ` ×1"
+          ],
+          "related": [
+            {
+              "line": 13,
+              "message": "`ユーザー`"
+            }
+          ]
+        },
+        {
+          "code": "RB0204",
+          "severity": "warning",
+          "message": "規範文に要件IDがありません: \"ユーザは請求履歴をいつでも参照できなければならない。\"",
+          "file": "examples/broken/spec.md",
+          "line": 29,
+          "col": 18,
+          "end_col": 26,
+          "label": "MUST",
+          "help": "ID を付けてください（`- **AREA-001** ...`）。追跡・参照・ゲート化できるようになります"
+        },
+        {
+          "code": "RB0501",
+          "severity": "error",
+          "message": "判定表がすべての入力を網羅していません: `割引率`",
+          "file": "examples/broken/spec.md",
+          "line": 37,
+          "col": 0,
+          "end_col": 0,
+          "label": "missing case(s)",
+          "help": "漏れているケースの行を追加するか、全入力列が `-` の最終行を追加してください",
+          "notes": [
+            "どの行にも当てはまらない入力: (プラン: チーム, 契約月数: 0)"
+          ],
+          "requirement": "DISC-001"
+        },
+        {
+          "code": "RB0507",
+          "severity": "note",
+          "message": "数値の定義域が宣言されていないため、全整数（負の値を使う行がなければ 0 以上）で検査します: 契約月数 (≥ 0)",
+          "file": "examples/broken/spec.md",
+          "line": 37,
+          "col": 0,
+          "end_col": 0,
+          "help": "ヘッダに定義域を書く（`金額 (0..=10000)`）か、本文で範囲を述べてください（例: `金額は0円以上とする`）",
+          "requirement": "DISC-001"
+        },
+        {
+          "code": "RB0502",
+          "severity": "error",
+          "message": "判定表の行が重なり、結果が食い違っています: `割引率`",
+          "file": "examples/broken/spec.md",
+          "line": 41,
+          "col": 0,
+          "end_col": 0,
+          "label": "also matches and produces `10`",
+          "help": "行の条件が重ならないようにするか、上の行を優先することを明記してください（`評価順: 上から` / `Policy: first match`）",
+          "notes": [
+            "2つの行に当てはまる入力: (プラン: プロ, 契約月数: 12)"
+          ],
+          "related": [
+            {
+              "line": 40,
+              "message": "最初に一致する行 (結果 `0`)"
+            }
+          ],
+          "requirement": "DISC-001"
+        },
+        {
+          "code": "RB0701",
+          "severity": "error",
+          "message": "数値制約が矛盾しています: `パスワード`: ≤ 8文字 ↔ ≥ 12文字",
+          "file": "examples/broken/spec.md",
+          "line": 46,
+          "col": 15,
+          "end_col": 26,
+          "notes": [
+            "両方を満たす値が存在しません"
+          ],
+          "related": [
+            {
+              "line": 45,
+              "message": "\"パスワードは12文字以上\""
+            }
+          ],
+          "requirement": "SEC-002"
+        },
+        {
+          "code": "RB0210",
+          "severity": "error",
+          "message": "要件が矛盾しています: SEC-004 `MUST NOT` ↔ SEC-003 `MUST`",
+          "file": "examples/broken/spec.md",
+          "line": 48,
+          "col": 0,
+          "end_col": 0,
+          "notes": [
+            "\"管理画面の操作ログを平文で出力してはならない。\""
+          ],
+          "related": [
+            {
+              "line": 47,
+              "message": "\"管理画面の操作ログを平文で出力しなければならない。\""
+            }
+          ],
+          "requirement": "SEC-004"
+        },
+        {
+          "code": "RB0603",
+          "severity": "error",
+          "message": "行き止まり: この状態から出る遷移がなく、終了状態でもありません: `停止中` (契約の状態遷移)",
+          "file": "examples/broken/spec.md",
+          "line": 60,
+          "col": 0,
+          "end_col": 0,
+          "help": "出ていく遷移を追加するか、終了状態として宣言してください（`終了状態: <状態>`）",
+          "notes": [
+            "経路: 試用中 --本登録--> 有効 --支払失敗--> 停止中"
+          ],
+          "requirement": "SUB-001"
+        },
+        {
+          "code": "RB0601",
+          "severity": "error",
+          "message": "遷移が一意に決まりません: `有効` + `解約` → `解約済み` / `停止中`",
+          "file": "examples/broken/spec.md",
+          "line": 62,
+          "col": 0,
+          "end_col": 0,
+          "help": "区別できる条件（条件列）を書くか、行をまとめてください",
+          "related": [
+            {
+              "line": 61,
+              "message": "もう一方の遷移"
+            }
+          ],
+          "requirement": "SUB-001"
+        },
+        {
+          "code": "RB0602",
+          "severity": "error",
+          "message": "到達できない状態があります: `休眠` (契約の状態遷移)",
+          "file": "examples/broken/spec.md",
+          "line": 63,
+          "col": 0,
+          "end_col": 0,
+          "help": "この状態へ入る遷移を追加するか、状態を削除してください",
+          "requirement": "SUB-001"
+        },
+        {
+          "code": "RB0801",
+          "severity": "error",
+          "message": "シナリオに期待結果（Then / ならば）がありません: `停止からの復帰`",
+          "file": "examples/broken/spec.md",
+          "line": 68,
+          "col": 0,
+          "end_col": 0,
+          "requirement": "SUB-002"
+        },
+        {
+          "code": "RB0103",
+          "severity": "error",
+          "message": "リンク先の見出しがありません: `#料金`",
+          "file": "examples/broken/spec.md",
+          "line": 72,
+          "col": 10,
+          "end_col": 13,
+          "help": "もしかして `#課金`?"
+        }
+      ],
+      "suppressed": 0
+    }
+  ]
+}
