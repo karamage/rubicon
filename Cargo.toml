@@ -1,6 +1,6 @@
 [package]
 name = "rubicon"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 rust-version = "1.88"
 description = "Lint the logic of natural-language Markdown specs, lift them into structured data, and compile them into a deterministic meta-lang Quality Gate."

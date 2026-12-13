@@ -2,7 +2,7 @@
   "schema": "rubicon.report/v1",
   "tool": {
     "name": "rubicon",
-    "version": "0.1.0"
+    "version": "0.1.1"
   },
   "passed": false,
   "errors": 12,

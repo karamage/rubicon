@@ -10,8 +10,8 @@ inputs:
     description: Arguments for rubicon, e.g. `check specs/ --format github --strict` or `gate SPEC.md --format github`.
     default: check --format github
   version:
-    description: Git tag of rubicon to install (e.g. v0.1.0), or "main".
-    default: v0.1.0
+    description: Git tag of rubicon to install (e.g. v0.1.1), or "main".
+    default: v0.1.1
 
 runs:
   using: composite

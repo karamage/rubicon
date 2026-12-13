@@ -239,13 +239,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - uses: karamage/rubicon@v0.1.0
+      - uses: karamage/rubicon@v0.1.1
         with:
           args: check specs/ --format github --strict
-      - uses: karamage/rubicon@v0.1.0
+      - uses: karamage/rubicon@v0.1.1
         with:
           args: build specs/checkout.md --check   # コミット済みのゲートが仕様と一致しているか
-      - uses: karamage/rubicon@v0.1.0
+      - uses: karamage/rubicon@v0.1.1
         if: github.event_name == 'pull_request'
         with:
           args: compat specs/checkout.md --base origin/${{ github.base_ref }} --format github
