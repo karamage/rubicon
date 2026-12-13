@@ -35,6 +35,8 @@ cargo install --git https://github.com/karamage/rubicon
 
 This needs Rust 1.88 or later. The binary embeds meta-lang, so there is nothing else to install.
 
+Prebuilt binaries for Linux (x86_64, aarch64), macOS (Intel, Apple silicon) and Windows (x86_64) are attached to each [release](https://github.com/karamage/rubicon/releases), with SHA-256 checksums.
+
 ## 60 seconds
 
 ```sh
