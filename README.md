@@ -24,6 +24,8 @@ The first link in that chain is the spec itself. When the spec is vague, contrad
 | "Retry appropriately" | each reader picks a number | `RB0301` vague term: give a bound |
 | A table that misses a case | the implementer decides | `RB0501` proved incomplete, with the missing input |
 | Two rules that contradict | found in production | `RB0210` / `RB0701` before merge |
+| BDD examples drift from the spec | silent divergence | `RB0806` / `RB0807` checks `Examples:` against tables & machines |
+| Did this PR break compatibility? | guessed in review | `rubicon compat --base main` evaluates old inputs against the new spec |
 | "MUST NOT use floats" | a review comment, sometimes | a gate check that fails the build, with your own hint |
 | Is the spec done? | a feeling | **formalization coverage**: 14% → 100% |
 
@@ -111,7 +113,7 @@ stateDiagram-v2
 | A table with a `→` column, or a caption `Decision table:` / `判定表:` | decision table | **proved** complete, consistent, no dead rows |
 | A `From / Event / To` table (`現在の状態 / イベント / 次の状態`) or Mermaid `stateDiagram` | state machine | **proved** reachable, deadlock-free, deterministic |
 | "at most 8 characters", "500ms以内" | numeric constraint | contradictions found across the whole document |
-| `Given / When / Then` (`前提 / もし / ならば`), ```` ```gherkin ```` | scenario | completeness; exported as `.feature` |
+| `Given / When / Then` (`前提 / もし / ならば`), MDG (`Rule`, `Background`, `Scenario Outline`, `Examples`), ```` ```gherkin ````, `.feature` | BDD scenarios & pickles | completeness, placeholder match, **validated against tables/machines**, tag-filtered `.feature` & Pickles JSON |
 | `Bind:` + `` `cli "…"` `` | the command that implements a decision table | every test vector run against your code |
 | ```` ```meta ```` blocks | raw meta-lang (laws, `run`, `json`, …) | meta-lang |
 
@@ -119,7 +121,7 @@ See [docs/writing-specs.md](docs/writing-specs.md) for the full list.
 
 ## What it checks
 
-51 rules in nine families, each with a stable code, an explanation (`rubicon explain RB0501`) and a fix:
+57 rules in nine families, each with a stable code, an explanation (`rubicon explain RB0501`) and a fix:
 
 | Family | Examples |
 |---|---|
@@ -130,7 +132,7 @@ See [docs/writing-specs.md](docs/writing-specs.md) for the full list.
 | Decision tables `RB05` | **incomplete**, **overlapping**, dead rows, invalid cells, mixed column types |
 | State machines `RB06` | **unreachable states**, **dead ends**, nondeterministic transitions, undeclared initial state |
 | Constraints `RB07` | **contradictory numeric bounds**, incompatible units for the same subject |
-| Scenarios `RB08` | scenarios without `Then` or without `When` |
+| Scenarios `RB08` | missing `Then`/`When`, `Scenario Outline` without `Examples`, placeholder mismatch, duplicate scenario, **example contradicts decision table or state machine**, out-of-domain example, Gherkin syntax errors |
 | Formal `RB09`–`RB10` | embedded meta-lang errors, coverage below the minimum, generated gate out of date |
 
 Everything is deterministic. The same input gives byte-identical output on every machine, with no LLM, no network and no timestamps. The checks are fast enough for a pre-commit hook: a typical spec takes milliseconds.
@@ -140,13 +142,59 @@ Everything is deterministic. The same input gives byte-identical output on every
 The spec is the source of truth, and rubicon renders it into the views each audience needs ("scenes"):
 
 ```sh
-rubicon emit spec.md --to ir        # JSON IR (rubicon.spec/v1): requirements, terms, types, tables, machines, constraints, verdicts
+rubicon emit spec.md --to ir        # JSON IR (rubicon.spec/v1): requirements, terms, types, tables, machines, constraints, scenarios, verdicts
 rubicon emit spec.md --to meta      # the meta-lang Quality Gate
-rubicon emit spec.md --to gherkin   # .feature files from Given/When/Then
+rubicon emit spec.md --to gherkin   # .feature files (supports --tags "@smoke and not @wip" and --synthesize)
+rubicon emit spec.md --to pickles   # compiled executable Cucumber Pickles JSON (rubicon.pickles/v1)
+rubicon emit spec.md --to vectors   # generative positive, boundary (BVA), and negative test vectors (rubicon.vectors/v1)
 rubicon emit spec.md --to trace     # requirement → check → test traceability matrix
 ```
 
 The IR is documented by a JSON Schema ([docs/ir-schema.json](docs/ir-schema.json)) and is stable within `v1`. Use it to drive test generation, dashboards, or your own checks.
+
+## Executable Gherkin, example validation & test synthesis
+
+Write **Markdown with Gherkin (MDG)** (`Rule:`, `Background:`, `Scenario Outline:`, `Examples:`, `DataTable`, `DocString`, `` `@tags` ``) directly inside `.md` or `.feature.md`, or pass `.feature` files straight to `rubicon check` (11 Gherkin dialects via `# language:`).
+
+When an `Examples:` table matches a decision table, state machine or declared type in the same spec, rubicon validates every row against the formal model:
+
+```
+error[RB0806]: example contradicts decision table `fee` (plan=Free, amount=1000): table produces `50`, example expects `0`
+  --> spec.md:30
+   |
+30 | | Free | 1000 | 0 |
+   |
+17 | | Free | >= 1000 | → | 50 |
+   | - matching decision table row
+```
+
+Tag intentional out-of-bounds cases `@negative` — rubicon verifies they violate the contract instead of flagging them. Or let rubicon **synthesize** positive, boundary (BVA), and negative vectors straight from your proved tables and state machines:
+
+```sh
+rubicon emit spec.md --to vectors                # JSON vectors (decision BVA + negative, 100% transition coverage + disallowed events)
+rubicon emit spec.md --to gherkin --synthesize   # runnable Scenario Outlines + Examples tagged @generated @positive @boundary @negative
+```
+
+## Backward compatibility (`rubicon compat`)
+
+Before merging a spec change, check whether it breaks existing consumers or implementations — offline, straight against git history:
+
+```sh
+rubicon compat spec.md --base main                  # also: rubicon compat v1.md v2.md
+rubicon compat spec.md --base main --format markdown
+```
+
+```
+breaking[BC0103]: enum variant removed from `Plan` (`Team`) (L24 → L24)
+breaking[BC0203]: previously handled input is no longer covered in `fee` (plan=Team, amount=0) (L45 → L40)
+breaking[BC0203]: decision table behavior changed: `fee` (plan=Free, amount=1000): `50` → `100` (L43 → L43)
+breaking[BC0304]: transition removed from `Order lifecycle` (`AwaitingPayment` --`cancel`--> `Cancelled`) (L56 → L50)
+breaking[BC0401]: numeric constraint tightened: `checkout API` (<= 500 ms → <= 200 ms) (L64 → L62)
+
+✗ BREAKING CHANGES (5 breaking) · 0 warnings · 0 compatible additions
+```
+
+Additive changes (adding an input enum variant, widening an input range, adding a new transition or requirement) pass as compatible. Outputs are covariant, inputs are contravariant, and every old decision-table partition is evaluated against the new table.
 
 ## Formalization coverage
 
@@ -193,6 +241,10 @@ jobs:
       - uses: karamage/rubicon@v0.1.0
         with:
           args: build specs/checkout.md --check   # the committed gate must match the spec
+      - uses: karamage/rubicon@v0.1.0
+        if: github.event_name == 'pull_request'
+        with:
+          args: compat specs/checkout.md --base origin/${{ github.base_ref }} --format github
 ```
 
 `--format sarif` feeds GitHub code scanning, and `--format json` feeds anything else.

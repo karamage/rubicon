@@ -243,6 +243,9 @@ fn clean_caption(c: &str) -> String {
         "State transitions",
         "State transition table",
         "state transitions",
+        "Rule",
+        "rule",
+        "ルール",
     ] {
         if let Some(r) = s.strip_prefix(p) {
             s = r.trim_start_matches([':', '：', ' ', '-', '—']).trim().to_string();

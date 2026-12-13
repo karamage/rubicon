@@ -52,6 +52,12 @@ Every finding has a stable code. `rubicon explain <CODE>` prints the same text i
 | [RB0702](#rb0702) | warning | Incompatible units | 単位系の不一致 |
 | [RB0801](#rb0801) | error | Scenario without outcome | 期待結果のないシナリオ |
 | [RB0802](#rb0802) | warning | Scenario without action | 操作のないシナリオ |
+| [RB0803](#rb0803) | error | Scenario Outline without Examples | Examples のないシナリオアウトライン |
+| [RB0804](#rb0804) | error | Scenario Outline placeholder mismatch | シナリオアウトラインのプレースホルダ不一致 |
+| [RB0805](#rb0805) | warning | Duplicate scenario name or malformed tag | シナリオ名の重複または不正なタグ |
+| [RB0806](#rb0806) | error | Example contradicts formal model | 例が形式モデルと矛盾 |
+| [RB0807](#rb0807) | error | Example value outside declared domain | 例の値が宣言された定義域外 |
+| [RB0808](#rb0808) | error | Gherkin syntax error | Gherkin 構文エラー |
 | [RB0901](#rb0901) | error | Embedded meta-lang error | 埋め込み meta-lang のエラー |
 | [RB0902](#rb0902) | warning | meta-lang warning | meta-lang の警告 |
 | [RB0903](#rb0903) | error | Formal model error | 形式モデルのエラー |
@@ -997,6 +1003,135 @@ Instead:
 
 ```markdown
 - When ...
+```
+
+## RB0803
+
+**Scenario Outline without Examples** · Examples のないシナリオアウトライン · error
+
+A Scenario Outline is a template that compiles to zero tests unless it has an Examples table with at least one data row.
+
+シナリオアウトラインはテンプレートであり、1行以上のデータを持つ Examples（例）表がなければテストが1件も生成されません。
+
+Flagged:
+
+```markdown
+### Scenario Outline: Fee
+- Given <plan>
+- When charging <amount>
+- Then fee is <fee>
+```
+
+Instead:
+
+```markdown
+#### Examples:
+| plan | amount | fee |
+| Free | 500 | 0 |
+```
+
+## RB0804
+
+**Scenario Outline placeholder mismatch** · シナリオアウトラインのプレースホルダ不一致 · error
+
+Every `<placeholder>` in a Scenario Outline must match a column in its Examples table, and unused columns invite stale test data.
+
+シナリオアウトライン内のすべての `<プレースホルダ>` は Examples 表の列と一致する必要があり、未使用列は古いデータが残る原因になります。
+
+Flagged:
+
+```markdown
+When charging <amt> yen  (Examples header: `amount`)
+```
+
+Instead:
+
+```markdown
+When charging <amount> yen  (Examples header: `amount`)
+```
+
+## RB0805
+
+**Duplicate scenario name or malformed tag** · シナリオ名の重複または不正なタグ · warning
+
+Duplicate scenario names make test reports ambiguous; malformed `@tags` fail tag-expression filtering.
+
+同名のシナリオはテスト結果を曖昧にし、不正な `@タグ` はタグ式による絞り込みを壊します。
+
+Flagged:
+
+```markdown
+Scenario: Checkout
+...
+Scenario: Checkout
+```
+
+Instead:
+
+```markdown
+Give each scenario a unique name and valid `@tag` tokens.
+```
+
+## RB0806
+
+**Example contradicts formal model** · 例が形式モデルと矛盾 · error
+
+A concrete row in a Gherkin Examples table disagrees with the spec's own decision table or state machine. The prose examples and the formal contract have drifted apart.
+
+Gherkin の Examples 表にある具体例が、同じ仕様書内の判定表または状態遷移と矛盾しています。例と形式契約が食い違っています。
+
+Flagged:
+
+```markdown
+Decision table says `(Free, 1000) → 50`, Examples says `| Free | 1000 | 0 |`
+```
+
+Instead:
+
+```markdown
+Align the Examples row with the decision table (or tag negative cases `@negative`).
+```
+
+## RB0807
+
+**Example value outside declared domain** · 例の値が宣言された定義域外 · error
+
+A positive example uses an enum value or integer outside the declared type domain.
+
+正常系の例に、宣言された列挙型や整数範囲の外にある値が使われています。
+
+Flagged:
+
+```markdown
+Plan: Free | Pro | Team, Examples row `| Enterprise | 500 | 0 |`
+```
+
+Instead:
+
+```markdown
+Use a declared value, or tag the negative test case `@negative`.
+```
+
+## RB0808
+
+**Gherkin syntax error** · Gherkin 構文エラー · error
+
+The embedded Gherkin block, `.feature` file, or Markdown-with-Gherkin structure has invalid syntax (unknown `# language:`, ragged table, unclosed DocString, misplaced Background or Examples).
+
+埋め込み Gherkin・`.feature`・Markdown-with-Gherkin に構文エラーがあります（不明な `# language:`、列数不一致の表、閉じない DocString、位置不正の Background / Examples 等）。
+
+Flagged:
+
+```markdown
+# language: unknown
+Feature: Broken
+```
+
+Instead:
+
+```markdown
+# language: en
+Feature: Valid
 ```
 
 ## RB0901

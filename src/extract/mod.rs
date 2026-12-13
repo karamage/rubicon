@@ -80,6 +80,7 @@ pub struct Walk<'a> {
     pub requirements: Vec<Requirement>,
     pub statements: Vec<Statement>,
     pub constraints: Vec<Constraint>,
+    pub backgrounds: Vec<Background>,
     pub scenarios: Vec<Scenario>,
     pub references: Vec<Reference>,
     pub embedded: Vec<Embedded>,
@@ -91,6 +92,19 @@ pub struct Walk<'a> {
     pending_target: Option<usize>,
     caption: Option<(String, usize)>,
     current_scenario: Option<usize>,
+    /// Active MDG `Rule:` heading (name, level, tags).
+    mdg_rule: Option<(String, u8, Vec<String>)>,
+    /// Active MDG `Background:` heading (index into `backgrounds`, level).
+    mdg_background: Option<(usize, u8)>,
+    /// Active MDG `Scenario:` / `Scenario Outline:` heading (scenario idx, level).
+    mdg_scenario: Option<(usize, u8)>,
+    /// Pending MDG `Examples:` heading waiting for the next GFM table:
+    /// (scenario idx, optional name, heading line, tags).
+    mdg_examples: Option<(usize, Option<String>, usize, Vec<String>)>,
+    /// MDG feature-level tags from `# Feature: ...`.
+    mdg_feature_tags: Vec<String>,
+    /// Pending tags from a tag line (`@smoke` or `` `@smoke` ``) right before a heading.
+    pending_tags: Vec<String>,
     type_heading: Option<(String, Option<String>, usize, u8)>,
     /// Lines where a requirement's body text came from (for lint positions).
     pub req_lines: HashMap<usize, Vec<usize>>,
@@ -239,6 +253,7 @@ impl<'a> Walk<'a> {
             requirements: Vec::new(),
             statements: Vec::new(),
             constraints: Vec::new(),
+            backgrounds: Vec::new(),
             scenarios: Vec::new(),
             references: Vec::new(),
             embedded: Vec::new(),
@@ -250,6 +265,12 @@ impl<'a> Walk<'a> {
             pending_target: None,
             caption: None,
             current_scenario: None,
+            mdg_rule: None,
+            mdg_background: None,
+            mdg_scenario: None,
+            mdg_examples: None,
+            mdg_feature_tags: Vec::new(),
+            pending_tags: Vec::new(),
             type_heading: None,
             req_lines: HashMap::new(),
         }
@@ -516,6 +537,24 @@ impl<'a> Walk<'a> {
         self.caption = None;
         self.current_scenario = None;
         self.type_heading = None;
+        // Clear MDG scopes that end at this heading level.
+        if let Some((_, rl, _)) = &self.mdg_rule {
+            if level <= *rl {
+                self.mdg_rule = None;
+            }
+        }
+        if let Some((_, bl)) = self.mdg_background {
+            if level <= bl {
+                self.mdg_background = None;
+            }
+        }
+        if let Some((_, sl)) = self.mdg_scenario {
+            if level <= sl {
+                self.mdg_scenario = None;
+            }
+        }
+        self.mdg_examples = None;
+
         if kind == SectionKind::Types && classify_section(&title) == SectionKind::Normal {
             let (label, alias) = crate::ident::split_alias(&title);
             self.type_heading = Some((label, alias, inl.line, level));
@@ -525,6 +564,87 @@ impl<'a> Walk<'a> {
                 let r = self.add_requirement(rid, &rest, inl.line, inl.end_line, Some(level));
                 self.heading_req = Some((r, level));
                 self.last_req = Some(r);
+                self.pending_tags.clear();
+            } else if let Some((mdg, rest)) = crate::gherkin::match_mdg_heading(&title) {
+                let tags = std::mem::take(&mut self.pending_tags);
+                let target_req = self.heading_req.map(|(i, _)| i);
+                match mdg {
+                    crate::gherkin::MdgHeading::Feature => {
+                        self.mdg_feature_tags = tags;
+                    }
+                    crate::gherkin::MdgHeading::Rule => {
+                        self.mdg_rule = Some((rest, level, tags));
+                    }
+                    crate::gherkin::MdgHeading::Background => {
+                        let bi = self.backgrounds.len();
+                        self.backgrounds.push(Background {
+                            name: (!rest.is_empty()).then_some(rest),
+                            rule: self.mdg_rule.as_ref().map(|(r, _, _)| r.clone()),
+                            line: inl.line,
+                            steps: Vec::new(),
+                        });
+                        self.mdg_background = Some((bi, level));
+                    }
+                    crate::gherkin::MdgHeading::Scenario | crate::gherkin::MdgHeading::ScenarioOutline => {
+                        let outline = mdg == crate::gherkin::MdgHeading::ScenarioOutline;
+                        let mut all_tags = self.mdg_feature_tags.clone();
+                        if let Some((_, _, rtags)) = &self.mdg_rule {
+                            all_tags.extend(rtags.iter().cloned());
+                        }
+                        all_tags.extend(tags);
+                        crate::gherkin::dedup_preserve(&mut all_tags);
+                        let si = self.scenarios.len();
+                        self.scenarios.push(Scenario {
+                            name: (!rest.is_empty()).then_some(rest),
+                            line: inl.line,
+                            requirement: self.req_id(target_req),
+                            outline,
+                            rule: self.mdg_rule.as_ref().map(|(r, _, _)| r.clone()),
+                            tags: all_tags,
+                            given: Vec::new(),
+                            when: Vec::new(),
+                            then: Vec::new(),
+                            examples: Vec::new(),
+                            data_tables: Vec::new(),
+                            doc_strings: Vec::new(),
+                        });
+                        if let Some(tr) = target_req {
+                            self.requirements[tr].scenarios.push(si);
+                        }
+                        self.current_scenario = Some(si);
+                        self.mdg_scenario = Some((si, level));
+                    }
+                    crate::gherkin::MdgHeading::Examples => {
+                        if let Some((si, _)) = self.mdg_scenario {
+                            if self.scenarios[si].outline {
+                                self.mdg_examples = Some((si, (!rest.is_empty()).then_some(rest), inl.line, tags));
+                            } else {
+                                self.diags.push(
+                                    Diagnostic::error(
+                                        "RB0808",
+                                        inl.line,
+                                        self.lang.t(
+                                            "`Examples:` heading can only be placed under a `Scenario Outline:`",
+                                            "`Examples:` 見出しは `Scenario Outline:` の下にのみ置けます",
+                                        ),
+                                    )
+                                    .req(self.scenarios[si].requirement.as_deref()),
+                                );
+                            }
+                        } else {
+                            self.diags.push(Diagnostic::error(
+                                "RB0808",
+                                inl.line,
+                                self.lang.t(
+                                    "`Examples:` heading has no enclosing `Scenario Outline:`",
+                                    "`Examples:` 見出しを囲む `Scenario Outline:` がありません",
+                                ),
+                            ));
+                        }
+                    }
+                }
+            } else {
+                self.pending_tags.clear();
             }
         }
         self.collect_links(inl, None);
@@ -724,9 +844,15 @@ impl<'a> Walk<'a> {
                     name: Some(text::squash(val)).filter(|s| !s.is_empty()),
                     line,
                     requirement: Some(self.requirements[target].id.clone()),
+                    outline: false,
+                    rule: self.mdg_rule.as_ref().map(|(r, _, _)| r.clone()),
+                    tags: std::mem::take(&mut self.pending_tags),
                     given: Vec::new(),
                     when: Vec::new(),
                     then: Vec::new(),
+                    examples: Vec::new(),
+                    data_tables: Vec::new(),
+                    doc_strings: Vec::new(),
                 });
                 self.requirements[target].scenarios.push(si);
                 self.current_scenario = Some(si);
@@ -735,12 +861,16 @@ impl<'a> Walk<'a> {
                         for it in items {
                             if let Some((k, v)) = clauses::parse_clause(&it.text.display()) {
                                 self.step(Some(target), k, &v, it.line);
+                                self.attach_step_args(&it.children);
                             }
                         }
                     }
                 }
             }
-            ClauseKind::Given | ClauseKind::When | ClauseKind::Then | ClauseKind::And => self.step(Some(target), kind, val, line),
+            ClauseKind::Given | ClauseKind::When | ClauseKind::Then | ClauseKind::And => {
+                self.step(Some(target), kind, val, line);
+                self.attach_step_args(children);
+            }
             ClauseKind::Initial | ClauseKind::Terminal | ClauseKind::Policy => self.decl(kind, val, line),
             ClauseKind::Note => {}
         }
@@ -770,8 +900,44 @@ impl<'a> Walk<'a> {
         n
     }
 
+    fn attach_step_args(&mut self, children: &[Block]) {
+        let Some(si) = self.current_scenario else { return };
+        let sc = &mut self.scenarios[si];
+        let step_index = sc.step_count().saturating_sub(1);
+        for c in children {
+            match c {
+                Block::Table(t) => {
+                    let mut rows = Vec::new();
+                    rows.push(t.header.cells.iter().map(|x| text::squash(&x.plain())).collect());
+                    for r in &t.rows {
+                        rows.push(r.cells.iter().map(|x| text::squash(&x.plain())).collect());
+                    }
+                    sc.data_tables.push(StepDataTable {
+                        step_index,
+                        line: t.line,
+                        rows,
+                    });
+                }
+                Block::Code { lang, text, body_line, .. } => {
+                    let media = lang.trim();
+                    sc.doc_strings.push(StepDocString {
+                        step_index,
+                        line: *body_line,
+                        media_type: (!media.is_empty()).then(|| media.to_string()),
+                        content: text.trim_end_matches('\n').to_string(),
+                    });
+                }
+                _ => {}
+            }
+        }
+    }
+
     fn step(&mut self, target: Option<usize>, kind: ClauseKind, val: &str, line: usize) {
         let val = text::squash(val);
+        if let Some((bi, _)) = self.mdg_background {
+            self.backgrounds[bi].steps.push(val);
+            return;
+        }
         let need_new = match self.current_scenario {
             None => true,
             Some(si) => {
@@ -785,9 +951,15 @@ impl<'a> Walk<'a> {
                 name: None,
                 line,
                 requirement: self.req_id(target),
+                outline: false,
+                rule: self.mdg_rule.as_ref().map(|(r, _, _)| r.clone()),
+                tags: std::mem::take(&mut self.pending_tags),
                 given: Vec::new(),
                 when: Vec::new(),
                 then: Vec::new(),
+                examples: Vec::new(),
+                data_tables: Vec::new(),
+                doc_strings: Vec::new(),
             });
             if let Some(t) = target {
                 self.requirements[t].scenarios.push(si);
@@ -953,6 +1125,23 @@ impl<'a> Walk<'a> {
         }
         self.inline_definitions(&display, line);
         self.collect_links(p, parent.or(self.heading_req.map(|h| h.0)));
+        // MDG tag paragraph (`@smoke` `@negative` or `@smoke @negative`).
+        if parent.is_none() {
+            if let Some(tags) = crate::gherkin::parse_mdg_tags(p) {
+                for t in &tags {
+                    if !crate::gherkin::is_valid_tag(t) {
+                        self.diags.push(Diagnostic::warning(
+                            "RB0805",
+                            line,
+                            format!("{} `{t}`", self.lang.t("malformed Gherkin tag:", "不正な Gherkin タグです:")),
+                        ));
+                    } else {
+                        self.pending_tags.push(t.clone());
+                    }
+                }
+                return;
+            }
+        }
         // A paragraph whose every line is a clause (`初期状態: …` / `終了状態: …`).
         let lines: Vec<&str> = display.lines().filter(|l| !l.trim().is_empty()).collect();
         if lines.len() > 1 && lines.iter().all(|l| clauses::parse_clause(l).is_some()) {
@@ -1040,7 +1229,14 @@ impl<'a> Walk<'a> {
                 return;
             }
             if matches!(k, ClauseKind::Given | ClauseKind::When | ClauseKind::Then | ClauseKind::And) {
-                self.step(None, k, &v, line);
+                let sc_target = self.mdg_scenario.and_then(|(si, _)| {
+                    self.scenarios[si]
+                        .requirement
+                        .as_deref()
+                        .and_then(|rid| self.requirements.iter().position(|r| r.id == rid))
+                });
+                self.step(sc_target, k, &v, line);
+                self.attach_step_args(&it.children);
                 return;
             }
             if k == ClauseKind::Acceptance {
@@ -1050,9 +1246,15 @@ impl<'a> Walk<'a> {
                     name: Some(text::squash(&v)).filter(|s| !s.is_empty()),
                     line,
                     requirement: None,
+                    outline: false,
+                    rule: self.mdg_rule.as_ref().map(|(r, _, _)| r.clone()),
+                    tags: std::mem::take(&mut self.pending_tags),
                     given: Vec::new(),
                     when: Vec::new(),
                     then: Vec::new(),
+                    examples: Vec::new(),
+                    data_tables: Vec::new(),
+                    doc_strings: Vec::new(),
                 });
                 self.current_scenario = Some(si);
                 self.walk(&it.children, None);
@@ -1080,6 +1282,27 @@ impl<'a> Walk<'a> {
     }
 
     fn table(&mut self, t: &Table, parent: Option<usize>) {
+        // MDG `#### Examples:` table directly attached to an active Scenario Outline
+        // takes precedence even if its columns look like `from | event | to`.
+        if let Some((si, ex_name, ex_line, ex_tags)) = self.mdg_examples.take() {
+            let headers: Vec<String> = t.header.cells.iter().map(|c| text::squash(&c.plain())).collect();
+            let rows: Vec<ExampleRow> = t
+                .rows
+                .iter()
+                .map(|r| ExampleRow {
+                    line: r.line,
+                    cells: r.cells.iter().map(|c| text::squash(&c.plain())).collect(),
+                })
+                .collect();
+            self.scenarios[si].examples.push(ExampleTable {
+                name: ex_name,
+                line: ex_line,
+                tags: ex_tags,
+                headers,
+                rows,
+            });
+            return;
+        }
         // A decision or transition table stays one even inside a glossary or types section.
         let modelish = tables::has_arrow(&t.header)
             || tables::is_transition_header(&t.header)
@@ -1159,26 +1382,23 @@ impl<'a> Walk<'a> {
         } else if matches!(l.as_str(), "gherkin" | "feature" | "cucumber") {
             let target = self.scope(parent);
             self.current_scenario = None;
-            for (i, raw) in text.lines().enumerate() {
-                let t = raw.trim();
-                if let Some(name) = t.strip_prefix("Scenario:").or_else(|| t.strip_prefix("シナリオ:")) {
-                    let si = self.scenarios.len();
-                    self.scenarios.push(Scenario {
-                        name: Some(name.trim().to_string()),
-                        line: body_line + i,
-                        requirement: self.req_id(target),
-                        given: Vec::new(),
-                        when: Vec::new(),
-                        then: Vec::new(),
-                    });
-                    if let Some(tg) = target {
-                        self.requirements[tg].scenarios.push(si);
-                    }
-                    self.current_scenario = Some(si);
-                } else if let Some((k, v)) = clauses::parse_clause(t) {
-                    if matches!(k, ClauseKind::Given | ClauseKind::When | ClauseKind::Then | ClauseKind::And) {
-                        self.step(target, k, &v, body_line + i);
-                    }
+            let parsed = crate::gherkin::parse_gherkin(text, body_line, self.lang, self.req_id(target));
+            self.diags.extend(parsed.diags);
+            self.backgrounds.extend(parsed.backgrounds);
+            for mut sc in parsed.scenarios {
+                if sc.rule.is_none() {
+                    sc.rule = self.mdg_rule.as_ref().map(|(r, _, _)| r.clone());
+                }
+                if !self.pending_tags.is_empty() {
+                    let mut tags = std::mem::take(&mut self.pending_tags);
+                    tags.extend(sc.tags);
+                    crate::gherkin::dedup_preserve(&mut tags);
+                    sc.tags = tags;
+                }
+                let si = self.scenarios.len();
+                self.scenarios.push(sc);
+                if let Some(tg) = target {
+                    self.requirements[tg].scenarios.push(si);
                 }
             }
         }
@@ -1390,7 +1610,7 @@ pub fn extract(src: &SourceFile, fm: Option<&FrontMatter>, doc: &Document, lang:
     let mut kept = Vec::new();
     for s in std::mem::take(&mut w.scenarios) {
         let steps = s.given.len().min(1) + s.when.len().min(1) + s.then.len().min(1);
-        if s.requirement.is_some() || steps >= 2 {
+        if s.requirement.is_some() || s.outline || s.name.is_some() || steps >= 2 {
             remap.push(Some(kept.len()));
             kept.push(s);
         } else {
@@ -1446,6 +1666,7 @@ pub fn extract(src: &SourceFile, fm: Option<&FrontMatter>, doc: &Document, lang:
         decisions,
         machines,
         constraints: w.constraints,
+        backgrounds: w.backgrounds,
         scenarios: w.scenarios,
         references,
         embedded: w.embedded,

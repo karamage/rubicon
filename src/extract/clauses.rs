@@ -91,7 +91,7 @@ const LABELS: &[(ClauseKind, &[&str])] = &[
     (ClauseKind::Given, &["前提", "given"]),
     (ClauseKind::When, &["もし", "操作", "when"]),
     (ClauseKind::Then, &["ならば", "期待", "期待結果", "結果", "then"]),
-    (ClauseKind::And, &["かつ", "and", "but"]),
+    (ClauseKind::And, &["かつ", "しかし", "ただし", "但し", "and", "but"]),
     (ClauseKind::Initial, &["初期状態", "開始状態", "initial", "initial state", "start state"]),
     (
         ClauseKind::Terminal,
@@ -126,7 +126,7 @@ pub fn parse_clause(text: &str) -> Option<(ClauseKind, String)> {
             }
         }
     }
-    // Gherkin keyword without colon.
+    // Gherkin keyword without colon (English and Japanese).
     let first: String = t.chars().take_while(|c| c.is_ascii_alphabetic()).collect();
     let rest = t[first.len()..].trim_start();
     if !rest.is_empty() && t[first.len()..].starts_with(' ') {
@@ -136,6 +136,22 @@ pub fn parse_clause(text: &str) -> Option<(ClauseKind, String)> {
             "Then" => return Some((ClauseKind::Then, rest.to_string())),
             "And" | "But" => return Some((ClauseKind::And, rest.to_string())),
             _ => {}
+        }
+    }
+    for (kw, kind) in [
+        ("前提 ", ClauseKind::Given),
+        ("もし ", ClauseKind::When),
+        ("ならば ", ClauseKind::Then),
+        ("かつ ", ClauseKind::And),
+        ("しかし ", ClauseKind::And),
+        ("ただし ", ClauseKind::And),
+        ("但し ", ClauseKind::And),
+    ] {
+        if let Some(rest) = t.strip_prefix(kw) {
+            let rest = rest.trim();
+            if !rest.is_empty() {
+                return Some((kind, rest.to_string()));
+            }
         }
     }
     None

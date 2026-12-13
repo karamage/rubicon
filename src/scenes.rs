@@ -1,17 +1,88 @@
 //! Scene renderers: the same IR rendered for different readers.
-//! `meta` (the gate, see `formal`), `ir` (JSON), `gherkin` (BDD features) and
-//! `trace` (a traceability matrix).
+//! `meta` (the gate, see `formal`), `ir` (JSON), `gherkin` (BDD features),
+//! `pickles` (compiled Cucumber pickles JSON), `vectors` (generative BVA +
+//! negative test vectors JSON), and `trace` (a traceability matrix).
+
+use unicode_width::UnicodeWidthStr;
 
 use crate::diag::Lang;
 use crate::extract::strength_label;
+use crate::gherkin::{self, TagExpr};
 use crate::ir::*;
+use crate::vectors::{self, VectorKind};
+
+#[derive(Clone, Debug, Default)]
+pub struct GherkinOptions<'a> {
+    pub tags: Option<&'a TagExpr>,
+    pub synthesize: bool,
+    pub include_negative: bool,
+}
 
 pub fn gherkin(spec: &Spec) -> String {
+    gherkin_with_options(spec, &GherkinOptions::default())
+}
+
+fn escape_gherkin_cell(s: &str) -> String {
+    s.replace('\\', "\\\\").replace('|', "\\|").replace('\n', "\\n")
+}
+
+fn render_gherkin_table(o: &mut String, indent: &str, rows: &[Vec<String>]) {
+    if rows.is_empty() {
+        return;
+    }
+    let ncols = rows.iter().map(Vec::len).max().unwrap_or(0);
+    let escaped: Vec<Vec<String>> = rows.iter().map(|r| r.iter().map(|c| escape_gherkin_cell(c)).collect()).collect();
+    let mut widths = vec![0usize; ncols];
+    for r in &escaped {
+        for (i, c) in r.iter().enumerate() {
+            widths[i] = widths[i].max(UnicodeWidthStr::width(c.as_str()));
+        }
+    }
+    for r in &escaped {
+        o.push_str(indent);
+        o.push('|');
+        for (i, w) in widths.iter().enumerate() {
+            let cell = r.get(i).map(String::as_str).unwrap_or("");
+            let pad = w.saturating_sub(UnicodeWidthStr::width(cell));
+            o.push(' ');
+            o.push_str(cell);
+            for _ in 0..pad {
+                o.push(' ');
+            }
+            o.push_str(" |");
+        }
+        o.push('\n');
+    }
+}
+
+pub fn gherkin_with_options(spec: &Spec, opts: &GherkinOptions) -> String {
     let ja = spec.meta.lang == Lang::Ja;
-    let (feature, scenario, given, when, then, and) = if ja {
-        ("機能", "シナリオ", "前提", "もし", "ならば", "かつ")
+    let (feature, rule_kw, bg_kw, scenario_kw, outline_kw, examples_kw, given, when, then, and) = if ja {
+        (
+            "機能",
+            "ルール",
+            "背景",
+            "シナリオ",
+            "シナリオアウトライン",
+            "例",
+            "前提",
+            "もし",
+            "ならば",
+            "かつ",
+        )
     } else {
-        ("Feature", "Scenario", "Given", "When", "Then", "And")
+        (
+            "Feature",
+            "Rule",
+            "Background",
+            "Scenario",
+            "Scenario Outline",
+            "Examples",
+            "Given",
+            "When",
+            "Then",
+            "And",
+        )
     };
     let mut o = String::new();
     if ja {
@@ -22,23 +93,300 @@ pub fn gherkin(spec: &Spec) -> String {
         spec.source.path
     ));
     o.push_str(&format!("{feature}: {}\n", spec.meta.title.clone().unwrap_or_else(|| spec.meta.name.clone())));
-    for (i, s) in spec.scenarios.iter().enumerate() {
+
+    // Feature-level backgrounds.
+    for bg in spec.backgrounds.iter().filter(|b| b.rule.is_none()) {
         o.push('\n');
-        if let Some(r) = &s.requirement {
-            o.push_str(&format!("  @{r}\n"));
+        match &bg.name {
+            Some(n) => o.push_str(&format!("  {bg_kw}: {n}\n")),
+            None => o.push_str(&format!("  {bg_kw}:\n")),
+        }
+        for (k, st) in bg.steps.iter().enumerate() {
+            o.push_str(&format!("    {} {st}\n", if k == 0 { given } else { and }));
+        }
+    }
+
+    let mut current_rule: Option<&str> = None;
+
+    for (i, s) in spec.scenarios.iter().enumerate() {
+        let base_tags = gherkin::scenario_tags(s, &[]);
+        // Filter scenarios by tag expression when provided (keeping outlines if any Examples block matches).
+        if let Some(tf) = opts.tags {
+            let matches = if s.outline && !s.examples.is_empty() {
+                s.examples.iter().any(|ex| tf.matches(&gherkin::scenario_tags(s, &ex.tags)))
+            } else {
+                tf.matches(&base_tags)
+            };
+            if !matches {
+                continue;
+            }
+        }
+
+        let sc_rule = s.rule.as_deref();
+        if sc_rule != current_rule {
+            current_rule = sc_rule;
+            if let Some(rname) = sc_rule {
+                o.push('\n');
+                o.push_str(&format!("  {rule_kw}: {rname}\n"));
+                for bg in spec.backgrounds.iter().filter(|b| b.rule.as_deref() == Some(rname)) {
+                    o.push('\n');
+                    match &bg.name {
+                        Some(n) => o.push_str(&format!("    {bg_kw}: {n}\n")),
+                        None => o.push_str(&format!("    {bg_kw}:\n")),
+                    }
+                    for (k, st) in bg.steps.iter().enumerate() {
+                        o.push_str(&format!("      {} {st}\n", if k == 0 { given } else { and }));
+                    }
+                }
+            }
+        }
+
+        let ind = if sc_rule.is_some() { "    " } else { "  " };
+        let step_ind = if sc_rule.is_some() { "      " } else { "    " };
+        let arg_ind = if sc_rule.is_some() { "        " } else { "      " };
+
+        o.push('\n');
+        if !base_tags.is_empty() {
+            o.push_str(&format!("{ind}{}\n", base_tags.join(" ")));
         }
         let name = s.name.clone().unwrap_or_else(|| match &s.requirement {
             Some(r) => format!("{r} #{}", i + 1),
             None => format!("#{}", i + 1),
         });
-        o.push_str(&format!("  {scenario}: {name}\n"));
-        for (kw, steps) in [(given, &s.given), (when, &s.when), (then, &s.then)] {
+        let kw = if s.outline { outline_kw } else { scenario_kw };
+        o.push_str(&format!("{ind}{kw}: {name}\n"));
+
+        let mut flat_idx = 0usize;
+        for (skw, steps) in [(given, &s.given), (when, &s.when), (then, &s.then)] {
             for (k, st) in steps.iter().enumerate() {
-                o.push_str(&format!("    {} {st}\n", if k == 0 { kw } else { and }));
+                o.push_str(&format!("{step_ind}{} {st}\n", if k == 0 { skw } else { and }));
+                if let Some(dt) = s.data_tables.iter().find(|d| d.step_index == flat_idx) {
+                    render_gherkin_table(&mut o, arg_ind, &dt.rows);
+                }
+                if let Some(ds) = s.doc_strings.iter().find(|d| d.step_index == flat_idx) {
+                    let media = ds.media_type.as_deref().unwrap_or("");
+                    o.push_str(&format!("{arg_ind}\"\"\"{media}\n"));
+                    for line in ds.content.lines() {
+                        o.push_str(&format!("{arg_ind}{line}\n"));
+                    }
+                    o.push_str(&format!("{arg_ind}\"\"\"\n"));
+                }
+                flat_idx += 1;
             }
         }
+
+        for ex in &s.examples {
+            if let Some(tf) = opts.tags {
+                if !tf.matches(&gherkin::scenario_tags(s, &ex.tags)) {
+                    continue;
+                }
+            }
+            o.push('\n');
+            if !ex.tags.is_empty() {
+                o.push_str(&format!("{step_ind}{}\n", ex.tags.join(" ")));
+            }
+            match &ex.name {
+                Some(n) => o.push_str(&format!("{step_ind}{examples_kw}: {n}\n")),
+                None => o.push_str(&format!("{step_ind}{examples_kw}:\n")),
+            }
+            let mut rows = vec![ex.headers.clone()];
+            rows.extend(ex.rows.iter().map(|r| r.cells.clone()));
+            render_gherkin_table(&mut o, arg_ind, &rows);
+        }
     }
+
+    if opts.synthesize {
+        append_synthesized_gherkin(&mut o, spec, opts.tags, opts.include_negative);
+    }
+
     o
+}
+
+fn append_synthesized_gherkin(o: &mut String, spec: &Spec, tag_filter: Option<&TagExpr>, include_negative: bool) {
+    let ja = spec.meta.lang == Lang::Ja;
+    let (outline_kw, examples_kw, given, when, then) = if ja {
+        ("シナリオアウトライン", "例", "前提", "もし", "ならば")
+    } else {
+        ("Scenario Outline", "Examples", "Given", "When", "Then")
+    };
+    let suite = vectors::synthesize(spec, include_negative);
+
+    // Synthesize Scenario Outlines from proved Decision Tables.
+    for (d, dv) in spec.decisions.iter().zip(suite.decisions.iter()) {
+        if dv.vectors.is_empty() {
+            continue;
+        }
+        let mut base_tags = vec!["@generated".to_string(), "@decision".to_string()];
+        if let Some(r) = &d.requirement {
+            base_tags.insert(0, format!("@{r}"));
+        }
+        let pos: Vec<_> = dv.vectors.iter().filter(|v| v.kind != VectorKind::Negative).collect();
+        let neg: Vec<_> = dv.vectors.iter().filter(|v| v.kind == VectorKind::Negative).collect();
+
+        let pos_tags = {
+            let mut t = base_tags.clone();
+            t.push("@positive".to_string());
+            t.push("@boundary".to_string());
+            t
+        };
+        let neg_tags = {
+            let mut t = base_tags.clone();
+            t.push("@negative".to_string());
+            t
+        };
+
+        let emit_pos = !pos.is_empty() && tag_filter.is_none_or(|tf| tf.matches(&pos_tags));
+        let emit_neg = !neg.is_empty() && tag_filter.is_none_or(|tf| tf.matches(&neg_tags));
+        if !emit_pos && !emit_neg {
+            continue;
+        }
+
+        let in_expr = d.inputs.iter().map(|c| format!("{} = <{}>", c.label, c.label)).collect::<Vec<_>>().join(", ");
+        let out_expr = d.outputs.iter().map(|c| format!("{} = <{}>", c.label, c.label)).collect::<Vec<_>>().join(", ");
+
+        o.push('\n');
+        o.push_str(&format!("  {}\n", base_tags.join(" ")));
+        o.push_str(&format!(
+            "  {outline_kw}: {} ({})\n",
+            d.name,
+            if ja { "生成テストベクタ" } else { "generated contract vectors" }
+        ));
+        if ja {
+            o.push_str(&format!("    {given} 入力が {in_expr} である\n"));
+            o.push_str(&format!("    {when} {} を評価する\n", d.name));
+            o.push_str(&format!("    {then} 結果は {out_expr} になる\n"));
+        } else {
+            o.push_str(&format!("    {given} inputs {in_expr}\n"));
+            o.push_str(&format!("    {when} evaluating {}\n", d.name));
+            o.push_str(&format!("    {then} the outcome is {out_expr}\n"));
+        }
+
+        let mut headers: Vec<String> = d.inputs.iter().map(|c| c.label.clone()).collect();
+        headers.extend(d.outputs.iter().map(|c| c.label.clone()));
+
+        if emit_pos {
+            o.push('\n');
+            o.push_str("    @positive @boundary\n");
+            o.push_str(&format!(
+                "    {examples_kw}: {}\n",
+                if ja { "正常系・境界値" } else { "Positive and boundary partitions" }
+            ));
+            let mut rows = vec![headers.clone()];
+            for v in pos {
+                let mut r = v.input_labels.clone();
+                r.extend(v.output_labels.clone());
+                rows.push(r);
+            }
+            render_gherkin_table(o, "      ", &rows);
+        }
+        if emit_neg {
+            o.push('\n');
+            o.push_str("    @negative\n");
+            o.push_str(&format!(
+                "    {examples_kw}: {}\n",
+                if ja { "異常系・定義域外" } else { "Negative out-of-domain inputs" }
+            ));
+            let mut rows = vec![headers];
+            for v in neg {
+                let mut r = v.input_labels.clone();
+                r.extend(v.output_labels.clone());
+                rows.push(r);
+            }
+            render_gherkin_table(o, "      ", &rows);
+        }
+    }
+
+    // Synthesize Scenario Outlines from State Machines.
+    for (m, mv) in spec.machines.iter().zip(suite.machines.iter()) {
+        if mv.vectors.is_empty() {
+            continue;
+        }
+        let mut base_tags = vec!["@generated".to_string(), "@machine".to_string()];
+        if let Some(r) = &m.requirement {
+            base_tags.insert(0, format!("@{r}"));
+        }
+        let pos: Vec<_> = mv.vectors.iter().filter(|v| v.kind != VectorKind::Negative).collect();
+        let neg: Vec<_> = mv.vectors.iter().filter(|v| v.kind == VectorKind::Negative).collect();
+
+        let pos_tags = {
+            let mut t = base_tags.clone();
+            t.push("@positive".to_string());
+            t
+        };
+        let neg_tags = {
+            let mut t = base_tags.clone();
+            t.push("@negative".to_string());
+            t
+        };
+
+        let emit_pos = !pos.is_empty() && tag_filter.is_none_or(|tf| tf.matches(&pos_tags));
+        let emit_neg = !neg.is_empty() && tag_filter.is_none_or(|tf| tf.matches(&neg_tags));
+        if !emit_pos && !emit_neg {
+            continue;
+        }
+
+        let (h_from, h_ev, h_to) = if ja {
+            ("遷移元", "イベント", "遷移先")
+        } else {
+            ("from", "event", "to")
+        };
+
+        o.push('\n');
+        o.push_str(&format!("  {}\n", base_tags.join(" ")));
+        o.push_str(&format!(
+            "  {outline_kw}: {} ({})\n",
+            m.name,
+            if ja { "生成状態遷移ベクタ" } else { "generated transition vectors" }
+        ));
+        if ja {
+            o.push_str(&format!("    {given} 状態が <{h_from}> である\n"));
+            o.push_str(&format!("    {when} イベント <{h_ev}> が発生する\n"));
+            o.push_str(&format!("    {then} 状態は <{h_to}> になる\n"));
+        } else {
+            o.push_str(&format!("    {given} the state is <{h_from}>\n"));
+            o.push_str(&format!("    {when} event <{h_ev}> occurs\n"));
+            o.push_str(&format!("    {then} the state becomes <{h_to}>\n"));
+        }
+
+        let headers = vec![h_from.to_string(), h_ev.to_string(), h_to.to_string()];
+        if emit_pos {
+            o.push('\n');
+            o.push_str("    @positive\n");
+            o.push_str(&format!("    {examples_kw}: {}\n", if ja { "有効な遷移" } else { "Valid transitions" }));
+            let mut rows = vec![headers.clone()];
+            for v in pos {
+                if let Some(last) = v.steps.last() {
+                    rows.push(vec![last.from.clone(), last.event.clone(), last.to.clone()]);
+                }
+            }
+            render_gherkin_table(o, "      ", &rows);
+        }
+        if emit_neg {
+            o.push('\n');
+            o.push_str("    @negative\n");
+            o.push_str(&format!(
+                "    {examples_kw}: {}\n",
+                if ja { "禁止された遷移" } else { "Disallowed transitions" }
+            ));
+            let mut rows = vec![headers];
+            for v in neg {
+                if let Some(ev) = &v.invalid_event {
+                    rows.push(vec![v.target_state.clone(), ev.clone(), "REJECT".to_string()]);
+                }
+            }
+            render_gherkin_table(o, "      ", &rows);
+        }
+    }
+}
+
+pub fn pickles_json(spec: &Spec, tag_filter: Option<&TagExpr>) -> String {
+    let set = gherkin::compile_pickles(spec, tag_filter);
+    serde_json::to_string_pretty(&set).unwrap() + "\n"
+}
+
+pub fn vectors_json(spec: &Spec, include_negative: bool) -> String {
+    let suite = vectors::synthesize(spec, include_negative);
+    serde_json::to_string_pretty(&suite).unwrap() + "\n"
 }
 
 fn cell(s: &str) -> String {

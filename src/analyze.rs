@@ -86,6 +86,9 @@ fn metrics(spec: &Spec) -> Metrics {
 }
 
 pub fn analyze_source(src: SourceFile, base_dir: &Path, opts: &Options) -> Analysis {
+    if src.path.ends_with(".feature") {
+        return analyze_feature(src, base_dir, opts);
+    }
     let fm = frontmatter::parse(&src.text);
     let skip = fm.as_ref().map(|f| f.len).unwrap_or(0);
     let doc = markdown::parse(&src, skip);
@@ -149,6 +152,81 @@ pub fn analyze_source(src: SourceFile, base_dir: &Path, opts: &Options) -> Analy
         diags,
         generated,
         suppressed,
+        lang,
+        base_dir: base_dir.to_path_buf(),
+    }
+}
+
+fn analyze_feature(src: SourceFile, base_dir: &Path, opts: &Options) -> Analysis {
+    let detected = if crate::text::looks_japanese(&src.text) { Lang::Ja } else { Lang::En };
+    let lang = opts.lang.unwrap_or(detected);
+    let parsed = crate::gherkin::parse_gherkin(&src.text, 1, lang, None);
+    let lang = opts.lang.or_else(|| parsed.language.as_deref().and_then(Lang::parse)).unwrap_or(lang);
+    let stem = Path::new(&src.path).file_stem().and_then(|s| s.to_str()).unwrap_or("feature");
+    let name = crate::text::snake_case(stem).unwrap_or_else(|| "feature".to_string()).replace('_', "-");
+    let doc = Document::default();
+    let mut spec = Spec {
+        schema: SCHEMA,
+        source: SourceInfo {
+            path: src.path.clone(),
+            sha256: src.sha256(),
+            lines: src.line_count(),
+        },
+        meta: SpecMeta {
+            name,
+            title: parsed.feature_name,
+            tier: "standard".to_string(),
+            lang,
+            version: None,
+            protect: Vec::new(),
+            trace: Vec::new(),
+            min_coverage: opts.min_coverage,
+            gate: None,
+            disable: Vec::new(),
+        },
+        sections: Vec::new(),
+        glossary: Vec::new(),
+        types: Vec::new(),
+        requirements: Vec::new(),
+        statements: Vec::new(),
+        decisions: Vec::new(),
+        machines: Vec::new(),
+        constraints: Vec::new(),
+        backgrounds: parsed.backgrounds,
+        scenarios: parsed.scenarios,
+        references: Vec::new(),
+        embedded: Vec::new(),
+        metrics: Metrics::default(),
+    };
+    let mut diags = parsed.diags;
+    spec.metrics = metrics(&spec);
+    let req_lines = std::collections::HashMap::new();
+    {
+        let ctx = lint::Ctx {
+            src: &src,
+            doc: &doc,
+            spec: &spec,
+            lang,
+            req_lines: &req_lines,
+        };
+        diags.extend(lint::run(&ctx));
+    }
+    let generated = formal::generate(&spec);
+    for d in &mut diags {
+        d.file = src.path.clone();
+        if d.line == 0 {
+            d.line = 1;
+        }
+    }
+    diags.sort_by(|a, b| (a.line, a.col, a.severity, a.code).cmp(&(b.line, b.col, b.severity, b.code)));
+    diags.dedup_by(|a, b| a.code == b.code && a.line == b.line && a.col == b.col && a.message == b.message);
+    Analysis {
+        src,
+        doc,
+        spec,
+        diags,
+        generated,
+        suppressed: 0,
         lang,
         base_dir: base_dir.to_path_buf(),
     }

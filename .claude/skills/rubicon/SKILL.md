@@ -28,11 +28,13 @@ How to write each construct: `docs/writing-specs.md` in the rubicon repository, 
 
 | Command | Use |
 |---|---|
-| `rubicon check [paths] --format agent` | findings as a numbered fix list |
+| `rubicon check [paths] --format agent` | findings as a numbered fix list (accepts `.md`, `.feature.md`, `.feature`) |
 | `rubicon check --strict --min-coverage 80` | also fail on warnings or low coverage |
+| `rubicon compat <spec> --base main --format agent` | check backward compatibility against a git ref or older spec |
 | `rubicon build <spec> [--check]` | write (or verify) the gate |
 | `rubicon gate <spec> --format agent` | run the gate against the code |
-| `rubicon emit <spec> --to ir\|meta\|gherkin\|trace` | structured views of the spec |
+| `rubicon emit <spec> --to ir\|meta\|gherkin\|pickles\|vectors\|trace` | structured views, compiled Pickles, or BVA/negative test vectors |
+| `rubicon emit <spec> --to gherkin --synthesize` | materialize decision tables and state machines as Gherkin Scenario Outlines |
 | `rubicon explain [CODE]` | what a rule means and how to fix it |
 
-Exit codes: 0 clean, 1 findings or gate failure, 2 usage error.
+Exit codes: 0 clean, 1 findings, breaking changes or gate failure, 2 usage error.

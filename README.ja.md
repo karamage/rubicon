@@ -24,6 +24,8 @@ AI 駆動開発では、非決定的な工程が掛け算で連なります。AI
 | 「適切にリトライする」 | 読む人ごとに回数が変わる | `RB0301` 曖昧語として指摘し、数値で書くよう促す |
 | ケースが抜けた判定表 | 実装者が勝手に決める | `RB0501` 抜けている入力を具体的に示す |
 | 互いに矛盾する要件 | 本番で発覚する | `RB0210` / `RB0701` でマージ前に止める |
+| BDD の具体例と仕様がずれる | 気づかないまま乖離する | `RB0806` / `RB0807` で `Examples:` を判定表・状態遷移と照合する |
+| この PR は後方互換を壊すか | レビューの勘に頼る | `rubicon compat --base main` で旧仕様の入力を新仕様に流して判定 |
 | 「浮動小数点を使ってはならない」 | レビューで気づけば指摘される | ゲートの検査がビルドを落とし、仕様に書いたヒントを表示する |
 | 仕様はどこまで固まったか | 感覚でしか分からない | 形式化カバレッジとして 14% → 100% で測れる |
 
@@ -115,7 +117,7 @@ coverage: 80          # 形式化カバレッジが 80% を下回ったら失敗
 | `→` 列がある表、または `判定表:` の見出し | 判定表 | 網羅性・無矛盾性・死に行がないことを証明 |
 | `現在の状態 / イベント / 次の状態` の表、Mermaid の `stateDiagram` | 状態遷移 | 到達可能性・デッドロックがないこと・決定性を証明 |
 | 「500ms以内」「8文字以下」 | 数値制約 | 文書全体で矛盾を検出 |
-| `前提 / もし / ならば`、```` ```gherkin ```` | シナリオ | 抜けの検査と `.feature` への書き出し |
+| `前提 / もし / ならば`、MDG（`ルール`・`背景`・`シナリオアウトライン`・`例`）、```` ```gherkin ````、`.feature` | BDD シナリオ・Pickle | 抜け・プレースホルダ整合・**判定表や状態遷移との矛盾検査**、タグ式で絞り込んだ `.feature` / Pickles JSON |
 | `照合:` の後に `` `cli "…"` `` | 判定表を実装しているコマンド | 全テストベクタを実装に流して照合 |
 | ```` ```meta ```` ブロック | meta-lang そのもの（law、`run`、`json` など） | meta-lang |
 
@@ -123,7 +125,7 @@ coverage: 80          # 形式化カバレッジが 80% を下回ったら失敗
 
 ## 検査の内容
 
-ルールは 51 個あり、9つの系統に分かれています。どれも固定のコードと解説（`rubicon explain RB0501 --lang ja`）を持っています。
+ルールは 57 個あり、9つの系統に分かれています。どれも固定のコードと解説（`rubicon explain RB0501 --lang ja`）を持っています。
 
 | 系統 | 主な検出内容 |
 |---|---|
@@ -134,7 +136,7 @@ coverage: 80          # 形式化カバレッジが 80% を下回ったら失敗
 | 判定表 `RB05` | 網羅漏れ、行の重なり、決して適用されない行、不正なセル、列の型の混在 |
 | 状態遷移 `RB06` | 到達できない状態、行き止まり、一意に決まらない遷移、未宣言の初期状態 |
 | 数値制約 `RB07` | 両立しない上下限、同じ対象での単位系の食い違い |
-| シナリオ `RB08` | 「ならば」や「もし」がないシナリオ |
+| シナリオ `RB08` | 「ならば」や「もし」がない、Examples 欠落、プレースホルダ不一致、重複シナリオ、**具体例と判定表・状態遷移の矛盾**、定義域外の値、Gherkin 構文エラー |
 | 形式化 `RB09`–`RB10` | 埋め込み meta-lang のエラー、カバレッジ不足、生成ゲートと仕様のずれ |
 
 結果は完全に決定的です。同じ入力からは、どのマシンでもバイト単位で同じ出力が得られます。LLM もネットワークもタイムスタンプも使いません。一般的な仕様書なら数ミリ秒で終わるので、pre-commit フックにも入れられます。
@@ -144,13 +146,59 @@ coverage: 80          # 形式化カバレッジが 80% を下回ったら失敗
 正本は Markdown の仕様書です。rubicon はそこから、場面ごとに必要な形を描き出します。
 
 ```sh
-rubicon emit spec.md --to ir        # JSON の IR（rubicon.spec/v1）。要件・用語・型・表・状態遷移・制約・証明結果
+rubicon emit spec.md --to ir        # JSON の IR（rubicon.spec/v1）。要件・用語・型・表・状態遷移・制約・シナリオ・証明結果
 rubicon emit spec.md --to meta      # meta-lang の Quality Gate
-rubicon emit spec.md --to gherkin   # 前提/もし/ならば から .feature を生成（日本語 Gherkin）
+rubicon emit spec.md --to gherkin   # .feature を生成（--tags "@smoke and not @wip" や --synthesize に対応）
+rubicon emit spec.md --to pickles   # 展開済みの Cucumber Pickles JSON（rubicon.pickles/v1）
+rubicon emit spec.md --to vectors   # 正常系・境界値（BVA）・異常系のテストベクタ JSON（rubicon.vectors/v1）
 rubicon emit spec.md --to trace     # 要件 → 検査 → テストのトレーサビリティ表
 ```
 
 IR の形式は JSON Schema（[docs/ir-schema.json](docs/ir-schema.json)）で定義しています。`v1` の間は互換性を保ちます。テスト生成やダッシュボード、独自の検査の入力に使ってください。
+
+## Gherkin（MDG）・具体例の契約照合・テストベクタ自動生成
+
+Markdown の中に **Markdown with Gherkin (MDG)**（`Rule:` / `ルール:`、`Background:` / `背景:`、`Scenario Outline:` / `シナリオアウトライン:`、`Examples:` / `例:`、`DataTable`、`DocString`、`` `@タグ` ``）をそのまま書けます。`.feature.md` や `.feature` ファイル（`# language:` で11言語に対応）も直接 `rubicon check` に渡せます。
+
+`Examples:` 表の列が同じ仕様書内の判定表・状態遷移・型定義と対応する場合、rubicon はすべての行を形式モデルと照合します。
+
+```
+error[RB0806]: example contradicts decision table `fee` (plan=Free, amount=1000): table produces `50`, example expects `0`
+  --> spec.md:30
+   |
+30 | | Free | 1000 | 0 |
+   |
+17 | | Free | >= 1000 | → | 50 |
+   | - matching decision table row
+```
+
+意図的な異常系ケースには `@negative` タグを付けておけば、定義域外の入力であることを逆に検証します。また、証明済みの判定表や状態遷移から、正常系・境界値（BVA）・異常系のテストベクタを自動合成できます。
+
+```sh
+rubicon emit spec.md --to vectors                # JSON ベクタ（判定表の境界値・定義域外、状態遷移の全遷移網羅・禁止遷移）
+rubicon emit spec.md --to gherkin --synthesize   # @generated @positive @boundary @negative 付きの .feature を生成
+```
+
+## 後方互換性チェック（`rubicon compat`）
+
+仕様書の変更が既存のクライアントや実装を壊さないか、git の履歴や旧ファイルとオフラインで比較できます。
+
+```sh
+rubicon compat spec.md --base main                  # 2ファイル比較: rubicon compat v1.md v2.md
+rubicon compat spec.md --base main --format markdown
+```
+
+```
+breaking[BC0103]: enum variant removed from `Plan` (`Team`) (L24 → L24)
+breaking[BC0203]: previously handled input is no longer covered in `fee` (plan=Team, amount=0) (L45 → L40)
+breaking[BC0203]: decision table behavior changed: `fee` (plan=Free, amount=1000): `50` → `100` (L43 → L43)
+breaking[BC0304]: transition removed from `Order lifecycle` (`AwaitingPayment` --`cancel`--> `Cancelled`) (L56 → L50)
+breaking[BC0401]: numeric constraint tightened: `checkout API` (<= 500 ms → <= 200 ms) (L64 → L62)
+
+✗ BREAKING CHANGES (5 breaking) · 0 warnings · 0 compatible additions
+```
+
+入力の列挙値追加や範囲拡大、新しい遷移や要件の追加は後方互換ありとして通過します。入力は反変・出力は共変で判定し、旧判定表の全入力区分を新判定表に流して挙動の差を反例つきで報告します。
 
 ## 形式化カバレッジ
 
@@ -197,6 +245,10 @@ jobs:
       - uses: karamage/rubicon@v0.1.0
         with:
           args: build specs/checkout.md --check   # コミット済みのゲートが仕様と一致しているか
+      - uses: karamage/rubicon@v0.1.0
+        if: github.event_name == 'pull_request'
+        with:
+          args: compat specs/checkout.md --base origin/${{ github.base_ref }} --format github
 ```
 
 `--format sarif` は GitHub の code scanning に、`--format json` はそれ以外のツールに渡せます。

@@ -12,7 +12,9 @@ Run `rubicon init --lang en` (or `--lang ja`) for a starter file that uses every
 - [Decision tables](#decision-tables)
 - [State machines](#state-machines)
 - [Numeric constraints](#numeric-constraints)
-- [Scenarios](#scenarios)
+- [Scenarios and Markdown with Gherkin (MDG)](#scenarios-and-markdown-with-gherkin-mdg)
+- [Generative test vectors](#generative-test-vectors)
+- [Backward compatibility (`rubicon compat`)](#backward-compatibility-rubicon-compat)
 - [Raw meta-lang](#raw-meta-lang)
 - [Identifiers and Japanese labels](#identifiers-and-japanese-labels)
 - [Suppressing findings](#suppressing-findings)
@@ -226,9 +228,9 @@ rubicon recognizes `at least / at most / within / up to / no more than / exceed 
 
 Integer constraints also become meta-lang refinement types, so the gate rejects a spec whose bounds admit no value.
 
-## Scenarios
+## Scenarios and Markdown with Gherkin (MDG)
 
-Give a requirement acceptance criteria with `Given / When / Then` (`前提 / もし / ならば`, `かつ` for And):
+Give a requirement acceptance criteria with `Given / When / Then` (`前提 / もし / ならば`, `かつ` / `しかし` for And / But):
 
 ```markdown
 - **PERF-001** The checkout API MUST respond within 500 ms.
@@ -238,7 +240,97 @@ Give a requirement acceptance criteria with `Given / When / Then` (`前提 / も
     - Then an authorization result is returned within 500 ms
 ```
 
-A ```` ```gherkin ```` block under a requirement works too. A scenario without `Then` is an error (`RB0801`), and one without `When` is a warning (`RB0802`). `rubicon emit --to gherkin` writes the scenarios as a `.feature` file, in Japanese Gherkin when the spec is Japanese.
+rubicon also supports full **Gherkin** and **Markdown with Gherkin (MDG)** — inside `.md`, `.feature.md`, `.feature` files, or ```` ```gherkin ```` blocks:
+
+- Headings: `# Feature:`, `## Rule:` (`ルール:`), `### Background:` (`背景:`), `### Scenario:` (`シナリオ:`), `### Scenario Outline:` (`シナリオアウトライン:`), `#### Examples:` (`例:`).
+- Tags: `` `@smoke` `@negative` `` (MDG backtick tags) or `@smoke @negative` above a heading or scenario.
+- Step arguments: a GFM pipe table indented under a step becomes a **DataTable**, and a fenced code block indented under a step becomes a **DocString** (with optional media type).
+- Multi-language dialects: `# language: ja` (plus `en`, `fr`, `de`, `es`, `pt`, `zh-CN`, `zh-TW`, `ko`, `it`, `ru`) inside `.feature` files and ```` ```gherkin ```` blocks.
+
+```markdown
+## Rule: Plan fees
+
+`@smoke`
+### Scenario Outline: Fee for <plan>
+
+- Given a Merchant on <plan>
+- When charging <amount> yen
+- Then the fee is <fee> yen
+
+`@positive`
+#### Examples: Standard tiers
+
+| plan | amount | fee |
+|---|---|---|
+| Free | 999 | 0 |
+| Free | 1000 | 50 |
+
+`@negative`
+#### Examples: Out of bounds
+
+| plan | amount | fee |
+|---|---|---|
+| Enterprise | 500 | 0 |
+```
+
+### Validating examples against your formal contract
+
+When an `Examples:` table's headers match a decision table, state machine, or declared type in the same spec, rubicon validates every row deterministically:
+
+- `RB0801` / `RB0802`: missing `Then` or missing `When`.
+- `RB0803`: `Scenario Outline` without an `Examples:` table or with zero data rows.
+- `RB0804`: `<placeholder>` missing from `Examples:` headers, or an unused column.
+- `RB0805`: duplicate scenario name in the same scope, or malformed `@tag`.
+- `RB0806`: a concrete example row **contradicts** a decision table or state machine (for example, `| Free | 1000 | 0 |` when the decision table produces `50`).
+- `RB0807`: a positive example uses a value outside a declared enum or integer range. Tag intentional invalid cases `@negative` (or `@invalid` / `@error`) — rubicon then verifies those cases really are rejected.
+- `RB0808`: Gherkin syntax error (unknown `# language:`, ragged table row, unclosed DocString, misplaced `Background:` or `Examples:`).
+
+Compile scenarios into executable Cucumber **Pickles** (inheriting `Background` steps, merging tags, expanding every `Scenario Outline` row) and filter with `@cucumber/tag-expressions`:
+
+```sh
+rubicon emit spec.md --to gherkin --tags "@smoke and not @wip"
+rubicon emit spec.md --to pickles --tags "@smoke and not @wip"
+```
+
+## Generative test vectors
+
+From every decision table, state machine and numeric constraint, rubicon synthesizes deterministic **positive**, **boundary (BVA)** and **negative** test vectors:
+
+- **Decision tables**: exact boundaries (`min`, `min+1`, `max-1`, `max`) for every range, every enum variant and boolean branch, plus out-of-domain negative inputs (`min-1`, `max+1`, `__INVALID__`).
+- **State machines**: shortest paths from the initial state achieving 100% transition coverage and terminal reachability, plus negative vectors for every disallowed `(state, event)` pair (including terminal states).
+- **Numeric constraints**: boundary values at `lo-1`, `lo`, `hi`, `hi+1`.
+
+```sh
+rubicon emit spec.md --to vectors                    # JSON (rubicon.vectors/v1)
+rubicon emit spec.md --to vectors --only-positive    # positive & boundary only
+rubicon emit spec.md --to gherkin --synthesize       # materialized Scenario Outlines + Examples
+```
+
+## Backward compatibility (`rubicon compat`)
+
+Check whether editing a spec breaks existing consumers or implementations:
+
+```sh
+rubicon compat old.md new.md
+rubicon compat spec.md --base main                   # compare against a git ref (offline)
+rubicon compat spec.md --base main --format markdown # PR comment summary
+```
+
+Compatibility follows contravariant-input / covariant-output contract rules:
+
+| Code | Impact | What changed |
+|---|---|---|
+| `BC0101`–`BC0105` | breaking | type removed, kind changed, enum variant removed, enum variant added to an output type, input integer range narrowed, output range widened |
+| `BC0106` | compatible | input enum variant added or input integer range widened |
+| `BC0201`–`BC0203` | breaking | decision table removed, signature changed, or **behavior changed** (every old partition & boundary input is evaluated against both tables; counterexamples are reported) |
+| `BC0301`–`BC0305` | breaking | state machine removed, initial state changed, state/transition/terminal removed, or transition retargeted |
+| `BC0306` | compatible | new state or transition added |
+| `BC0401`–`BC0402` | breaking | numeric constraint tightened or unit family changed |
+| `BC0501`–`BC0503` | breaking | mandatory requirement removed, polarity flipped (`MUST` ↔ `MUST NOT`), or strengthened (`MAY`/`SHOULD` → `MUST`) |
+| `BC0504` | warning | mandatory requirement weakened (fails with `--strict`) |
+| `BC0505` | compatible | new requirement added |
+
+Exit codes: `0` backward-compatible, `1` breaking changes (or warnings with `--strict`), `2` usage/I/O/git error.
 
 ## Raw meta-lang
 

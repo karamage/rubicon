@@ -55,11 +55,23 @@ Decision table: exit
 - **RULE-003** The example specs in both READMEs MUST pass `rubicon check --strict`.
   - Verify: `run "cargo test --quiet --test cli readme_examples_pass" timeout 10m`
 
+## Scenarios and contracts
+
+- **GHERK-001** Markdown-with-Gherkin (MDG), `.feature` files, Pickles compilation, and Cucumber tag expressions MUST be supported deterministically.
+  - Verify: `run "cargo test --quiet --test cli -- mdg_and_pickle_compiler_with_tag_expressions standalone_feature_file_multilingual_support" timeout 10m`
+- **GHERK-002** Concrete `Examples:` rows MUST be cross-validated against decision tables, state machines and declared types.
+  - Verify: `run "cargo test --quiet --test cli example_cross_validation_catches_contradictions_and_respects_negative_tags" timeout 10m`
+- **VEC-001** Generative positive, boundary and negative test vectors MUST round-trip into valid Gherkin and remain deterministic.
+  - Verify: `run "cargo test --quiet --test cli generative_vectors_and_synthesized_gherkin_round_trip" timeout 10m`
+- **COMPAT-001** `rubicon compat` MUST detect breaking contract changes and accept additive backward-compatible changes.
+  - Verify: `run "cargo test --quiet --test cli compat_detects_breaking_and_non_breaking_changes" timeout 10m`
+
 ## Examples
 
 - **EX-001** The committed Gates of the examples MUST match their specs.
   - Verify: `run "cargo run --quiet -- build examples/checkout/spec.md --check" timeout 5m`
   - Verify: `run "cargo run --quiet -- build examples/checkout-en/spec.md --check" timeout 5m`
+  - Verify: `run "cargo run --quiet -- build examples/contract-bdd/spec.md --check" timeout 5m`
   - Hint: run `rubicon build` on the example and commit the result
 - **EX-002** The flawed examples MUST fail with findings.
   - Verify: `run "cargo run --quiet -- check examples/broken/spec.md" timeout 5m expect exit 1`

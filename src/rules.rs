@@ -525,6 +525,72 @@ pub const RULES: &[Rule] = &[
         good: "- When ...",
     },
     Rule {
+        code: "RB0803",
+        severity: Error,
+        title: ("Scenario Outline without Examples", "Examples のないシナリオアウトライン"),
+        why: (
+            "A Scenario Outline is a template that compiles to zero tests unless it has an Examples table with at least one data row.",
+            "シナリオアウトラインはテンプレートであり、1行以上のデータを持つ Examples（例）表がなければテストが1件も生成されません。",
+        ),
+        bad: "### Scenario Outline: Fee\n- Given <plan>\n- When charging <amount>\n- Then fee is <fee>",
+        good: "#### Examples:\n| plan | amount | fee |\n| Free | 500 | 0 |",
+    },
+    Rule {
+        code: "RB0804",
+        severity: Error,
+        title: ("Scenario Outline placeholder mismatch", "シナリオアウトラインのプレースホルダ不一致"),
+        why: (
+            "Every `<placeholder>` in a Scenario Outline must match a column in its Examples table, and unused columns invite stale test data.",
+            "シナリオアウトライン内のすべての `<プレースホルダ>` は Examples 表の列と一致する必要があり、未使用列は古いデータが残る原因になります。",
+        ),
+        bad: "When charging <amt> yen  (Examples header: `amount`)",
+        good: "When charging <amount> yen  (Examples header: `amount`)",
+    },
+    Rule {
+        code: "RB0805",
+        severity: Warning,
+        title: ("Duplicate scenario name or malformed tag", "シナリオ名の重複または不正なタグ"),
+        why: (
+            "Duplicate scenario names make test reports ambiguous; malformed `@tags` fail tag-expression filtering.",
+            "同名のシナリオはテスト結果を曖昧にし、不正な `@タグ` はタグ式による絞り込みを壊します。",
+        ),
+        bad: "Scenario: Checkout\n...\nScenario: Checkout",
+        good: "Give each scenario a unique name and valid `@tag` tokens.",
+    },
+    Rule {
+        code: "RB0806",
+        severity: Error,
+        title: ("Example contradicts formal model", "例が形式モデルと矛盾"),
+        why: (
+            "A concrete row in a Gherkin Examples table disagrees with the spec's own decision table or state machine. The prose examples and the formal contract have drifted apart.",
+            "Gherkin の Examples 表にある具体例が、同じ仕様書内の判定表または状態遷移と矛盾しています。例と形式契約が食い違っています。",
+        ),
+        bad: "Decision table says `(Free, 1000) → 50`, Examples says `| Free | 1000 | 0 |`",
+        good: "Align the Examples row with the decision table (or tag negative cases `@negative`).",
+    },
+    Rule {
+        code: "RB0807",
+        severity: Error,
+        title: ("Example value outside declared domain", "例の値が宣言された定義域外"),
+        why: (
+            "A positive example uses an enum value or integer outside the declared type domain.",
+            "正常系の例に、宣言された列挙型や整数範囲の外にある値が使われています。",
+        ),
+        bad: "Plan: Free | Pro | Team, Examples row `| Enterprise | 500 | 0 |`",
+        good: "Use a declared value, or tag the negative test case `@negative`.",
+    },
+    Rule {
+        code: "RB0808",
+        severity: Error,
+        title: ("Gherkin syntax error", "Gherkin 構文エラー"),
+        why: (
+            "The embedded Gherkin block, `.feature` file, or Markdown-with-Gherkin structure has invalid syntax (unknown `# language:`, ragged table, unclosed DocString, misplaced Background or Examples).",
+            "埋め込み Gherkin・`.feature`・Markdown-with-Gherkin に構文エラーがあります（不明な `# language:`、列数不一致の表、閉じない DocString、位置不正の Background / Examples 等）。",
+        ),
+        bad: "# language: unknown\nFeature: Broken",
+        good: "# language: en\nFeature: Valid",
+    },
+    Rule {
         code: "RB0901",
         severity: Error,
         title: ("Embedded meta-lang error", "埋め込み meta-lang のエラー"),

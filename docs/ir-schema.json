@@ -196,6 +196,12 @@
         "$ref": "#/$defs/constraint"
       }
     },
+    "backgrounds": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/background"
+      }
+    },
     "scenarios": {
       "type": "array",
       "items": {
@@ -933,6 +939,139 @@
       ],
       "additionalProperties": false
     },
+    "background": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "1-based line in the Markdown or Gherkin source"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "line",
+        "steps"
+      ],
+      "additionalProperties": false
+    },
+    "example_table": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "headers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "line": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "cells": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "line",
+              "cells"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "line",
+        "headers",
+        "rows"
+      ],
+      "additionalProperties": false
+    },
+    "step_data_table": {
+      "type": "object",
+      "properties": {
+        "step_index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "required": [
+        "step_index",
+        "line",
+        "rows"
+      ],
+      "additionalProperties": false
+    },
+    "step_doc_string": {
+      "type": "object",
+      "properties": {
+        "step_index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "media_type": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "step_index",
+        "line",
+        "content"
+      ],
+      "additionalProperties": false
+    },
     "scenario": {
       "type": "object",
       "properties": {
@@ -946,6 +1085,18 @@
         },
         "requirement": {
           "type": "string"
+        },
+        "outline": {
+          "type": "boolean"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         },
         "given": {
           "type": "array",
@@ -963,6 +1114,24 @@
           "type": "array",
           "items": {
             "type": "string"
+          }
+        },
+        "examples": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/example_table"
+          }
+        },
+        "data_tables": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/step_data_table"
+          }
+        },
+        "doc_strings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/step_doc_string"
           }
         }
       },

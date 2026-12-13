@@ -159,6 +159,41 @@ fn level_num(l: HeadingLevel) -> u8 {
     }
 }
 
+fn is_placeholder_tag(h: &str) -> bool {
+    let Some(inner) = h.strip_prefix('<').and_then(|s| s.strip_suffix('>')) else {
+        return false;
+    };
+    if inner.is_empty() || inner.contains(|c: char| c.is_whitespace() || matches!(c, '/' | '=' | '"' | '\'' | '<' | '>')) {
+        return false;
+    }
+    !matches!(
+        inner.to_ascii_lowercase().as_str(),
+        "a" | "b"
+            | "br"
+            | "code"
+            | "del"
+            | "details"
+            | "div"
+            | "em"
+            | "hr"
+            | "i"
+            | "img"
+            | "ins"
+            | "kbd"
+            | "mark"
+            | "p"
+            | "pre"
+            | "s"
+            | "small"
+            | "span"
+            | "strong"
+            | "sub"
+            | "summary"
+            | "sup"
+            | "u"
+    )
+}
+
 fn is_inline(e: &Event) -> bool {
     match e {
         Event::Text(_)
@@ -235,6 +270,9 @@ impl<'a, 's> Builder<'a, 's> {
                     let h = h.to_string();
                     if h.trim_start().starts_with("<!--") {
                         self.comments.push((self.line(r.start), h));
+                    } else if is_placeholder_tag(&h) {
+                        // CommonMark parses Gherkin placeholders like `<plan>` as raw HTML tags.
+                        push(h, false);
                     }
                 }
                 Event::TaskListMarker(done) => task = Some(done),

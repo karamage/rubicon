@@ -12,11 +12,14 @@
 #![allow(clippy::type_complexity)]
 
 pub mod analyze;
+pub mod compat;
+pub mod contract;
 pub mod diag;
 pub mod extract;
 pub mod formal;
 pub mod frontmatter;
 pub mod gate;
+pub mod gherkin;
 pub mod ident;
 pub mod ir;
 pub mod lexicon;
@@ -27,3 +30,4 @@ pub mod rules;
 pub mod scenes;
 pub mod source;
 pub mod text;
+pub mod vectors;

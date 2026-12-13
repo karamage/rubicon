@@ -27,6 +27,8 @@ pub struct Spec {
     pub decisions: Vec<Decision>,
     pub machines: Vec<Machine>,
     pub constraints: Vec<Constraint>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub backgrounds: Vec<Background>,
     pub scenarios: Vec<Scenario>,
     pub references: Vec<Reference>,
     /// meta-lang written directly in the Markdown (inline checks and ```meta blocks).
@@ -350,6 +352,55 @@ pub struct Constraint {
     pub requirement: Option<String>,
 }
 
+fn is_false(b: &bool) -> bool {
+    !*b
+}
+
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+pub struct ExampleRow {
+    pub line: usize,
+    pub cells: Vec<String>,
+}
+
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+pub struct ExampleTable {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    pub line: usize,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
+    pub headers: Vec<String>,
+    pub rows: Vec<ExampleRow>,
+}
+
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+pub struct StepDataTable {
+    /// 0-based index into the scenario's flattened steps (given, then when, then then).
+    pub step_index: usize,
+    pub line: usize,
+    pub rows: Vec<Vec<String>>,
+}
+
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+pub struct StepDocString {
+    /// 0-based index into the scenario's flattened steps (given, then when, then then).
+    pub step_index: usize,
+    pub line: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub media_type: Option<String>,
+    pub content: String,
+}
+
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+pub struct Background {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rule: Option<String>,
+    pub line: usize,
+    pub steps: Vec<String>,
+}
+
 #[derive(Clone, Debug, Serialize)]
 pub struct Scenario {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -357,9 +408,39 @@ pub struct Scenario {
     pub line: usize,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub requirement: Option<String>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub outline: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rule: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
     pub given: Vec<String>,
     pub when: Vec<String>,
     pub then: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub examples: Vec<ExampleTable>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub data_tables: Vec<StepDataTable>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub doc_strings: Vec<StepDocString>,
+}
+
+impl Scenario {
+    pub fn step_count(&self) -> usize {
+        self.given.len() + self.when.len() + self.then.len()
+    }
+
+    pub fn is_negative_tagged(&self) -> bool {
+        self.tags.iter().any(|t| is_negative_tag(t))
+    }
+}
+
+pub fn is_negative_tag(tag: &str) -> bool {
+    let t = tag.trim().trim_start_matches('@').to_lowercase();
+    matches!(
+        t.as_str(),
+        "negative" | "invalid" | "error" | "reject" | "rejected" | "out-of-bounds" | "out_of_bounds" | "boundary-negative" | "異常系" | "不正" | "エラー"
+    )
 }
 
 #[derive(Clone, Debug, Serialize)]

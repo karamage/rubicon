@@ -5,8 +5,11 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand, ValueEnum};
 
 use rubicon::analyze::{self, Analysis, Options};
+use rubicon::compat::{self, CompatFormat};
 use rubicon::diag::{Lang, Severity};
+use rubicon::gherkin::TagExpr;
 use rubicon::report::{self, Format, Style};
+use rubicon::source::SourceFile;
 use rubicon::{gate, rules, scenes};
 
 const EXIT_OK: u8 = 0;
@@ -45,8 +48,12 @@ enum Scene {
     Meta,
     /// The structured primary data (JSON)
     Ir,
-    /// BDD features from Given/When/Then steps
+    /// BDD features from Given/When/Then, MDG, and Gherkin blocks
     Gherkin,
+    /// Compiled executable Cucumber Pickles (JSON)
+    Pickles,
+    /// Generative positive, boundary (BVA), and negative test vectors (JSON)
+    Vectors,
     /// A requirement traceability matrix (Markdown)
     Trace,
 }
@@ -94,15 +101,43 @@ enum Cmd {
         #[command(flatten)]
         common: Common,
     },
-    /// Print one rendering ("scene") of the spec: meta, ir, gherkin or trace
+    /// Print one rendering ("scene") of the spec: meta, ir, gherkin, pickles, vectors or trace
     Emit {
         path: PathBuf,
         #[arg(long, value_enum, default_value_t = Scene::Ir)]
         to: Scene,
         #[arg(short, long)]
         output: Option<PathBuf>,
+        /// Filter Gherkin / Pickles by a Cucumber tag expression (e.g. `@smoke and not @wip`)
+        #[arg(long, value_name = "EXPR")]
+        tags: Option<String>,
+        /// Synthesize Gherkin Scenario Outlines + Examples from decision tables and state machines
+        #[arg(long)]
+        synthesize: bool,
+        /// Omit negative / out-of-domain test vectors (for `--to vectors` or `--synthesize`)
+        #[arg(long)]
+        only_positive: bool,
         #[command(flatten)]
         common: Common,
+    },
+    /// Check backward compatibility between two spec versions (or against a git ref)
+    Compat {
+        /// Old spec path (when given two paths) or current spec path (with `--base <REF>`)
+        first: PathBuf,
+        /// New spec path (omit when using `--base <REF>`)
+        second: Option<PathBuf>,
+        /// Compare `first` against its version at this git ref (e.g. `main`, `HEAD~1`, `v0.1.0`)
+        #[arg(long, value_name = "GIT_REF", conflicts_with = "second")]
+        base: Option<String>,
+        /// Output format: human, agent, json, github or markdown
+        #[arg(short, long, default_value = "human")]
+        format: String,
+        /// Fail on warnings too (e.g. weakened requirements or removed constraints)
+        #[arg(long)]
+        strict: bool,
+        /// Message language (en or ja)
+        #[arg(long)]
+        lang: Option<String>,
     },
     /// Check the spec, build its gate, and run the gate against the codebase (meta check)
     Gate {
@@ -198,7 +233,7 @@ fn collect_markdown(paths: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
                     continue;
                 }
                 walk(&p, out)?;
-            } else if name.ends_with(".md") || name.ends_with(".markdown") {
+            } else if name.ends_with(".md") || name.ends_with(".markdown") || name.ends_with(".feature") {
                 out.push(p);
             }
         }
@@ -337,17 +372,88 @@ fn run(cli: Cli, out_tty: bool, err_tty: bool) -> Result<u8, String> {
             );
             Ok(EXIT_OK)
         }
-        Cmd::Emit { path, to, output, common } => {
+        Cmd::Emit {
+            path,
+            to,
+            output,
+            tags,
+            synthesize,
+            only_positive,
+            common,
+        } => {
             let opts = options(&common)?;
+            let tag_expr = match &tags {
+                Some(t) => Some(TagExpr::parse(t)?),
+                None => None,
+            };
             let a = analyze::analyze_file(&path, &opts)?;
             let text = match to {
                 Scene::Meta => a.generated.text.clone(),
                 Scene::Ir => serde_json::to_string_pretty(&a.spec).unwrap() + "\n",
-                Scene::Gherkin => scenes::gherkin(&a.spec),
+                Scene::Gherkin => scenes::gherkin_with_options(
+                    &a.spec,
+                    &scenes::GherkinOptions {
+                        tags: tag_expr.as_ref(),
+                        synthesize,
+                        include_negative: !only_positive,
+                    },
+                ),
+                Scene::Pickles => scenes::pickles_json(&a.spec, tag_expr.as_ref()),
+                Scene::Vectors => scenes::vectors_json(&a.spec, !only_positive),
                 Scene::Trace => scenes::trace_matrix(&a.spec),
             };
             write_or_print(output.as_deref(), &text)?;
             Ok(EXIT_OK)
+        }
+        Cmd::Compat {
+            first,
+            second,
+            base,
+            format,
+            strict,
+            lang,
+        } => {
+            let fmt = CompatFormat::parse(&format).ok_or_else(|| format!("unknown format `{format}` (human, agent, json, github, markdown)"))?;
+            let forced_lang = parse_lang(&lang)?;
+            let opts = Options {
+                lang: forced_lang,
+                no_formal: true,
+                min_coverage: None,
+            };
+            let (old_a, new_a) = match (second, base) {
+                (Some(new_path), None) => (analyze::analyze_file(&first, &opts)?, analyze::analyze_file(&new_path, &opts)?),
+                (None, Some(git_ref)) => {
+                    let new_a = analyze::analyze_file(&first, &opts)?;
+                    let old_text = read_from_git(&git_ref, &first)?;
+                    let old_label = format!("{git_ref}:{}", first.to_string_lossy().replace('\\', "/"));
+                    let old_a = analyze::analyze_source(SourceFile::new(old_label, old_text), &new_a.base_dir, &opts);
+                    (old_a, new_a)
+                }
+                _ => {
+                    return Err(
+                        "provide two spec files (`rubicon compat old.md new.md`) or `--base <git-ref>` (`rubicon compat spec.md --base main`)".to_string(),
+                    );
+                }
+            };
+            let msg_lang = forced_lang.unwrap_or(new_a.lang);
+            let rep = compat::compare(&old_a.spec, &new_a.spec, msg_lang);
+            let text = match fmt {
+                CompatFormat::Human => compat::render_human(&rep, color_for(cli.color, out_tty), msg_lang),
+                CompatFormat::Agent => compat::render_agent(&rep, msg_lang),
+                CompatFormat::Json => serde_json::to_string_pretty(&compat::render_json(&rep)).unwrap() + "\n",
+                CompatFormat::Github => {
+                    let mut t = compat::render_github(&rep);
+                    t.push_str(&compat::render_human(&rep, false, msg_lang));
+                    t
+                }
+                CompatFormat::Markdown => compat::render_markdown(&rep, msg_lang),
+            };
+            print!("{text}");
+            Ok(if !rep.compatible || (strict && rep.warnings > 0) {
+                EXIT_FAIL
+            } else {
+                EXIT_OK
+            })
         }
         Cmd::Gate {
             path,
@@ -439,6 +545,38 @@ fn run(cli: Cli, out_tty: bool, err_tty: bool) -> Result<u8, String> {
             Ok(EXIT_OK)
         }
     }
+}
+
+fn read_from_git(git_ref: &str, path: &Path) -> Result<String, String> {
+    let abs = path.canonicalize().map_err(|e| format!("cannot resolve `{}`: {e}", path.display()))?;
+    let parent = abs.parent().unwrap_or(Path::new("."));
+    let top_out = std::process::Command::new("git")
+        .args(["rev-parse", "--show-toplevel"])
+        .current_dir(parent)
+        .output()
+        .map_err(|e| format!("failed to run git: {e}"))?;
+    if !top_out.status.success() {
+        return Err(format!(
+            "cannot locate git repository for `{}`: {}",
+            path.display(),
+            String::from_utf8_lossy(&top_out.stderr).trim()
+        ));
+    }
+    let top = PathBuf::from(String::from_utf8_lossy(&top_out.stdout).trim());
+    let top_canon = top.canonicalize().unwrap_or(top);
+    let rel = abs
+        .strip_prefix(&top_canon)
+        .map_err(|_| format!("`{}` is outside the git repository", path.display()))?;
+    let spec_ref = format!("{git_ref}:{}", rel.to_string_lossy().replace('\\', "/"));
+    let out = std::process::Command::new("git")
+        .args(["show", &spec_ref])
+        .current_dir(&top_canon)
+        .output()
+        .map_err(|e| format!("failed to run git show: {e}"))?;
+    if !out.status.success() {
+        return Err(format!("cannot read `{spec_ref}` from git: {}", String::from_utf8_lossy(&out.stderr).trim()));
+    }
+    String::from_utf8(out.stdout).map_err(|e| format!("`{spec_ref}` is not valid UTF-8: {e}"))
 }
 
 fn indent(s: &str) -> String {

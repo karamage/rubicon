@@ -827,6 +827,7 @@ pub fn run(ctx: &Ctx) -> Vec<Diagnostic> {
             );
         }
     }
+    d.extend(crate::contract::validate_scenarios(spec, lang));
     d
 }
 

@@ -247,7 +247,7 @@ fn meta_snapshot() {
 
 #[test]
 fn committed_example_gates_are_up_to_date() {
-    for spec in ["examples/checkout/spec.md", "examples/checkout-en/spec.md"] {
+    for spec in ["examples/checkout/spec.md", "examples/checkout-en/spec.md", "examples/contract-bdd/spec.md"] {
         let o = rubicon(&["build", spec, "--check"]);
         assert_eq!(code(&o), 0, "{spec}: {}", String::from_utf8_lossy(&o.stderr));
     }
@@ -403,5 +403,330 @@ fn readme_examples_pass() {
         let o = rubicon_in(&d, &["check", "spec.md", "--strict"]);
         assert_eq!(code(&o), 0, "{readme} example: {}", stdout(&o));
         assert!(stdout(&o).contains("100%"), "{readme} example should be fully formalized: {}", stdout(&o));
+    }
+}
+
+// ---- Gherkin, MDG, Pickles, and Tag Expressions -------------------------
+
+#[test]
+fn mdg_and_pickle_compiler_with_tag_expressions() {
+    let d = temp_dir("mdg");
+    let mdg = r#"---
+spec: billing-mdg
+tier: standard
+---
+
+# Feature: Billing
+
+## Background:
+- Given the pricing catalog is loaded
+
+## Rule: Plan fees
+
+`@smoke` `@fees`
+### Scenario Outline: Calculate fee for <plan>
+
+- Given a merchant on <plan>
+- When charging <amount> yen with payload:
+  ```json
+  {"plan": "<plan>", "amount": <amount>}
+  ```
+- Then the fee is <fee> yen
+
+`@positive`
+#### Examples: Standard tiers
+
+| plan | amount | fee |
+|---|---|---|
+| Free | 500 | 0 |
+| Free | 1000 | 50 |
+
+`@wip`
+#### Examples: Draft tier
+
+| plan | amount | fee |
+|---|---|---|
+| Pro | 2000 | 0 |
+"#;
+    std::fs::write(d.join("billing.feature.md"), mdg).unwrap();
+
+    // Check passes cleanly.
+    let o = rubicon_in(&d, &["check", "billing.feature.md", "--strict"]);
+    assert_eq!(code(&o), 0, "{}", stdout(&o));
+
+    // Compile all pickles (3 rows expanded, background prepended, docstring substituted).
+    let o = rubicon_in(&d, &["emit", "billing.feature.md", "--to", "pickles"]);
+    assert_eq!(code(&o), 0, "{}", String::from_utf8_lossy(&o.stderr));
+    let v: serde_json::Value = serde_json::from_str(&stdout(&o)).unwrap();
+    assert_eq!(v["schema"], "rubicon.pickles/v1");
+    let pickles = v["pickles"].as_array().unwrap();
+    assert_eq!(pickles.len(), 3);
+    assert_eq!(pickles[0]["name"], "Calculate fee for Free");
+    assert_eq!(pickles[0]["steps"][0]["text"], "the pricing catalog is loaded");
+    assert_eq!(pickles[0]["steps"][2]["argument"]["kind"], "doc_string");
+    assert!(pickles[0]["steps"][2]["argument"]["content"].as_str().unwrap().contains("\"amount\": 500"));
+
+    // Determinism check (DET-001).
+    let p2 = stdout(&rubicon_in(&d, &["emit", "billing.feature.md", "--to", "pickles"]));
+    assert_eq!(stdout(&o), p2);
+
+    // Filter with Cucumber tag expression (`@smoke and not @wip`).
+    let o = rubicon_in(&d, &["emit", "billing.feature.md", "--to", "pickles", "--tags", "@smoke and not @wip"]);
+    assert_eq!(code(&o), 0);
+    let filtered: serde_json::Value = serde_json::from_str(&stdout(&o)).unwrap();
+    assert_eq!(filtered["pickles"].as_array().unwrap().len(), 2);
+
+    // Emit valid `.feature` with Rule, Background, Scenario Outline, DocString, Examples.
+    let g = stdout(&rubicon_in(&d, &["emit", "billing.feature.md", "--to", "gherkin", "--tags", "not @wip"]));
+    assert!(g.contains("Background:"), "{g}");
+    assert!(g.contains("Rule: Plan fees"), "{g}");
+    assert!(g.contains("Scenario Outline: Calculate fee for <plan>"), "{g}");
+    assert!(g.contains("\"\"\"json"), "{g}");
+    assert!(!g.contains("@wip"), "{g}");
+}
+
+#[test]
+fn standalone_feature_file_multilingual_support() {
+    let d = temp_dir("feature-file");
+    let feature = r#"# language: ja
+機能: 注文手数料
+  背景:
+    前提 加盟店が登録済みである
+
+  @smoke
+  シナリオアウトライン: <プラン> の手数料
+    前提 加盟店が <プラン> プランである
+    もし <金額> 円の決済を行う
+    ならば 手数料は <手数料> 円になる
+
+    例:
+      | プラン | 金額 | 手数料 |
+      | 無料   | 500  | 0      |
+      | 無料   | 1000 | 50     |
+"#;
+    std::fs::write(d.join("fee.feature"), feature).unwrap();
+    let o = rubicon_in(&d, &["check", "fee.feature", "--strict"]);
+    assert_eq!(code(&o), 0, "{}", stdout(&o));
+
+    let p = rubicon_in(&d, &["emit", "fee.feature", "--to", "pickles"]);
+    assert_eq!(code(&p), 0);
+    let v: serde_json::Value = serde_json::from_str(&stdout(&p)).unwrap();
+    assert_eq!(v["language"], "ja");
+    assert_eq!(v["pickles"].as_array().unwrap().len(), 2);
+}
+
+// ---- Specmatic × Gherkin Example Cross-Validation -----------------------
+
+#[test]
+fn example_cross_validation_catches_contradictions_and_respects_negative_tags() {
+    let d = temp_dir("example-val");
+    let spec = r#"---
+spec: fee-check
+---
+
+# Fee contract
+
+## Types
+
+- Plan: Free | Pro | Team
+- amount: 0..=10000
+
+## Fees
+
+- **FEE-001** Merchant fee MUST follow this table.
+
+Decision table: fee
+
+| plan | amount | → | fee |
+|---|---|---|---|
+| Free | 0..=999 | → | 0 |
+| Free | >= 1000 | → | 50 |
+| Pro | - | → | 0 |
+| Team | - | → | 0 |
+
+### Scenario Outline: Fee contract examples
+
+- Given a merchant on <plan>
+- When charging <amount> yen
+- Then the fee is <fee> yen
+
+`@positive`
+#### Examples: Valid cases
+
+| plan | amount | fee |
+|---|---|---|
+| Free | 999 | 0 |
+| Free | 1000 | 50 |
+| Pro | 5000 | 0 |
+
+`@negative`
+#### Examples: Out of bounds cases
+
+| plan | amount | fee |
+|---|---|---|
+| Enterprise | 500 | 0 |
+| Free | -1 | 0 |
+"#;
+    std::fs::write(d.join("valid.md"), spec).unwrap();
+    let o = rubicon_in(&d, &["check", "valid.md", "--strict"]);
+    assert_eq!(code(&o), 0, "valid examples + @negative should pass: {}", stdout(&o));
+
+    // Break an example row so it contradicts the decision table.
+    let bad = spec.replace("| Free | 1000 | 50 |", "| Free | 1000 | 0 |");
+    std::fs::write(d.join("contradict.md"), bad).unwrap();
+    let o = rubicon_in(&d, &["check", "contradict.md", "--format", "json"]);
+    assert_eq!(code(&o), 1);
+    let v: serde_json::Value = serde_json::from_str(&stdout(&o)).unwrap();
+    let codes: Vec<&str> = v["files"][0]["diagnostics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|d| d["code"].as_str().unwrap())
+        .collect();
+    assert!(codes.contains(&"RB0806"), "expected RB0806 in {codes:?}");
+
+    // Machine transition contradiction check.
+    let mspec = r#"# Order lifecycle
+
+- **ORD-001** An order MUST follow these transitions.
+
+Initial: Draft
+Terminal: Shipped, Cancelled
+
+| From | Event | To |
+|---|---|---|
+| Draft | submit | Paid |
+| Paid | ship | Shipped |
+| Draft | cancel | Cancelled |
+
+### Scenario Outline: Order transitions
+
+- Given order is in <from>
+- When <event> occurs
+- Then order moves to <to>
+
+#### Examples:
+
+| from | event | to |
+|---|---|---|
+| Cancelled | ship | Shipped |
+"#;
+    std::fs::write(d.join("machine_bad.md"), mspec).unwrap();
+    let o = rubicon_in(&d, &["check", "machine_bad.md", "--format", "json"]);
+    assert_eq!(code(&o), 1);
+    assert!(stdout(&o).contains("RB0806"), "{}", stdout(&o));
+}
+
+// ---- Specmatic Generative BVA & Negative Test Vectors -------------------
+
+#[test]
+fn generative_vectors_and_synthesized_gherkin_round_trip() {
+    let o = rubicon(&["emit", "examples/checkout-en/spec.md", "--to", "vectors"]);
+    assert_eq!(code(&o), 0);
+    let out = stdout(&o);
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(v["schema"], "rubicon.vectors/v1");
+    assert!(v["summary"]["boundary"].as_u64().unwrap() > 0);
+    assert!(v["summary"]["negative"].as_u64().unwrap() > 0);
+    assert_eq!(v["decisions"].as_array().unwrap().len(), 1);
+    assert_eq!(v["machines"].as_array().unwrap().len(), 1);
+    assert_eq!(v["constraints"].as_array().unwrap().len(), 1);
+
+    // Deterministic output (DET-001).
+    let out2 = stdout(&rubicon(&["emit", "examples/checkout-en/spec.md", "--to", "vectors"]));
+    assert_eq!(out, out2);
+
+    // `--only-positive` removes all negative vectors.
+    let pos_o = rubicon(&["emit", "examples/checkout-en/spec.md", "--to", "vectors", "--only-positive"]);
+    let pv: serde_json::Value = serde_json::from_str(&stdout(&pos_o)).unwrap();
+    assert_eq!(pv["summary"]["negative"].as_u64().unwrap(), 0);
+
+    // `--to gherkin --synthesize` generates valid `.feature` that passes `rubicon check --strict`!
+    for example in ["examples/checkout-en/spec.md", "examples/checkout/spec.md"] {
+        let syn = stdout(&rubicon(&["emit", example, "--to", "gherkin", "--synthesize"]));
+        assert!(syn.contains("@generated"), "{syn}");
+        assert!(syn.contains("@positive @boundary"), "{syn}");
+        assert!(syn.contains("@negative"), "{syn}");
+        let d = temp_dir(&format!("synth-roundtrip-{}", example.replace('/', "-")));
+        std::fs::write(d.join("generated.feature"), &syn).unwrap();
+        let chk = rubicon_in(&d, &["check", "generated.feature", "--strict"]);
+        assert_eq!(
+            code(&chk),
+            0,
+            "synthesized .feature for {example} must pass strict check:\n{syn}\n{}",
+            stdout(&chk)
+        );
+    }
+}
+
+// ---- Specmatic Backward Compatibility (`rubicon compat`) ----------------
+
+#[test]
+fn compat_detects_breaking_and_non_breaking_changes() {
+    let d = temp_dir("compat");
+    let old_spec = std::fs::read_to_string(root().join("examples/checkout-en/spec.md")).unwrap();
+    std::fs::write(d.join("v1.md"), &old_spec).unwrap();
+
+    // 1. Identical spec is compatible.
+    let o = rubicon_in(&d, &["compat", "v1.md", "v1.md"]);
+    assert_eq!(code(&o), 0, "{}", stdout(&o));
+    assert!(stdout(&o).contains("BACKWARD COMPATIBLE"));
+
+    // 2. Additive non-breaking change (new input enum variant + wider range + new requirement).
+    let compat_spec = old_spec
+        .replace("- Plan: Free | Pro | Team", "- Plan: Free | Pro | Team | Enterprise")
+        .replace("- amount: 0..=1000000", "- amount: 0..=5000000")
+        .replace("| Team | - | → | 0 |", "| Team | - | → | 0 |\n| Enterprise | - | → | 0 |")
+        + "\n- **AUD-001** Audit logs SHOULD be retained for 90 days.\n";
+    std::fs::write(d.join("v2_ok.md"), &compat_spec).unwrap();
+    let o = rubicon_in(&d, &["compat", "v1.md", "v2_ok.md", "--format", "json"]);
+    assert_eq!(code(&o), 0, "{}", stdout(&o));
+    let v: serde_json::Value = serde_json::from_str(&stdout(&o)).unwrap();
+    assert_eq!(v["schema"], "rubicon.compat/v1");
+    assert_eq!(v["compatible"], true);
+    assert!(v["additive"].as_u64().unwrap() >= 3);
+
+    // 3. Breaking changes: decision behavior changed (50 -> 100), enum variant removed,
+    //    transition removed, constraint tightened (500ms -> 200ms).
+    let broken_spec = old_spec
+        .replace("- Plan: Free | Pro | Team", "- Plan: Free | Pro")
+        .replace("| Free | >= 1000 | → | 50 |", "| Free | >= 1000 | → | 100 |")
+        .replace("| Team | - | → | 0 |\n", "")
+        .replace("    AwaitingPayment --> Cancelled : cancel\n", "")
+        .replace("within 500 ms", "within 200 ms");
+    std::fs::write(d.join("v2_break.md"), &broken_spec).unwrap();
+    let o = rubicon_in(&d, &["compat", "v1.md", "v2_break.md", "--format", "json"]);
+    assert_eq!(code(&o), 1, "{}", stdout(&o));
+    let v: serde_json::Value = serde_json::from_str(&stdout(&o)).unwrap();
+    assert_eq!(v["compatible"], false);
+    let codes: Vec<&str> = v["changes"].as_array().unwrap().iter().map(|c| c["code"].as_str().unwrap()).collect();
+    for want in ["BC0103", "BC0203", "BC0304", "BC0401"] {
+        assert!(codes.contains(&want), "expected {want} in {codes:?}");
+    }
+
+    // Check markdown, agent, and github output formats.
+    assert!(stdout(&rubicon_in(&d, &["compat", "v1.md", "v2_break.md", "--format", "markdown"])).contains("| BREAKING |"));
+    assert!(stdout(&rubicon_in(&d, &["compat", "v1.md", "v2_break.md", "--format", "agent"])).contains("BREAKING"));
+    assert!(stdout(&rubicon_in(&d, &["compat", "v1.md", "v2_break.md", "--format", "github"])).contains("::error "));
+
+    // 4. Range-split breaking change inside an unchanged outer range (0..=999 split at 500).
+    let split_spec = old_spec.replace("| Free | 0..=999 | → | 0 |", "| Free | 0..=499 | → | 0 |\n| Free | 500..=999 | → | 10 |");
+    std::fs::write(d.join("v2_split.md"), &split_spec).unwrap();
+    let o = rubicon_in(&d, &["compat", "v1.md", "v2_split.md"]);
+    assert_eq!(code(&o), 1, "{}", stdout(&o));
+    assert!(stdout(&o).contains("BC0203"), "{}", stdout(&o));
+    assert!(stdout(&o).contains("amount=500"), "{}", stdout(&o));
+
+    // 5. Git `--base HEAD` mode.
+    if Command::new("git").arg("--version").output().is_ok() {
+        let g = temp_dir("compat-git");
+        std::fs::write(g.join("spec.md"), &old_spec).unwrap();
+        git(&g, &["init", "-q"]);
+        git(&g, &["add", "-A"]);
+        git(&g, &["commit", "-qm", "v1"]);
+        std::fs::write(g.join("spec.md"), &broken_spec).unwrap();
+        let o = rubicon_in(&g, &["compat", "spec.md", "--base", "HEAD"]);
+        assert_eq!(code(&o), 1, "{}", stdout(&o));
+        assert!(stdout(&o).contains("BC0203"), "{}", stdout(&o));
     }
 }
