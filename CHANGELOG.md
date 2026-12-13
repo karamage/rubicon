@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). The IR schema `rubicon.spec/v1` and
 the rule codes are part of the public interface.
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2026-12-13
 
 ### Added
 
