@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rubicon — Markdown仕様書リンター・形式検証・決定的Quality Gate</title>
+<meta name="description" content="普段のMarkdown仕様書を57ルールで検査し、判定表やMermaid状態遷移を形式検証。Gherkin/MDG照合、後方互換チェック、AIコーディングエージェント（Claude Code・Cursor・Codex）向けの決定的なmeta-lang Quality Gateを単一バイナリで提供。">
+<meta name="keywords" content="rubicon, Markdown 仕様書 リンター, 仕様駆動開発, Spec-Driven Development, 形式検証, 判定表 網羅性, デシジョンテーブル, 状態遷移 デッドロック, Mermaid stateDiagram, Gherkin, MDG, 後方互換性チェック, 境界値分析, 曖昧表現チェック, 表記ゆれ, Quality Gate, meta-lang, Claude Code, Cursor, Codex, AI駆動開発">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#9e2a2b">
+
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="canonical" href="https://karamage.github.io/rubicon/ja/">
+<link rel="alternate" hreflang="en" href="https://karamage.github.io/rubicon/">
+<link rel="alternate" hreflang="ja" href="https://karamage.github.io/rubicon/ja/">
+<link rel="alternate" hreflang="x-default" href="https://karamage.github.io/rubicon/">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="rubicon">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:title" content="rubicon — Markdown仕様書から、証明と品質ゲートへ。">
+<meta property="og:description" content="判定表・状態遷移の形式検証、曖昧表現や表記ゆれの検査、Gherkin/MDG照合、後方互換チェックを単一Rustバイナリで実行する決定的仕様リンター＆Quality Gate。">
+<meta property="og:url" content="https://karamage.github.io/rubicon/ja/">
+<meta property="og:image" content="https://karamage.github.io/rubicon/og-image-ja.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="rubicon — Markdown仕様書から、証明と品質ゲートへ。">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="rubicon — Markdown仕様書リンター・形式検証・Quality Gate">
+<meta name="twitter:description" content="普段のMarkdown仕様書から判定表・状態遷移を形式証明し、AIエージェントとCIを束ねる決定的なQuality Gateをコンパイル。">
+<meta name="twitter:image" content="https://karamage.github.io/rubicon/og-image-ja.png">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "rubicon",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "macOS, Linux, Windows",
+      "softwareVersion": "0.1.1",
+      "license": "https://opensource.org/licenses/MIT",
+      "url": "https://karamage.github.io/rubicon/ja/",
+      "codeRepository": "https://github.com/karamage/rubicon",
+      "programmingLanguage": "Rust",
+      "inLanguage": "ja",
+      "description": "Markdown仕様書を57ルールで論理検査し、判定表と状態遷移を形式証明してmeta-lang Quality Gateへコンパイルする仕様駆動開発向けCLIツール。",
+      "keywords": "Markdown 仕様書 リンター, 仕様駆動開発, 形式検証, 判定表, 状態遷移, Gherkin, 後方互換性, Quality Gate, Claude Code, AI駆動開発"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "rubiconはLLMやネットワーク通信を使いますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "いいえ。rubiconは完全に決定的かつオフラインで動作し、LLMも外部通信も一切使いません。同じMarkdown入力からは、どのマシンでもバイト単位で同一のIRとQuality Gateが数ミリ秒で生成されます。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "専用の形式仕様言語を新しく覚える必要がありますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不要です。ID付き箇条書き、矢印列（→）のある判定表、遷移表やMermaidのstateDiagram、前提/もし/ならば（Gherkin/MDG）など、普段書いているMarkdownの規約をそのまま読み取ります。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "日本語の仕様書や状態名・表記ゆれにも対応していますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "完全対応しています。「しなければならない」「0〜999」「1,000以上」などの日本語表現を認識し、表記ゆれ（RB0403）を検出します。証明で見つかった反例も元の日本語ラベルで表示します。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Claude CodeやCursorなどのコーディングエージェントとどう連携しますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "--format agentでファイル・行・修正ヒント付きの決定的なエラーを返し、仕様書やゲート自体の改ざんをRULERで防ぎます。そのままコピーして使えるClaude Code用スキルも同梱しています。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "仕様変更による後方互換性の破壊を自動検出できますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "はい。rubicon compat spec.md --base mainを実行すると、git履歴とオフラインで比較し、列挙値の削除、判定表の挙動変化、遷移の削除、数値制約の厳格化などを反例つきで検出します。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/app.js" defer></script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container nav-inner">
+    <a class="brand" href="./">
+      <img src="../favicon.svg" alt="" width="28" height="28">
+      <span>rubicon</span>
+    </a>
+    <nav class="nav-links" aria-label="メインナビゲーション">
+      <a href="./" aria-current="page">概要</a>
+      <a href="guide.html">仕様の書き方</a>
+      <a href="../rules.html">57ルール検索</a>
+      <a href="#compare">比較</a>
+      <a href="#ai-agents">AIエージェント</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="pill-btn" href="../" lang="en" hreflang="en">English</a>
+      <a class="pill-btn" href="https://github.com/karamage/rubicon" rel="noopener">GitHub</a>
+      <button class="pill-btn" type="button" data-toggle-theme aria-label="テーマ切替">テーマ</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="container">
+      <div class="eyebrow">仕様駆動開発 · Rust製単一バイナリ · LLM不要</div>
+      <h1>Markdown仕様書から、証明と品質ゲートへ。</h1>
+      <p class="hero-lead">
+        <strong>rubicon</strong>は、普段書いているMarkdownの仕様書を57ルールで検査し、構造化データ（JSON IR）へ変換する決定的なCLIです。<strong>判定表（デシジョンテーブル）</strong>や<strong>状態遷移（遷移表・Mermaid）</strong>をコードを書く前に形式検証し、<strong>Gherkin/MDG</strong>の具体例照合と<strong>後方互換性チェック</strong>を行い、改ざんできない<a href="https://github.com/karamage/meta-lang">meta-lang</a>の<strong>Quality Gate</strong>にコンパイルします。
+      </p>
+
+      <div class="cta-row">
+        <a class="btn-primary" href="#quickstart">1分で試す</a>
+        <a class="btn-secondary" href="guide.html">仕様の書き方ガイド</a>
+        <a class="btn-secondary" href="../rules.html">全57ルールを検索</a>
+      </div>
+
+      <div class="install-bar mono">
+        <span class="prompt">$</span>
+        <span>cargo install --git https://github.com/karamage/rubicon</span>
+        <button type="button" data-copy="cargo install --git https://github.com/karamage/rubicon" data-copied-label="コピー済">コピー</button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-num">57 ルール</div>
+          <div class="stat-label">9系統（<code>RB01</code>–<code>RB10</code>）、日本語・英語両対応</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">LLM 0回</div>
+          <div class="stat-label">完全決定的・オフライン・数ミリ秒で実行</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">6 シーン</div>
+          <div class="stat-label">JSON IR / .meta / Gherkin / Pickles / BVA / Trace</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">単一バイナリ</div>
+          <div class="stat-label">meta-lang内蔵、Linux・macOS・Windows配布</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="showcase">
+    <div class="container" data-tabs>
+      <h2>普通のMarkdownから見つかるバグ</h2>
+      <p class="section-intro">
+        テストは1行も書かず、LLMも使いません。ID付き箇条書きと表だけの仕様書から、漏れ・衝突・矛盾・行き止まりを検出します。
+      </p>
+
+      <div class="tabs-bar" role="tablist" aria-label="rubiconの動作例">
+        <button class="tab-btn" role="tab" aria-selected="true" data-tab="tab-ja-broken">欠陥のある仕様（4件検出）</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="tab-ja-pass">証明完了（100%）</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="tab-ja-bdd">Gherkin/MDG 照合</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="tab-ja-compat">後方互換チェック</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="tab-ja-agent">AIエージェント向け出力</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-ja-broken" role="tabpanel">
+        <figure class="demo-figure">
+          <img src="../assets/demo-ja.svg" alt="日本語Markdown仕様書から判定表の網羅漏れ、行の重なり、数値制約の矛盾、行き止まり状態を検出したrubiconの出力" loading="eager">
+          <figcaption class="demo-caption">
+            割引率の表に「チーム」プランの行がないこと（<code>RB0501</code>）、契約月数12での衝突（<code>RB0502</code>）、パスワード文字数の矛盾（<code>RB0701</code>）、「停止中」の行き止まり経路（<code>RB0603</code>）を日本語ラベルのまま報告します。
+          </figcaption>
+        </figure>
+      </div>
+
+      <div class="tab-panel" id="tab-ja-pass" role="tabpanel">
+        <figure class="demo-figure">
+          <img src="../assets/demo-pass.svg" alt="判定表と状態遷移が証明され形式化カバレッジ100%になった出力" loading="lazy">
+          <figcaption class="demo-caption">
+            すべての判定表と状態遷移が証明され、規範文がゲートまたはテストで裏付けられると、形式化カバレッジ100%で通過します。
+          </figcaption>
+        </figure>
+      </div>
+
+      <div class="tab-panel" id="tab-ja-bdd" role="tabpanel">
+        <div class="code-wrap">
+          <pre><code>$ rubicon check specs/checkout.md
+
+error[RB0806]: example contradicts decision table `fee` (plan=Free, amount=1000): table produces `50`, example expects `0`
+  --&gt; specs/checkout.md:30
+   |
+30 | | Free | 1000 | 0 |
+   |
+17 | | Free | &gt;= 1000 | → | 50 |
+   | - matching decision table row
+
+# 証明済みの判定表・状態遷移から正常系・境界値（BVA）・異常系テストを自動合成:
+$ rubicon emit specs/checkout.md --to vectors
+$ rubicon emit specs/checkout.md --to gherkin --synthesize --tags "@smoke and not @wip"</code></pre>
+          <button class="copy-btn" type="button" data-copy="rubicon emit specs/checkout.md --to gherkin --synthesize" data-copied-label="コピー済">コピー</button>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-ja-compat" role="tabpanel">
+        <div class="code-wrap">
+          <pre><code>$ rubicon compat specs/checkout.md --base main --format markdown
+
+breaking[BC0103]: enum variant removed from `Plan` (`Team`) (L24 → L24)
+breaking[BC0203]: previously handled input is no longer covered in `fee` (plan=Team, amount=0) (L45 → L40)
+breaking[BC0203]: decision table behavior changed: `fee` (plan=Free, amount=1000): `50` → `100` (L43 → L43)
+breaking[BC0304]: transition removed from `Order lifecycle` (`AwaitingPayment` --`cancel`--&gt; `Cancelled`) (L56 → L50)
+breaking[BC0401]: numeric constraint tightened: `checkout API` (&lt;= 500 ms → &lt;= 200 ms) (L64 → L62)
+
+✗ BREAKING CHANGES (5 breaking) · 0 warnings · 0 compatible additions</code></pre>
+          <button class="copy-btn" type="button" data-copy="rubicon compat specs/checkout.md --base main --format markdown" data-copied-label="コピー済">コピー</button>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-ja-agent" role="tabpanel">
+        <div class="code-wrap">
+          <pre><code>$ rubicon gate SPEC.md --format agent
+
+GATE FAILED — fix the implementation, NOT the spec or generated gate.
+1. [PAY-001] src/payments/calc.ts:42 — matched forbidden pattern /parseFloat|toFixed/
+   Hint: 金額は整数の円で扱い、表示するときだけ整形してください
+2. [EXIT-001] decision `exit` row 3: (errors: false, warnings: true, strict: false)
+   Expected `1`, got `0` via cli "sh scripts/exit-code.sh {errors} {warnings} {strict}"</code></pre>
+          <button class="copy-btn" type="button" data-copy="rubicon gate SPEC.md --format agent" data-copied-label="コピー済">コピー</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="capabilities">
+    <div class="container">
+      <h2>散文の仕様を、機械が検証できる契約へ</h2>
+      <p class="section-intro">
+        AI駆動開発では非決定的な工程が掛け算で連なります。各工程が9割正しくても5工程で59%に落ちます。rubiconは最初の輪である仕様書を検査可能にし、出口を決定的なQuality Gateで閉じます（<a href="https://zenn.dev/karamage/articles/b43b54961559ea">背景記事を読む</a>）。
+      </p>
+
+      <div class="cards-grid">
+        <article class="card">
+          <span class="card-tag">RB01–RB04 · RB07</span>
+          <h3>曖昧語・表記ゆれ・数値矛盾の検査</h3>
+          <p>「適切に」「原則として」「など」「TBD」といった曖昧表現、ID重複、表記ゆれ（ユーザー／ユーザ）、文書全体での数値上下限の矛盾を静的に検出します。</p>
+        </article>
+
+        <article class="card">
+          <span class="card-tag">RB05 · meta-lang</span>
+          <h3>判定表（デシジョンテーブル）の形式証明</h3>
+          <p><code>→</code>列のある表から網羅漏れ・行の衝突・死に行を証明します。抜けている入力組み合わせを元の日本語ラベルのまま反例で示します。</p>
+        </article>
+
+        <article class="card">
+          <span class="card-tag">RB06 · Mermaid</span>
+          <h3>状態遷移の到達性・デッドロック検証</h3>
+          <p>遷移表やMermaidの<code>stateDiagram-v2</code>を解析し、到達不能な状態、行き止まり（そこへ至る操作経路つき）、非決定的な遷移をコード前に発見します。</p>
+        </article>
+
+        <article class="card">
+          <span class="card-tag">RB08 · MDG &amp; BVA</span>
+          <h3>Gherkin/MDG照合とテスト自動合成</h3>
+          <p>Markdown内の<code>Rule</code>/<code>Scenario Outline</code>/<code>Examples</code>や<code>.feature</code>を解析し、具体例と判定表・状態遷移の矛盾を検出。境界値（BVA）と異常系ベクタも自動生成します。</p>
+        </article>
+
+        <article class="card">
+          <span class="card-tag">BC01–BC05</span>
+          <h3>オフライン後方互換性チェック</h3>
+          <p><code>rubicon compat --base main</code>で旧仕様と新仕様をオフライン比較。入力は反変・出力は共変で判定し、判定表の挙動変化や遷移削除をPR段階で止めます。</p>
+        </article>
+
+        <article class="card">
+          <span class="card-tag">RB09–RB10 · RULER</span>
+          <h3>改ざん防止ゲートと実装照合</h3>
+          <p><code>照合:</code>（<code>Bind:</code>）で全テストベクタを実際の実装に流し、<code>RULER</code>保護でAIエージェントによる仕様書・ゲートの勝手な書き換えを防ぎます。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="quickstart">
+    <div class="container">
+      <h2>1分で試す</h2>
+      <p class="section-intro">
+        Rust 1.88以降があればCargoでインストールできます。Linux・macOS・Windows向けのビルド済みバイナリは<a href="https://github.com/karamage/rubicon/releases">GitHub Releases</a>にSHA-256チェックサム付きで配布しています。
+      </p>
+
+      <div class="split-grid">
+        <div>
+          <h3>1. 生成・検査・ビルド・ゲート実行</h3>
+          <div class="code-wrap">
+            <pre><code>rubicon init                 # 日本語サンプル spec.md を生成
+rubicon check spec.md        # 論理・言語・形式証明・カバレッジを検査
+rubicon build spec.md        # Quality Gate（spec.meta）を書き出す
+rubicon gate spec.md         # コードベースに対してゲートを実行</code></pre>
+            <button class="copy-btn" type="button" data-copy="rubicon init&#10;rubicon check spec.md&#10;rubicon build spec.md&#10;rubicon gate spec.md" data-copied-label="コピー済">コピー</button>
+          </div>
+
+          <h3>2. 構造化された1次データ（シーン）を出力</h3>
+          <div class="code-wrap">
+            <pre><code>rubicon emit spec.md --to ir        # JSON IR（rubicon.spec/v1）
+rubicon emit spec.md --to meta      # meta-lang Quality Gate
+rubicon emit spec.md --to gherkin   # .feature（--tags・--synthesize対応）
+rubicon emit spec.md --to pickles   # Cucumber Pickles JSON
+rubicon emit spec.md --to vectors   # 正常系・境界値（BVA）・異常系JSON
+rubicon emit spec.md --to trace     # 要件 → 検査 → テスト対応表</code></pre>
+            <button class="copy-btn" type="button" data-copy="rubicon emit spec.md --to ir" data-copied-label="コピー済">コピー</button>
+          </div>
+        </div>
+
+        <div>
+          <h3>3. GitHub Actionsへの組み込み</h3>
+          <div class="code-wrap">
+            <pre><code># .github/workflows/spec.yml
+on: [push, pull_request]
+jobs:
+  spec:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, security-events: write }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: karamage/rubicon@v0.1.1
+        with:
+          args: check specs/ --format github --strict
+      - uses: karamage/rubicon@v0.1.1
+        with:
+          args: build specs/checkout.md --check
+      - uses: karamage/rubicon@v0.1.1
+        if: github.event_name == 'pull_request'
+        with:
+          args: compat specs/checkout.md --base origin/${{ github.base_ref }} --format github</code></pre>
+            <button class="copy-btn" type="button" data-copy="- uses: karamage/rubicon@v0.1.1&#10;  with:&#10;    args: check specs/ --format github --strict" data-copied-label="コピー済">コピー</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="ai-agents">
+    <div class="container">
+      <h2>AIコーディングエージェントと使う</h2>
+      <p class="section-intro">
+        <strong>Claude Code</strong>、<strong>Cursor</strong>、<strong>Codex</strong>、<strong>Gemini CLI</strong>と組み合わせ、曖昧なプロンプト調整ではなく決定的なゲートで品質を担保します。
+      </p>
+
+      <div class="cards-grid">
+        <div class="card">
+          <span class="card-tag">原則 1</span>
+          <h3>被害の大きさに応じてゲートを調整</h3>
+          <p>front matterで<code>tier: prototype | standard | critical</code>と<code>coverage: 80</code>を指定します。<code>critical</code>では全必須要件にテスト紐づけを求めます。</p>
+        </div>
+        <div class="card">
+          <span class="card-tag">原則 2</span>
+          <h3>実装するAIに審判を触らせない</h3>
+          <p>生成ゲートは元のMarkdown仕様書とゲート自身を保護します。エージェントがどちらかを書き換えると、<code>rubicon gate</code>が<code>RULER</code>違反で即座に停止します。</p>
+        </div>
+        <div class="card">
+          <span class="card-tag">原則 3</span>
+          <h3>直し方の分かるエラーで差し戻す</h3>
+          <p><code>--format agent</code>がファイル・行番号・仕様に書いたヒントを番号付きで提示します。そのまま導入できる<a href="https://github.com/karamage/rubicon/blob/main/.claude/skills/rubicon/SKILL.md">Claude Codeスキル</a>も同梱しています。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="compare">
+    <div class="container">
+      <h2>他ツールとの比較</h2>
+      <p class="section-intro">
+        軽量な文章リンターと重量級の形式手法のあいだを、普段のMarkdownのまま埋めます。
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>機能・特性</th>
+              <th>rubicon</th>
+              <th>Markdown + LLMレビュー</th>
+              <th>textlint / Vale</th>
+              <th>Cucumber / Gherkin</th>
+              <th>TLA+ / Alloy</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>普通のMarkdownで書ける（日英対応）</td>
+              <td class="badge-ok">対応</td>
+              <td>対応</td>
+              <td>対応</td>
+              <td>一部（<code>.feature</code>）</td>
+              <td class="badge-ng">非対応（専用言語）</td>
+            </tr>
+            <tr>
+              <td>決定的・オフライン・数ミリ秒で実行</td>
+              <td class="badge-ok">対応</td>
+              <td class="badge-ng">非対応（確率的）</td>
+              <td>対応</td>
+              <td>対応</td>
+              <td>対応</td>
+            </tr>
+            <tr>
+              <td>曖昧表現・RFC 2119・表記ゆれ検査</td>
+              <td class="badge-ok">57ルール</td>
+              <td>ばらつきあり</td>
+              <td>文体中心</td>
+              <td class="badge-ng">非対応</td>
+              <td class="badge-ng">非対応</td>
+            </tr>
+            <tr>
+              <td>判定表・状態遷移の形式証明</td>
+              <td class="badge-ok">対応（meta-lang）</td>
+              <td class="badge-ng">非対応</td>
+              <td class="badge-ng">非対応</td>
+              <td class="badge-ng">非対応</td>
+              <td class="badge-ok">対応</td>
+            </tr>
+            <tr>
+              <td>BDD具体例と形式モデルの矛盾検出</td>
+              <td class="badge-ok">対応（<code>RB0806</code>/<code>RB0807</code>）</td>
+              <td class="badge-ng">非対応</td>
+              <td class="badge-ng">非対応</td>
+              <td>実行時のみ</td>
+              <td class="badge-ng">非対応</td>
+            </tr>
+            <tr>
+              <td>仕様書の後方互換性チェック</td>
+              <td class="badge-ok">対応（<code>rubicon compat</code>）</td>
+              <td class="badge-ng">非対応</td>
+              <td class="badge-ng">非対応</td>
+              <td class="badge-ng">非対応</td>
+              <td class="badge-ng">非対応</td>
+            </tr>
+            <tr>
+              <td>AIエージェント改ざん防止ゲート</td>
+              <td class="badge-ok">対応（<code>RULER</code> + <code>agent</code>）</td>
+              <td class="badge-ng">非対応</td>
+              <td class="badge-ng">非対応</td>
+              <td class="badge-ng">非対応</td>
+              <td class="badge-ng">非対応</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="container">
+      <h2>よくある質問</h2>
+      <div class="faq-list">
+        <details class="faq-item" open>
+          <summary>rubiconはLLMやネットワーク通信を使いますか？</summary>
+          <p>いいえ。LLMも外部通信も一切使いません。同じMarkdown仕様書からは、どの環境でもバイト単位で同一のIR・診断結果・Quality Gateが数ミリ秒で得られます。この性質自体はrubicon自身の<code>SPEC.md</code>でも自動検証されています。</p>
+        </details>
+        <details class="faq-item">
+          <summary>既存の仕様書を最初から書き直す必要がありますか？</summary>
+          <p>必要ありません。まずは既存のMarkdownに<code>rubicon check</code>を実行し、段階的に要件ID、判定表の<code>→</code>列、Mermaid状態遷移、<code>検証:</code>句を足していけます。形式化カバレッジで進捗を数値で追えます。</p>
+        </details>
+        <details class="faq-item">
+          <summary>meta-langとはどのような関係ですか？</summary>
+          <p><a href="https://github.com/karamage/meta-lang">meta-lang</a>はrubiconのバイナリ内部に組み込まれている形式仕様言語兼Quality Gateエンジンです。書き手はMarkdownを書くだけでよく、rubiconがmeta-langへの変換・証明・元のMarkdown行番号への逆写像を自動で行います。</p>
+        </details>
+        <details class="faq-item">
+          <summary>GitHub Code Scanningや独自ツールと連携できますか？</summary>
+          <p>はい。<code>--format sarif</code>でGitHub Code Scanningへ、<code>--format github</code>でPRアノテーションへ出力できます。<code>rubicon emit --to ir</code>を使えば、<code>v1</code>互換のJSON IRをテスト生成やダッシュボードに流せます。</p>
+        </details>
+        <details class="faq-item">
+          <summary>日本語と英語が混在した仕様書でも動きますか？</summary>
+          <p>はい。1ファイル内に英語と日本語が混在していても解析できます。<code>無料 (Free)</code>のように括弧で識別子を添えると生成ゲートにもそのまま使われ、反例は元の日本語で表示されます。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div>
+      <strong>rubicon</strong> · MIT OR Apache-2.0 · Rust &amp; <a href="https://github.com/karamage/meta-lang">meta-lang</a>
+    </div>
+    <nav class="footer-links" aria-label="フッター">
+      <a href="guide.html">仕様の書き方</a>
+      <a href="../rules.html">57ルール検索</a>
+      <a href="../">English</a>
+      <a href="https://github.com/karamage/rubicon">GitHub</a>
+      <a href="https://github.com/karamage/rubicon/blob/main/docs/ir-schema.json">IRスキーマ</a>
+      <a href="../llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+
+</body>
+</html>

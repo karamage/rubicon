@@ -1,8 +1,41 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-light.svg">
+    <img alt="rubicon — Markdown specification linter, formal verifier for decision tables and state machines, Gherkin/MDG validator, and deterministic meta-lang Quality Gate" src="docs/assets/hero-light.svg" width="100%">
+  </picture>
+</p>
+
+<p align="center">
+  <b>Cross from prose to proof.</b> Deterministic Markdown specification linter, formal verifier, and Quality Gate compiler for Spec-Driven Development &amp; AI coding agents.
+</p>
+
+<p align="center">
+  <a href="https://github.com/karamage/rubicon/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/karamage/rubicon/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/karamage/rubicon/releases"><img alt="Release" src="https://img.shields.io/github/v/release/karamage/rubicon?color=9e2a2b"></a>
+  <img alt="Rust 1.88+" src="https://img.shields.io/badge/rust-1.88%2B-orange">
+  <img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%2FApache--2.0-blue">
+  <a href="https://karamage.github.io/rubicon/"><img alt="Docs &amp; Guide" src="https://img.shields.io/badge/docs-GitHub%20Pages-2f7a3e"></a>
+  <a href="README.ja.md"><img alt="日本語 README" src="https://img.shields.io/badge/README-日本語-red"></a>
+</p>
+
+<p align="center">
+  <a href="https://karamage.github.io/rubicon/">Docs &amp; Guide</a> ·
+  <a href="https://karamage.github.io/rubicon/rules.html">57 Rules</a> ·
+  <a href="#60-seconds">Quick Start</a> ·
+  <a href="#what-you-write">Spec Syntax</a> ·
+  <a href="#executable-gherkin-example-validation--test-synthesis">Gherkin / MDG &amp; BVA</a> ·
+  <a href="#backward-compatibility-rubicon-compat">Compat Check</a> ·
+  <a href="#how-rubicon-compares">Comparison</a> ·
+  <a href="#with-coding-agents">AI Agents</a> ·
+  <a href="docs/ir-schema.json">IR Schema</a>
+</p>
+
 # rubicon
 
-**Cross from prose to proof.** rubicon reads the Markdown spec you already write, checks its logic, lifts it into structured data, and compiles it into a [meta-lang](https://github.com/karamage/meta-lang) Quality Gate. That gate proves your decision tables and state machines before anyone writes code, and it blocks code that breaks the spec.
+**Cross from prose to proof.** `rubicon` is a fast, deterministic **Markdown specification linter** and **formal verification** CLI built in Rust for **Spec-Driven Development (SDD)** and AI-assisted engineering. It reads the plain Markdown specs you already write (in English or Japanese), checks 57 structural, linguistic, and logical rules, formally proves your **decision tables** and **state machines** (including Mermaid `stateDiagram`), validates **Gherkin / MDG** examples, checks **backward compatibility** across git refs, lifts specs into a deterministic JSON IR, and compiles them into a tamper-proof [meta-lang](https://github.com/karamage/meta-lang) **Quality Gate** that blocks non-conforming code in CI and coding-agent loops (Claude Code, Cursor, Codex, Gemini CLI).
 
-[日本語版 README](README.ja.md) · [Rules](docs/rules.md) · [Writing specs](docs/writing-specs.md) · [IR schema](docs/ir-schema.json)
+[Documentation Site](https://karamage.github.io/rubicon/) · [日本語版 README](README.ja.md) · [Rule Catalogue (57 rules)](docs/rules.md) · [Writing Specs Guide](docs/writing-specs.md) · [IR JSON Schema](docs/ir-schema.json)
 
 ![rubicon finding a missing case, an overlapping row, a numeric contradiction and a dead-end state in a plain Markdown spec](docs/demo.svg)
 
@@ -51,6 +84,18 @@ rubicon gate spec.md          # runs the gate against your code
 ![A clean spec: both models proved, 100% formalization](docs/demo-pass.svg)
 
 `rubicon check` with no arguments looks for `spec.md`, `SPEC.md`, `specs/` and `docs/specs/`.
+
+## CLI commands at a glance
+
+| Command | Purpose | Key flags |
+|---|---|---|
+| `rubicon init` | Generate a complete starter `spec.md` (`ja` or `en`) | `--lang en\|ja`, `--force` |
+| `rubicon check [paths...]` | Lint Markdown & `.feature` specs, prove decision tables & state machines, report coverage | `--strict`, `--format human\|agent\|json\|github\|sarif`, `--min-coverage <N>` |
+| `rubicon build <spec>` | Compile the spec into a deterministic `.meta` Quality Gate | `--check` (CI drift check), `-o <path>` |
+| `rubicon gate <spec>` | Check the spec, compile the gate, and verify the codebase against it | `--format`, `--base <ref>`, `--static-only`, `--strict` |
+| `rubicon emit <spec>` | Render structured views ("scenes") from the spec | `--to ir\|meta\|gherkin\|pickles\|vectors\|trace`, `--tags`, `--synthesize` |
+| `rubicon compat <old> <new>` | Detect breaking contract changes between spec versions or git refs | `--base <git-ref>`, `--format human\|agent\|json\|github\|markdown`, `--strict` |
+| `rubicon explain [CODE]` | Show documentation, bad/good examples, and fixes for any rule | `--lang en\|ja`, `--markdown` |
 
 ## What you write
 
@@ -117,11 +162,11 @@ stateDiagram-v2
 | `Bind:` + `` `cli "…"` `` | the command that implements a decision table | every test vector run against your code |
 | ```` ```meta ```` blocks | raw meta-lang (laws, `run`, `json`, …) | meta-lang |
 
-See [docs/writing-specs.md](docs/writing-specs.md) for the full list.
+See [docs/writing-specs.md](docs/writing-specs.md) or the [online guide](https://karamage.github.io/rubicon/guide.html) for the full list.
 
 ## What it checks
 
-57 rules in nine families, each with a stable code, an explanation (`rubicon explain RB0501`) and a fix:
+57 rules in nine families, each with a stable code, an explanation (`rubicon explain RB0501`) and a fix ([searchable online catalogue](https://karamage.github.io/rubicon/rules.html)):
 
 | Family | Examples |
 |---|---|
@@ -223,6 +268,18 @@ A proof shows that the table is right. `Bind:` shows that the code agrees with i
 
 rubicon is held to its own [SPEC.md](SPEC.md) this way. CI runs `rubicon gate SPEC.md` and nothing else. That gate proves the exit-code table and binds it to the real binary. It also runs rustfmt, clippy and the tests, and checks that every rule has a fixture that triggers it.
 
+## How rubicon compares
+
+| Capability | rubicon | Markdown + LLM review | Vale / markdownlint | Cucumber / Gherkin | TLA+ / Alloy |
+|---|---|---|---|---|---|
+| Author in plain Markdown (EN & JA) | Yes | Yes | Yes | Partial (`.feature`) | No (dedicated DSL) |
+| Deterministic, offline, millisecond CI | Yes | No (probabilistic) | Yes | Yes | Yes |
+| Ambiguity, RFC 2119 & terminology linting | Yes (57 rules) | Unreliable | Style only | No | No |
+| Formal proofs (completeness, deadlocks) | Yes (meta-lang) | No | No | No | Yes |
+| Cross-validate BDD examples vs. models | Yes (`RB0806`/`RB0807`) | No | No | Runtime only | No |
+| Spec backward-compatibility diff (`compat`) | Yes (offline git diff) | No | No | No | No |
+| Tamper-proof Quality Gate for coding agents | Yes (`RULER` + `--format agent`) | No | No | No | No |
+
 ## In CI
 
 ```yaml
@@ -251,7 +308,7 @@ jobs:
 
 ## With coding agents
 
-The article's three principles map directly onto rubicon:
+Works with **Claude Code**, **Cursor**, **Codex**, and **Gemini CLI**. The article's three principles map directly onto rubicon:
 
 1. **Scale the gate to the damage.** `tier: prototype | standard | critical` in the front matter. `critical` requires every requirement to be traced to a test.
 2. **The implementer never touches the judge.** The generated gate protects the Markdown spec and itself. If an agent edits either one, `rubicon gate` fails with `RULER`.
@@ -286,6 +343,10 @@ rubicon parses with [pulldown-cmark](https://github.com/pulldown-cmark/pulldown-
 - Recognition uses conventions, not understanding. A requirement written as a paragraph with no keyword and no id is invisible, though `RB0204` finds normative sentences that have no id.
 - Contradiction detection compares statements of the same shape. Two statements with the same predicate and opposite polarity are found. A contradiction that needs world knowledge is not.
 - Decision tables over integers are proved over the declared domain. When you declare none, rubicon assumes `≥ 0` if no row is negative, and says so (`RB0507`).
+
+## Related projects
+
+- [meta-lang](https://github.com/karamage/meta-lang) — the formal specification language and Quality Gate engine embedded inside rubicon.
 
 ## Contributing
 

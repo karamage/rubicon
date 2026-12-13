@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-label="rubicon — Cross from prose to proof. Markdown specification linter, formal verifier, and deterministic meta-lang Quality Gate">
+  <defs>
+    <linearGradient id="bg-dark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#131416"/>
+      <stop offset="100%" stop-color="#1a181c"/>
+    </linearGradient>
+    <linearGradient id="accent-line-dark" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#e05a5a"/>
+      <stop offset="55%" stop-color="#f0925c"/>
+      <stop offset="100%" stop-color="#5cc976"/>
+    </linearGradient>
+    <pattern id="grid-dark" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#26282e" stroke-width="0.7"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="320" rx="16" fill="url(#bg-dark)"/>
+  <rect width="1200" height="320" rx="16" fill="url(#grid-dark)" opacity="0.6"/>
+  <rect x="0.75" y="0.75" width="1198.5" height="318.5" rx="15.5" fill="none" stroke="#2f3138" stroke-width="1.5"/>
+
+  <!-- Left geometric mark -->
+  <g transform="translate(56, 54)">
+    <rect x="0" y="0" width="52" height="52" rx="12" fill="#c93b3c"/>
+    <path d="M12 36 C19 29, 33 29, 40 36" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.9"/>
+    <path d="M18 14 L18 28 M34 14 L34 28 M14 14 L38 14" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="26" cy="22" r="3" fill="#ffd68a"/>
+  </g>
+
+  <!-- Title & tagline -->
+  <text x="126" y="88" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="42" font-weight="800" fill="#f3f1ec" letter-spacing="-1.2">rubicon</text>
+  <rect x="292" y="61" width="188" height="26" rx="13" fill="#361c1f" stroke="#75363a" stroke-width="1"/>
+  <text x="386" y="78" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600" fill="#f49b99" text-anchor="middle">SPEC → PROOF → GATE</text>
+
+  <text x="56" y="142" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="22" font-weight="600" fill="#eae7e0">Cross from prose to proof.</text>
+  <text x="56" y="172" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="15.5" fill="#a7a49c">Markdown spec linter, formal verifier for decision tables &amp; state machines, Gherkin/MDG validator, and deterministic Quality Gate.</text>
+
+  <!-- Pipeline cards -->
+  <g transform="translate(56, 206)">
+    <!-- Step 1 -->
+    <rect x="0" y="0" width="246" height="72" rx="10" fill="#1c1d21" stroke="#31333b" stroke-width="1.2"/>
+    <text x="16" y="25" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#f07e7c">01 · MARKDOWN SPEC</text>
+    <text x="16" y="45" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="13.5" font-weight="600" fill="#f0eee9">Plain Markdown + MDG</text>
+    <text x="16" y="62" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#9a978f">EN / JA · tables · Mermaid</text>
+
+    <!-- Arrow 1 -->
+    <path d="M254 36 L278 36 M273 31 L279 36 L273 41" fill="none" stroke="#e06b6a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Step 2 -->
+    <rect x="286" y="0" width="254" height="72" rx="10" fill="#1c1d21" stroke="#31333b" stroke-width="1.2"/>
+    <text x="302" y="25" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#f0925c">02 · LINT + FORMAL PROOF</text>
+    <text x="302" y="45" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="13.5" font-weight="600" fill="#f0eee9">57 Rules &amp; Model Checking</text>
+    <text x="302" y="62" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#9a978f">exhaustive · deadlock-free · compat</text>
+
+    <!-- Arrow 2 -->
+    <path d="M548 36 L572 36 M567 31 L573 36 L567 41" fill="none" stroke="#f0925c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Step 3 -->
+    <rect x="580" y="0" width="246" height="72" rx="10" fill="#1c1d21" stroke="#31333b" stroke-width="1.2"/>
+    <text x="596" y="25" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#e5be5f">03 · STRUCTURED SCENES</text>
+    <text x="596" y="45" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="13.5" font-weight="600" fill="#f0eee9">IR · Pickles · BVA Vectors</text>
+    <text x="596" y="62" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#9a978f">rubicon.spec/v1 · Gherkin · trace</text>
+
+    <!-- Arrow 3 -->
+    <path d="M834 36 L858 36 M853 31 L859 36 L853 41" fill="none" stroke="#5cc976" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Step 4 -->
+    <rect x="866" y="0" width="222" height="72" rx="10" fill="#16291c" stroke="#2f6b3e" stroke-width="1.4"/>
+    <text x="882" y="25" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#6bd483">04 · QUALITY GATE</text>
+    <text x="882" y="45" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="13.5" font-weight="600" fill="#e6f5ea">meta-lang Gate &amp; CI</text>
+    <text x="882" y="62" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#8cc49a">SARIF · agent · tamper-proof</text>
+  </g>
+
+  <!-- Accent progress strip -->
+  <rect x="56" y="294" width="1088" height="4" rx="2" fill="url(#accent-line-dark)"/>
+</svg>

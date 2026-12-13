@@ -1,5 +1,5 @@
 name: rubicon
-description: Check the logic of Markdown specs, prove their decision tables and state machines, and gate code with the generated meta-lang Quality Gate.
+description: Lint Markdown specs, prove decision tables & state machines, check compat, and enforce meta-lang Quality Gates.
 author: karamage
 branding:
   icon: check-square

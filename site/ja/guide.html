@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rubicon 仕様の書き方ガイド — Markdown規約・判定表・状態遷移・Gherkin/MDG・互換性チェック</title>
+<meta name="description" content="rubiconが理解するMarkdown仕様書の書き方完全ガイド。front matter、要件と検証/照合句、判定表（デシジョンテーブル）、Mermaid状態遷移、Gherkin/MDG、境界値テスト生成、rubicon compatの使い方を解説。">
+<meta name="keywords" content="rubicon 書き方, Markdown 仕様書 書き方, 判定表 Markdown, 状態遷移表 Mermaid, Gherkin MDG, 境界値分析, rubicon compat, 仕様駆動開発, meta-lang">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#9e2a2b">
+
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="canonical" href="https://karamage.github.io/rubicon/ja/guide.html">
+<link rel="alternate" hreflang="en" href="https://karamage.github.io/rubicon/guide.html">
+<link rel="alternate" hreflang="ja" href="https://karamage.github.io/rubicon/ja/guide.html">
+<link rel="alternate" hreflang="x-default" href="https://karamage.github.io/rubicon/guide.html">
+
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="rubicon">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="rubicon 仕様の書き方ガイド — Markdown規約＆CLIリファレンス">
+<meta property="og:description" content="普段のMarkdown仕様書をそのまま形式検証・Quality Gate化するための書き方を実例付きで解説。">
+<meta property="og:url" content="https://karamage.github.io/rubicon/ja/guide.html">
+<meta property="og:image" content="https://karamage.github.io/rubicon/og-image-ja.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://karamage.github.io/rubicon/og-image-ja.png">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "rubicon 仕様の書き方ガイド — Markdown規約・判定表・状態遷移・Gherkin/MDG・互換性チェック",
+  "url": "https://karamage.github.io/rubicon/ja/guide.html",
+  "inLanguage": "ja",
+  "about": {
+    "@type": "SoftwareApplication",
+    "name": "rubicon",
+    "url": "https://karamage.github.io/rubicon/ja/"
+  }
+}
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/app.js" defer></script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container nav-inner">
+    <a class="brand" href="./">
+      <img src="../favicon.svg" alt="" width="28" height="28">
+      <span>rubicon</span>
+    </a>
+    <nav class="nav-links" aria-label="メインナビゲーション">
+      <a href="./">概要</a>
+      <a href="guide.html" aria-current="page">仕様の書き方</a>
+      <a href="../rules.html">57ルール検索</a>
+      <a href="./#compare">比較</a>
+      <a href="./#ai-agents">AIエージェント</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="pill-btn" href="../guide.html" lang="en" hreflang="en">English</a>
+      <a class="pill-btn" href="https://github.com/karamage/rubicon" rel="noopener">GitHub</a>
+      <button class="pill-btn" type="button" data-toggle-theme aria-label="テーマ切替">テーマ</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero" style="padding:44px 0 32px;">
+    <div class="container">
+      <div class="eyebrow">ガイド · Markdown規約＆CLI</div>
+      <h1>rubiconが読み取れる仕様書の書き方</h1>
+      <p class="hero-lead">
+        新しい専用言語を覚える必要はありません。仕様書で普段使っているMarkdownの書き方をそのまま日本語・英語の両方で認識します。まず<code>rubicon init</code>を実行すると、全構文入りのサンプル<code>spec.md</code>が生成されます。
+      </p>
+      <div class="cta-row" style="margin-bottom:0;">
+        <a class="btn-secondary" href="#front-matter">Front matter</a>
+        <a class="btn-secondary" href="#requirements">要件と付帯句</a>
+        <a class="btn-secondary" href="#decision-tables">型と判定表</a>
+        <a class="btn-secondary" href="#state-machines">状態遷移</a>
+        <a class="btn-secondary" href="#gherkin">Gherkin/MDGとBVA</a>
+        <a class="btn-secondary" href="#compat">後方互換チェック</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="front-matter">
+    <div class="container">
+      <h2>Front matter</h2>
+      <p class="section-intro">すべてのキーは省略可能です。ZennやHugoなど別ツールのfront matterは無視され、rubicon固有キーの誤記だけを<code>RB0104</code>で警告します。</p>
+      <div class="code-wrap">
+        <pre><code>---
+spec: checkout                   # meta-langのspec名（省略時はファイル名）
+title: 決済仕様                   # 省略時は最初のH1
+tier: standard                   # prototype | standard | critical
+lang: ja                         # 出力言語（省略時は本文から自動判定）
+version: 1.4.0
+coverage: 80                     # 形式化カバレッジの下限（%）
+protect: [tests/acceptance/**]   # 実装者が編集してはならない追加パス
+trace: [tests/**]                # 全要件の既定テストglob
+gate: gates/checkout.meta        # `rubicon build`の出力先
+disable: [RB0402]                # ファイル全体で抑制するルール
+---</code></pre>
+        <button class="copy-btn" type="button" data-copied-label="コピー済">コピー</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="requirements">
+    <div class="container">
+      <h2>要件と付帯句（検証・テスト・照合・ヒント）</h2>
+      <p class="section-intro">要件IDに続けて「しなければならない」「してはならない」「すべきである」「してもよい」（またはRFC 2119キーワード）を書きます。入れ子の箇条書きで<code>検証:</code>や<code>照合:</code>を付けると、そのままQuality Gateの検査になります。</p>
+      <div class="code-wrap">
+        <pre><code>- **PAY-001** 金額は日本円の整数で扱い、浮動小数点を使ってはならない。
+  - 根拠: 丸め誤差による過請求（障害 #142）の再発防止
+  - 検証: `files "src/payments/**/*.ts" must not contain /parseFloat|toFixed/`
+  - ヒント: 金額は整数の円で扱い、表示するときだけ整形してください
+  - テスト: `tests/payments/**`</code></pre>
+        <button class="copy-btn" type="button" data-copied-label="コピー済">コピー</button>
+      </div>
+
+      <div class="table-wrap" style="margin-top:20px;">
+        <table>
+          <thead>
+            <tr><th>付帯句</th><th>使えるラベル</th><th>IR・Quality Gateでの効果</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>検証</code></td><td>検証, 検査, チェック / Verify, Check, Gate</td><td>バッククォート内のmeta-lang式をゲート検査として実行（<code>checked</code>）</td></tr>
+            <tr><td><code>テスト</code></td><td>テスト, トレース / Trace, Test, Tests</td><td>指定globのテストファイルが要件IDに言及しているか確認（<code>traced</code>）</td></tr>
+            <tr><td><code>照合</code></td><td>照合, 実装照合 / Bind, Conformance</td><td>判定表から導出した全テストベクタを実装コマンドに流して照合</td></tr>
+            <tr><td><code>ヒント</code></td><td>ヒント, 修正方法, 対処 / Hint, Fix</td><td>失敗時に人間およびAIエージェントへ表示する直し方</td></tr>
+            <tr><td><code>根拠</code></td><td>根拠, 理由, 背景, 目的 / Rationale, Why</td><td>JSON IRと生成ゲートの<code>doc</code>に保持</td></tr>
+            <tr><td><code>依存</code></td><td>依存, 関連, 参照 / Depends, See, Related</td><td>参照先の要件IDが存在するかを検査（<code>RB0202</code>）</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="decision-tables">
+    <div class="container">
+      <h2>型と判定表（デシジョンテーブル）</h2>
+      <p class="section-intro"><code>## 型</code>セクションで列挙型や整数範囲を宣言すると、網羅性（<code>RB0501</code>）・無矛盾性（<code>RB0502</code>）・死に行なし（<code>RB0503</code>）を厳密に証明できます。日本語ラベルの後ろに<code>無料 (Free)</code>のように識別子を添えることも、添えずに日本語だけで書くこともできます。</p>
+      <div class="code-wrap">
+        <pre><code>## 型
+- プラン (Plan): 無料 (Free) | プロ (Pro) | チーム (Team)
+- 金額 (amount): 0〜1,000,000
+
+## 手数料
+- **FEE-001** 加盟店の手数料は次の判定表に従わなければならない。
+
+判定表: 手数料 (fee)
+
+| プラン | 金額 | → | 手数料 |
+|---|---|---|---|
+| 無料 | 0〜999 | → | 0 |
+| 無料 | 1,000以上 | → | 50 |
+| プロ | - | → | 0 |
+| チーム | - | → | 0 |</code></pre>
+        <button class="copy-btn" type="button" data-copied-label="コピー済">コピー</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="state-machines">
+    <div class="container">
+      <h2>状態遷移（遷移表・Mermaid）</h2>
+      <p class="section-intro">「現在の状態 / イベント / 次の状態」の表、またはMermaidの<code>stateDiagram-v2</code>ブロックで記述します。到達不能状態（<code>RB0602</code>）、行き止まり（<code>RB0603</code>）、非決定的な遷移（<code>RB0601</code>）を証明します。</p>
+      <div class="code-wrap">
+        <pre><code>初期状態: 下書き
+終了状態: 出荷済み, 取消
+
+| 現在の状態 | イベント | 次の状態 |
+|---|---|---|
+| 下書き (Draft) | 確定 (submit) | 支払待ち (AwaitingPayment) |
+| 支払待ち | 支払 (pay) | 支払済み (Paid) |
+| 支払待ち | 取消 (cancel) | 取消 (Cancelled) |
+| 支払済み | 出荷 (ship) | 出荷済み (Shipped) |</code></pre>
+        <button class="copy-btn" type="button" data-copied-label="コピー済">コピー</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="gherkin">
+    <div class="container">
+      <h2>Gherkin（MDG）・具体例照合・境界値テスト生成</h2>
+      <p class="section-intro">Markdown内に<code>ルール:</code>・<code>背景:</code>・<code>シナリオアウトライン:</code>・<code>例:</code>（英語の<code>Rule:</code>・<code>Examples:</code>等も可）をそのまま書けます。表の列が判定表や状態遷移と対応する場合、全行が形式モデルと自動照合されます。</p>
+      <div class="code-wrap">
+        <pre><code>rubicon emit spec.md --to gherkin --tags "@smoke and not @wip"
+rubicon emit spec.md --to pickles --tags "@smoke and not @wip"
+rubicon emit spec.md --to vectors
+rubicon emit spec.md --to gherkin --synthesize</code></pre>
+        <button class="copy-btn" type="button" data-copied-label="コピー済">コピー</button>
+      </div>
+      <p style="margin-top:14px;color:var(--muted);">
+        意図的な異常系ケースに<code>@negative</code>タグを付けておけば、定義域外の入力であることを逆に検証します（<code>RB0806</code>・<code>RB0807</code>）。
+      </p>
+    </div>
+  </section>
+
+  <section id="compat">
+    <div class="container">
+      <h2>後方互換性チェック（<code>rubicon compat</code>）</h2>
+      <p class="section-intro">仕様変更が既存クライアントや実装を壊さないか、gitの履歴や旧仕様ファイルとオフラインで比較します。</p>
+      <div class="code-wrap">
+        <pre><code>rubicon compat old.md new.md
+rubicon compat spec.md --base main
+rubicon compat spec.md --base main --format markdown   # PRコメント向け</code></pre>
+        <button class="copy-btn" type="button" data-copied-label="コピー済">コピー</button>
+      </div>
+      <div class="table-wrap" style="margin-top:16px;">
+        <table>
+          <thead>
+            <tr><th>コード</th><th>影響</th><th>検出内容</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>BC0101</code>–<code>BC0105</code></td><td class="badge-ng">breaking</td><td>型の削除・変更、入力列挙値の削除、出力列挙値の追加、入力範囲の縮小、出力範囲の拡大</td></tr>
+            <tr><td><code>BC0201</code>–<code>BC0203</code></td><td class="badge-ng">breaking</td><td>判定表の削除、シグネチャ変更、旧入力区分に対する出力の変化（反例つき）</td></tr>
+            <tr><td><code>BC0301</code>–<code>BC0305</code></td><td class="badge-ng">breaking</td><td>状態遷移の削除、初期状態の変更、状態・遷移・終了状態の削除、遷移先の変更</td></tr>
+            <tr><td><code>BC0401</code>–<code>BC0402</code></td><td class="badge-ng">breaking</td><td>数値制約の厳格化、単位系の変更</td></tr>
+            <tr><td><code>BC0501</code>–<code>BC0503</code></td><td class="badge-ng">breaking</td><td>必須要件の削除、極性反転（<code>MUST</code> ↔ <code>MUST NOT</code>）、義務の強化</td></tr>
+            <tr><td><code>BC0106</code> / <code>BC0306</code> / <code>BC0505</code></td><td class="badge-ok">compatible</td><td>入力列挙値・範囲の追加拡大、新しい状態・遷移・要件の追加</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div><strong>rubicon</strong> · MIT OR Apache-2.0 · Rust &amp; <a href="https://github.com/karamage/meta-lang">meta-lang</a></div>
+    <nav class="footer-links" aria-label="フッター">
+      <a href="./">概要</a>
+      <a href="../rules.html">57ルール検索</a>
+      <a href="../guide.html">English Guide</a>
+      <a href="https://github.com/karamage/rubicon">GitHub</a>
+      <a href="../llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+
+</body>
+</html>

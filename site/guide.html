@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Writing Specs for rubicon — Markdown Conventions, Decision Tables, Mermaid &amp; Gherkin (MDG)</title>
+<meta name="description" content="Complete guide to writing Markdown specifications for rubicon: front matter, RFC 2119 requirements, Verify/Bind clauses, decision tables, Mermaid stateDiagram state machines, Gherkin/MDG, BVA test vectors, and rubicon compat.">
+<meta name="keywords" content="rubicon guide, writing markdown specs, decision table markdown, mermaid stateDiagram verification, markdown with gherkin, MDG, cucumber pickles, boundary value analysis, rubicon compat, meta-lang Verify Bind">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#9e2a2b">
+
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="canonical" href="https://karamage.github.io/rubicon/guide.html">
+<link rel="alternate" hreflang="en" href="https://karamage.github.io/rubicon/guide.html">
+<link rel="alternate" hreflang="ja" href="https://karamage.github.io/rubicon/ja/guide.html">
+<link rel="alternate" hreflang="x-default" href="https://karamage.github.io/rubicon/guide.html">
+
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="rubicon">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Writing Specs for rubicon — Complete Syntax &amp; CLI Guide">
+<meta property="og:description" content="Learn every Markdown convention rubicon understands: front matter, requirements, decision tables, Mermaid state machines, Gherkin/MDG, BVA synthesis, and rubicon compat.">
+<meta property="og:url" content="https://karamage.github.io/rubicon/guide.html">
+<meta property="og:image" content="https://karamage.github.io/rubicon/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://karamage.github.io/rubicon/og-image.png">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Writing Specs for rubicon — Markdown Conventions, Decision Tables, Mermaid & Gherkin (MDG)",
+  "url": "https://karamage.github.io/rubicon/guide.html",
+  "inLanguage": "en",
+  "about": {
+    "@type": "SoftwareApplication",
+    "name": "rubicon",
+    "url": "https://karamage.github.io/rubicon/"
+  }
+}
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js" defer></script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container nav-inner">
+    <a class="brand" href="./">
+      <img src="favicon.svg" alt="" width="28" height="28">
+      <span>rubicon</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="./">Overview</a>
+      <a href="guide.html" aria-current="page">Writing Specs</a>
+      <a href="rules.html">57 Rules</a>
+      <a href="./#compare">Compare</a>
+      <a href="./#ai-agents">AI Agents</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="pill-btn" href="ja/guide.html" lang="ja" hreflang="ja">日本語</a>
+      <a class="pill-btn" href="https://github.com/karamage/rubicon" rel="noopener">GitHub</a>
+      <button class="pill-btn" type="button" data-toggle-theme aria-label="Toggle color theme">Theme</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero" style="padding:44px 0 32px;">
+    <div class="container">
+      <div class="eyebrow">Guide · Markdown Conventions &amp; CLI</div>
+      <h1>Writing specs rubicon understands</h1>
+      <p class="hero-lead">
+        You do not need a new DSL. Write plain Markdown using conventions teams already use in English or Japanese, and adopt constructs incrementally. Run <code>rubicon init --lang en</code> for a complete starter file.
+      </p>
+      <div class="cta-row" style="margin-bottom:0;">
+        <a class="btn-secondary" href="#front-matter">Front Matter</a>
+        <a class="btn-secondary" href="#requirements">Requirements &amp; Clauses</a>
+        <a class="btn-secondary" href="#decision-tables">Decision Tables</a>
+        <a class="btn-secondary" href="#state-machines">State Machines</a>
+        <a class="btn-secondary" href="#gherkin">Gherkin / MDG &amp; BVA</a>
+        <a class="btn-secondary" href="#compat">rubicon compat</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="front-matter">
+    <div class="container">
+      <h2>Front matter</h2>
+      <p class="section-intro">All keys are optional. Front matter belonging to other tools (Hugo, Docusaurus, Zenn) is ignored; rubicon only warns on likely typos of its own keys (<code>RB0104</code>).</p>
+      <div class="code-wrap">
+        <pre><code>---
+spec: checkout                   # meta-lang spec name (default: file name)
+title: Checkout                  # default: first H1
+tier: standard                   # prototype | standard | critical
+lang: en                         # diagnostic language (auto-detected if omitted)
+version: 1.4.0
+coverage: 80                     # minimum formalization coverage (%)
+protect: [tests/acceptance/**]   # extra paths implementers may not edit
+trace: [tests/**]                # default test globs for every requirement
+gate: gates/checkout.meta        # output path for `rubicon build`
+disable: [RB0402]                # file-wide rule suppressions
+---</code></pre>
+        <button class="copy-btn" type="button">Copy</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="requirements">
+    <div class="container">
+      <h2>Requirements, RFC 2119 strength &amp; clauses</h2>
+      <p class="section-intro">A requirement is an ID followed by a normative statement (<code>MUST</code>, <code>MUST NOT</code>, <code>SHOULD</code>, <code>MAY</code>, or Japanese equivalents). Attach clauses as nested bullets to turn prose into executable checks.</p>
+      <div class="code-wrap">
+        <pre><code>- **PAY-001** Amounts MUST be integer yen; floating point MUST NOT be used.
+  - Rationale: rounding errors overcharged customers (incident #142)
+  - Verify: `files "src/payments/**/*.ts" must not contain /parseFloat|toFixed/`
+  - Hint: keep integer yen and format only for display
+  - Trace: `tests/payments/**`</code></pre>
+        <button class="copy-btn" type="button">Copy</button>
+      </div>
+
+      <div class="table-wrap" style="margin-top:20px;">
+        <table>
+          <thead>
+            <tr><th>Clause</th><th>Accepted labels (EN / JA)</th><th>Effect in IR &amp; Quality Gate</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>Verify</code></td><td>Verify, Check, Gate / 検証, 検査, チェック</td><td>Each code span becomes an enforced meta-lang check (<code>checked</code>)</td></tr>
+            <tr><td><code>Trace</code></td><td>Trace, Test, Tests / テスト, トレース</td><td>Verifies test files matching the glob reference the requirement ID (<code>traced</code>)</td></tr>
+            <tr><td><code>Bind</code></td><td>Bind, Conformance / 照合, 実装照合</td><td>Runs every derived test vector of a decision table against your CLI or JSON command</td></tr>
+            <tr><td><code>Hint</code></td><td>Hint, Fix / ヒント, 修正方法, 対処</td><td>Shown to humans and coding agents when the check fails</td></tr>
+            <tr><td><code>Rationale</code></td><td>Rationale, Why, Background / 根拠, 理由, 背景</td><td>Preserved in JSON IR and generated gate <code>doc</code></td></tr>
+            <tr><td><code>Depends</code></td><td>Depends, See, Related / 依存, 関連, 参照</td><td>Cross-checked for existence (<code>RB0202</code>)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="decision-tables">
+    <div class="container">
+      <h2>Types &amp; decision tables</h2>
+      <p class="section-intro">Declare enums and integer ranges under <code>## Types</code> so proofs are exact. Any table with an arrow column (<code>→</code>, <code>-&gt;</code>, <code>⇒</code>) or caption <code>Decision table:</code> is proved complete (<code>RB0501</code>), consistent (<code>RB0502</code>), and free of dead rows (<code>RB0503</code>).</p>
+      <div class="code-wrap">
+        <pre><code>## Types
+- Plan: Free | Pro | Team
+- amount: 0..=1000000
+
+## Fees
+- **FEE-001** The Merchant fee MUST follow this decision table.
+  - Bind: `cli "node scripts/fee.js {plan} {amount}"`
+
+Decision table: fee
+
+| plan | amount  | → | fee |
+|------|---------|---|-----|
+| Free | 0..=999 | → | 0   |
+| Free | &gt;= 1000 | → | 50  |
+| Pro  | -       | → | 0   |
+| Team | -       | → | 0   |</code></pre>
+        <button class="copy-btn" type="button">Copy</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="state-machines">
+    <div class="container">
+      <h2>State machines (Tables &amp; Mermaid)</h2>
+      <p class="section-intro">Write a <code>From / Event / To</code> table or a Mermaid <code>stateDiagram-v2</code> fence. rubicon proves reachability (<code>RB0602</code>), deadlock freedom with counterexample paths (<code>RB0603</code>), and determinism (<code>RB0601</code>).</p>
+      <div class="code-wrap">
+        <pre><code>```mermaid
+stateDiagram-v2
+    [*] --&gt; Draft
+    Draft --&gt; AwaitingPayment : submit
+    AwaitingPayment --&gt; Paid : pay
+    AwaitingPayment --&gt; Cancelled : cancel
+    Paid --&gt; Shipped : ship
+    Shipped --&gt; [*]
+    Cancelled --&gt; [*]
+```</code></pre>
+        <button class="copy-btn" type="button">Copy</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="gherkin">
+    <div class="container">
+      <h2>Gherkin (MDG), contract validation &amp; BVA test synthesis</h2>
+      <p class="section-intro">Write Markdown with Gherkin (<code>Rule:</code>, <code>Background:</code>, <code>Scenario Outline:</code>, <code>Examples:</code>, DataTables, DocStrings, <code>@tags</code>) inside <code>.md</code> or pass <code>.feature</code> files directly (11 dialects via <code># language:</code>).</p>
+      <div class="code-wrap">
+        <pre><code>## Rule: Plan fees
+
+`@smoke`
+### Scenario Outline: Fee for &lt;plan&gt;
+
+- Given a Merchant on &lt;plan&gt;
+- When charging &lt;amount&gt; yen
+- Then the fee is &lt;fee&gt; yen
+
+`@positive`
+#### Examples: Standard tiers
+
+| plan | amount | fee |
+|------|--------|-----|
+| Free | 999    | 0   |
+| Free | 1000   | 50  |
+
+`@negative`
+#### Examples: Out of bounds
+
+| plan       | amount | fee |
+|------------|--------|-----|
+| Enterprise | 500    | 0   |</code></pre>
+        <button class="copy-btn" type="button">Copy</button>
+      </div>
+      <p style="margin-top:14px;color:var(--muted);">
+        Every positive row is checked against matching decision tables, state machines, and types (<code>RB0806</code>, <code>RB0807</code>). Rows tagged <code>@negative</code> are verified to violate the contract. Generate exhaustive boundary-value vectors with <code>rubicon emit spec.md --to vectors</code> or <code>rubicon emit spec.md --to gherkin --synthesize</code>.
+      </p>
+    </div>
+  </section>
+
+  <section id="compat">
+    <div class="container">
+      <h2>Backward compatibility (<code>rubicon compat</code>)</h2>
+      <p class="section-intro">Verify offline whether a spec edit breaks existing consumers or implementations using contravariant-input / covariant-output contract rules.</p>
+      <div class="code-wrap">
+        <pre><code>rubicon compat old.md new.md
+rubicon compat spec.md --base main
+rubicon compat spec.md --base main --format markdown   # PR comment summary</code></pre>
+        <button class="copy-btn" type="button">Copy</button>
+      </div>
+      <div class="table-wrap" style="margin-top:16px;">
+        <table>
+          <thead>
+            <tr><th>Code</th><th>Impact</th><th>Detected Change</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>BC0101</code>–<code>BC0105</code></td><td class="badge-ng">breaking</td><td>Type removed/changed, enum variant removed, output enum added, input range narrowed, output range widened</td></tr>
+            <tr><td><code>BC0201</code>–<code>BC0203</code></td><td class="badge-ng">breaking</td><td>Decision table removed, signature changed, or behavior changed for any previously covered input partition</td></tr>
+            <tr><td><code>BC0301</code>–<code>BC0305</code></td><td class="badge-ng">breaking</td><td>State machine removed, initial state changed, state/transition/terminal removed, or transition retargeted</td></tr>
+            <tr><td><code>BC0401</code>–<code>BC0402</code></td><td class="badge-ng">breaking</td><td>Numeric constraint tightened or unit family changed</td></tr>
+            <tr><td><code>BC0501</code>–<code>BC0503</code></td><td class="badge-ng">breaking</td><td>Mandatory requirement removed, polarity flipped (<code>MUST</code> ↔ <code>MUST NOT</code>), or strengthened</td></tr>
+            <tr><td><code>BC0106</code> / <code>BC0306</code> / <code>BC0505</code></td><td class="badge-ok">compatible</td><td>Additive input enum/range widening, new state/transition, or new requirement</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div><strong>rubicon</strong> · MIT OR Apache-2.0 · Rust &amp; <a href="https://github.com/karamage/meta-lang">meta-lang</a></div>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="./">Overview</a>
+      <a href="rules.html">57 Rules</a>
+      <a href="ja/guide.html">日本語ガイド</a>
+      <a href="https://github.com/karamage/rubicon">GitHub</a>
+      <a href="llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+
+</body>
+</html>

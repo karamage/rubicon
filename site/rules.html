@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rubicon Rules Reference (All 57 Rules: RB0101–RB1002) — EN &amp; JA</title>
+<meta name="description" content="Complete searchable reference of all 57 rubicon specification lint &amp; formal verification rules (RB0101–RB1002) in English and Japanese, with flagged examples and fixes.">
+<meta name="keywords" content="rubicon rules, RB0101, RB0301, RB0403, RB0501, RB0502, RB0603, RB0701, RB0806, RB0807, markdown spec lint rules, decision table verification, state machine deadlock, 表記ゆれ, 判定表">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#9e2a2b">
+
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="canonical" href="https://karamage.github.io/rubicon/rules.html">
+
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="rubicon">
+<meta property="og:title" content="rubicon Rules Reference — All 57 Rules (RB0101–RB1002)">
+<meta property="og:description" content="Search and filter every rubicon rule across structure, requirements, language, terminology, decision tables, state machines, constraints, Gherkin scenarios, and gates.">
+<meta property="og:url" content="https://karamage.github.io/rubicon/rules.html">
+<meta property="og:image" content="https://karamage.github.io/rubicon/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://karamage.github.io/rubicon/og-image.png">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "rubicon Rules Reference — All 57 Rules (RB0101–RB1002)",
+  "url": "https://karamage.github.io/rubicon/rules.html",
+  "about": {
+    "@type": "SoftwareApplication",
+    "name": "rubicon",
+    "url": "https://karamage.github.io/rubicon/"
+  }
+}
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js" defer></script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container nav-inner">
+    <a class="brand" href="./">
+      <img src="favicon.svg" alt="" width="28" height="28">
+      <span>rubicon</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="./">Overview</a>
+      <a href="guide.html">Writing Specs</a>
+      <a href="rules.html" aria-current="page">57 Rules</a>
+      <a href="./#compare">Compare</a>
+      <a href="./#ai-agents">AI Agents</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="pill-btn" href="ja/" lang="ja" hreflang="ja">日本語</a>
+      <a class="pill-btn" href="https://github.com/karamage/rubicon" rel="noopener">GitHub</a>
+      <button class="pill-btn" type="button" data-toggle-theme aria-label="Toggle color theme">Theme</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero" style="padding:44px 0 28px;">
+    <div class="container">
+      <div class="eyebrow">Rule Catalogue · EN &amp; JA · RB0101–RB1002</div>
+      <h1>All 57 rubicon rules</h1>
+      <p class="hero-lead">
+        Every finding has a stable code, a terminal explanation (<code>rubicon explain RB0501</code> / <code>--lang ja</code>), and a deterministic fix. Silence one line with <code>&lt;!-- rubicon-disable-next-line CODE --&gt;</code> or a file with <code>disable: [CODE]</code>.
+      </p>
+    </div>
+  </section>
+
+  <section style="padding-top:32px;">
+    <div class="container">
+      <div class="filter-bar">
+        <input id="rule-search" class="search-input" type="search" placeholder="Search by code, English or Japanese keyword (e.g. RB0501, deadlock, 曖昧, 表記ゆれ)..." aria-label="Search rules">
+        <select id="rule-family" class="filter-select" aria-label="Filter by family">
+          <option value="">All families / 全系統</option>
+          <option value="RB01">RB01 — Structure / 文書構造</option>
+          <option value="RB02">RB02 — Requirements / 要件</option>
+          <option value="RB03">RB03 — Language / 言語・曖昧表現</option>
+          <option value="RB04">RB04 — Terms / 用語・表記ゆれ</option>
+          <option value="RB05">RB05 — Decision tables / 判定表</option>
+          <option value="RB06">RB06 — State machines / 状態遷移</option>
+          <option value="RB07">RB07 — Constraints / 数値制約</option>
+          <option value="RB08">RB08 — Scenarios &amp; Gherkin / シナリオ</option>
+          <option value="RB09">RB09 — Embedded meta-lang / 形式モデル</option>
+          <option value="RB10">RB10 — Coverage &amp; Gate / カバレッジ・ゲート</option>
+        </select>
+        <select id="rule-severity" class="filter-select" aria-label="Filter by severity">
+          <option value="">All severities</option>
+          <option value="error">error</option>
+          <option value="warning">warning</option>
+          <option value="note">note</option>
+        </select>
+        <span style="color:var(--muted);font-size:0.88rem;font-weight:600;">Showing <span id="rule-count">57</span> / 57</span>
+      </div>
+
+      <article class="rule-card" id="rb0101" data-code="RB0101" data-family="RB01" data-severity="warning" data-search="RB0101 Heading level skipped 見出しレベルの飛び Sections define scope: which requirement a table belongs to, which glossary applies. A skipped level makes the tree ambiguous. セクションは表や要件の所属範囲を決めます。レベルが飛ぶと構造が曖昧になります。 warning">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0101">RB0101</a>
+    <span class="sev sev-warning">warning</span>
+    <span class="rule-titles">Heading level skipped · 見出しレベルの飛び</span>
+  </div>
+  <p style="margin:6px 0 4px;">Sections define scope: which requirement a table belongs to, which glossary applies. A skipped level makes the tree ambiguous.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">セクションは表や要件の所属範囲を決めます。レベルが飛ぶと構造が曖昧になります。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>## Fees
+#### Rules</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>## Fees
+### Rules</code></pre></div></div>
+</article><article class="rule-card" id="rb0102" data-code="RB0102" data-family="RB01" data-severity="warning" data-search="RB0102 Duplicate heading 同名の見出し Two sections with the same title under one parent produce ambiguous links and ambiguous scope. 同じ親の下に同名の見出しがあると、リンク先と所属範囲が曖昧になります。 warning">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0102">RB0102</a>
+    <span class="sev sev-warning">warning</span>
+    <span class="rule-titles">Duplicate heading · 同名の見出し</span>
+  </div>
+  <p style="margin:6px 0 4px;">Two sections with the same title under one parent produce ambiguous links and ambiguous scope.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">同じ親の下に同名の見出しがあると、リンク先と所属範囲が曖昧になります。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>## Limits
+...
+## Limits</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>## Request limits
+...
+## Storage limits</code></pre></div></div>
+</article><article class="rule-card" id="rb0103" data-code="RB0103" data-family="RB01" data-severity="error" data-search="RB0103 Broken internal link リンク切れ A link to a heading that does not exist points the reader nowhere. 存在しない見出しへのリンクは読み手をどこへも導きません。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0103">RB0103</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Broken internal link · リンク切れ</span>
+  </div>
+  <p style="margin:6px 0 4px;">A link to a heading that does not exist points the reader nowhere.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">存在しない見出しへのリンクは読み手をどこへも導きません。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>see [fees](#fee)</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>see [fees](#fees)</code></pre></div></div>
+</article><article class="rule-card" id="rb0104" data-code="RB0104" data-family="RB01" data-severity="warning" data-search="RB0104 Front matter problem front matter の問題 Front matter configures the gate (spec name, tier, coverage). A typo silently changes nothing. front matter はゲート設定（spec 名・tier・カバレッジ）です。誤記は黙って無視されます。 warning">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0104">RB0104</a>
+    <span class="sev sev-warning">warning</span>
+    <span class="rule-titles">Front matter problem · front matter の問題</span>
+  </div>
+  <p style="margin:6px 0 4px;">Front matter configures the gate (spec name, tier, coverage). A typo silently changes nothing.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">front matter はゲート設定（spec 名・tier・カバレッジ）です。誤記は黙って無視されます。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>tier: strict</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>tier: critical</code></pre></div></div>
+</article><article class="rule-card" id="rb0201" data-code="RB0201" data-family="RB02" data-severity="error" data-search="RB0201 Duplicate requirement id 要件IDの重複 An id must name exactly one obligation, or traces, tests and references become ambiguous. IDは1つの義務だけを指さなければ、トレース・テスト・参照が曖昧になります。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0201">RB0201</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Duplicate requirement id · 要件IDの重複</span>
+  </div>
+  <p style="margin:6px 0 4px;">An id must name exactly one obligation, or traces, tests and references become ambiguous.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">IDは1つの義務だけを指さなければ、トレース・テスト・参照が曖昧になります。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>- **PAY-001** ...
+- **PAY-001** ...</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>- **PAY-001** ...
+- **PAY-002** ...</code></pre></div></div>
+</article><article class="rule-card" id="rb0202" data-code="RB0202" data-family="RB02" data-severity="error" data-search="RB0202 Reference to an undefined requirement 未定義の要件への参照 A dangling reference means a dependency was renamed or never written. 参照先がないのは、依存先が改名されたか、書かれていないことを意味します。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0202">RB0202</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Reference to an undefined requirement · 未定義の要件への参照</span>
+  </div>
+  <p style="margin:6px 0 4px;">A dangling reference means a dependency was renamed or never written.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">参照先がないのは、依存先が改名されたか、書かれていないことを意味します。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>Depends: PAY-009</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>Depends: PAY-002</code></pre></div></div>
+</article><article class="rule-card" id="rb0203" data-code="RB0203" data-family="RB02" data-severity="warning" data-search="RB0203 No normative keyword 規範語がない Without MUST/SHOULD/MAY (しなければならない/すべきである/してもよい) readers disagree on whether the statement is mandatory. 義務の強さを示す語がないと、必須かどうかの解釈が人によって分かれます。 warning">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0203">RB0203</a>
+    <span class="sev sev-warning">warning</span>
+    <span class="rule-titles">No normative keyword · 規範語がない</span>
+  </div>
+  <p style="margin:6px 0 4px;">Without MUST/SHOULD/MAY (しなければならない/すべきである/してもよい) readers disagree on whether the statement is mandatory.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">義務の強さを示す語がないと、必須かどうかの解釈が人によって分かれます。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>- **PAY-001** 金額は整数で扱う。</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>- **PAY-001** 金額は整数で扱わなければならない。</code></pre></div></div>
+</article><article class="rule-card" id="rb0204" data-code="RB0204" data-family="RB02" data-severity="warning" data-search="RB0204 Normative statement without id IDのない規範文 An obligation without an id cannot be traced to a test, referenced, or gated. IDのない義務はテストへの追跡・参照・ゲート化ができません。 warning">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0204">RB0204</a>
+    <span class="sev sev-warning">warning</span>
+    <span class="rule-titles">Normative statement without id · IDのない規範文</span>
+  </div>
+  <p style="margin:6px 0 4px;">An obligation without an id cannot be traced to a test, referenced, or gated.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">IDのない義務はテストへの追跡・参照・ゲート化ができません。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>Passwords MUST be hashed.</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>- **SEC-004** Passwords MUST be hashed.</code></pre></div></div>
+</article><article class="rule-card" id="rb0205" data-code="RB0205" data-family="RB02" data-severity="warning" data-search="RB0205 Compound requirement 複合要件 One id with several obligations passes or fails as a block; a partial implementation looks done. 1つのIDに複数の義務があると一括でしか合否を出せず、部分的な実装でも完了に見えます。 warning">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0205">RB0205</a>
+    <span class="sev sev-warning">warning</span>
+    <span class="rule-titles">Compound requirement · 複合要件</span>
+  </div>
+  <p style="margin:6px 0 4px;">One id with several obligations passes or fails as a block; a partial implementation looks done.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">1つのIDに複数の義務があると一括でしか合否を出せず、部分的な実装でも完了に見えます。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>- **A-1** ログを出力し、かつ通知しなければならない。監査ログも残すこと。</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>- **A-1** ログを出力しなければならない。
+- **A-2** 通知しなければならない。</code></pre></div></div>
+</article><article class="rule-card" id="rb0206" data-code="RB0206" data-family="RB02" data-severity="note" data-search="RB0206 Lowercase RFC 2119 keyword 小文字の RFC 2119 キーワード RFC 8174: only UPPERCASE keywords carry normative meaning once a document uses them. RFC 8174 では大文字のキーワードだけが規範的意味を持ちます。 note">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0206">RB0206</a>
+    <span class="sev sev-note">note</span>
+    <span class="rule-titles">Lowercase RFC 2119 keyword · 小文字の RFC 2119 キーワード</span>
+  </div>
+  <p style="margin:6px 0 4px;">RFC 8174: only UPPERCASE keywords carry normative meaning once a document uses them.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">RFC 8174 では大文字のキーワードだけが規範的意味を持ちます。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>Clients must retry.</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>Clients MUST retry.</code></pre></div></div>
+</article><article class="rule-card" id="rb0207" data-code="RB0207" data-family="RB02" data-severity="note" data-search="RB0207 Inconsistent id format ID書式の不統一 `PAY-1` next to `PAY-001` invites duplicates and breaks sorting. `PAY-1` と `PAY-001` が混在すると重複や並び順の崩れを招きます。 note">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0207">RB0207</a>
+    <span class="sev sev-note">note</span>
+    <span class="rule-titles">Inconsistent id format · ID書式の不統一</span>
+  </div>
+  <p style="margin:6px 0 4px;"><code>PAY-1</code> next to <code>PAY-001</code> invites duplicates and breaks sorting.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;"><code>PAY-1</code> と <code>PAY-001</code> が混在すると重複や並び順の崩れを招きます。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>PAY-001, PAY-2</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>PAY-001, PAY-002</code></pre></div></div>
+</article><article class="rule-card" id="rb0208" data-code="RB0208" data-family="RB02" data-severity="warning" data-search="RB0208 Duplicate requirement text 要件本文の重複 Two ids for one obligation drift apart as one of them is edited. 同じ義務に2つのIDがあると、片方だけ編集されて食い違っていきます。 warning">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0208">RB0208</a>
+    <span class="sev sev-warning">warning</span>
+    <span class="rule-titles">Duplicate requirement text · 要件本文の重複</span>
+  </div>
+  <p style="margin:6px 0 4px;">Two ids for one obligation drift apart as one of them is edited.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">同じ義務に2つのIDがあると、片方だけ編集されて食い違っていきます。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>- **A-1** X MUST hold.
+- **B-7** X MUST hold.</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>- **A-1** X MUST hold.
+- **B-7** See A-1.</code></pre></div></div>
+</article><article class="rule-card" id="rb0209" data-code="RB0209" data-family="RB02" data-severity="note" data-search="RB0209 Mandatory requirement not gated ゲートされていない必須要件 Prose cannot fail a build. A MUST without a check, model or trace is a wish, not a gate. 散文はビルドを落とせません。検査・モデル・トレースのない MUST は願望であってゲートではありません。 note">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0209">RB0209</a>
+    <span class="sev sev-note">note</span>
+    <span class="rule-titles">Mandatory requirement not gated · ゲートされていない必須要件</span>
+  </div>
+  <p style="margin:6px 0 4px;">Prose cannot fail a build. A MUST without a check, model or trace is a wish, not a gate.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">散文はビルドを落とせません。検査・モデル・トレースのない MUST は願望であってゲートではありません。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>- **PAY-001** 金額は浮動小数点を使ってはならない。</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>- **PAY-001** 金額は浮動小数点を使ってはならない。
+  - 検証: `files &quot;src/**/*.ts&quot; must not contain /parseFloat/`</code></pre></div></div>
+</article><article class="rule-card" id="rb0210" data-code="RB0210" data-family="RB02" data-severity="error" data-search="RB0210 Contradictory requirements 要件の矛盾 The same predicate is required and forbidden; every implementation violates one of them. 同じ述語が要求と禁止の両方を受けています。どんな実装もどちらかに違反します。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0210">RB0210</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Contradictory requirements · 要件の矛盾</span>
+  </div>
+  <p style="margin:6px 0 4px;">The same predicate is required and forbidden; every implementation violates one of them.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">同じ述語が要求と禁止の両方を受けています。どんな実装もどちらかに違反します。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>- **A-1** 平文でログに出力しなければならない。
+- **A-2** 平文でログに出力してはならない。</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>Keep one, or make the conditions disjoint.</code></pre></div></div>
+</article><article class="rule-card" id="rb0211" data-code="RB0211" data-family="RB02" data-severity="warning" data-search="RB0211 Verify clause without a snippet スニペットのない検証句 A `Verify:` clause in prose is still prose. Write the check as meta-lang in backticks. 散文の検証句は散文のままです。meta-lang の検査をバッククォートで書いてください。 warning">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0211">RB0211</a>
+    <span class="sev sev-warning">warning</span>
+    <span class="rule-titles">Verify clause without a snippet · スニペットのない検証句</span>
+  </div>
+  <p style="margin:6px 0 4px;">A <code>Verify:</code> clause in prose is still prose. Write the check as meta-lang in backticks.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">散文の検証句は散文のままです。meta-lang の検査をバッククォートで書いてください。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>- 検証: レビューで確認する</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>- 検証: `files &quot;src/**&quot; must not contain /parseFloat/`</code></pre></div></div>
+</article><article class="rule-card" id="rb0213" data-code="RB0213" data-family="RB02" data-severity="error" data-search="RB0213 Empty requirement 本文のない要件 An id with no statement obliges nothing. 本文のないIDは何も義務づけません。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0213">RB0213</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Empty requirement · 本文のない要件</span>
+  </div>
+  <p style="margin:6px 0 4px;">An id with no statement obliges nothing.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">本文のないIDは何も義務づけません。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>- **PAY-003**</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>- **PAY-003** 返金は元の決済手段に戻さなければならない。</code></pre></div></div>
+</article><article class="rule-card" id="rb0301" data-code="RB0301" data-family="RB03" data-severity="warning" data-search="RB0301 Vague term 曖昧語 `appropriately`, `適切に`, `速やかに` have no pass/fail criterion: two reviewers will judge differently, and so will two model runs. 「適切に」「速やかに」には合否基準がなく、レビュアーごと・実行ごとに判定が変わります。 warning">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0301">RB0301</a>
+    <span class="sev sev-warning">warning</span>
+    <span class="rule-titles">Vague term · 曖昧語</span>
+  </div>
+  <p style="margin:6px 0 4px;"><code>appropriately</code>, <code>適切に</code>, <code>速やかに</code> have no pass/fail criterion: two reviewers will judge differently, and so will two model runs.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">「適切に」「速やかに」には合否基準がなく、レビュアーごと・実行ごとに判定が変わります。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>エラー時は適切にリトライしなければならない。</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>エラー時は1秒間隔で最大3回リトライしなければならない。</code></pre></div></div>
+</article><article class="rule-card" id="rb0302" data-code="RB0302" data-family="RB03" data-severity="warning" data-search="RB0302 Escape clause 逃げ道表現 `原則として`, `if possible` turn a MUST into a MAY without saying when. 「原則として」「可能であれば」は、いつ例外なのかを書かずに MUST を MAY に変えます。 warning">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0302">RB0302</a>
+    <span class="sev sev-warning">warning</span>
+    <span class="rule-titles">Escape clause · 逃げ道表現</span>
+  </div>
+  <p style="margin:6px 0 4px;"><code>原則として</code>, <code>if possible</code> turn a MUST into a MAY without saying when.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">「原則として」「可能であれば」は、いつ例外なのかを書かずに MUST を MAY に変えます。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>原則として24時間以内に返金する。</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>返金は24時間以内に行わなければならない。ただし不正検知中の取引を除く。</code></pre></div></div>
+</article><article class="rule-card" id="rb0303" data-code="RB0303" data-family="RB03" data-severity="warning" data-search="RB0303 Open-ended list 閉じていない列挙 `など`, `etc.` make completeness uncheckable: is the next value in or out? 「など」「etc.」があると、次の値が含まれるのか判断できず網羅を検査できません。 warning">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0303">RB0303</a>
+    <span class="sev sev-warning">warning</span>
+    <span class="rule-titles">Open-ended list · 閉じていない列挙</span>
+  </div>
+  <p style="margin:6px 0 4px;"><code>など</code>, <code>etc.</code> make completeness uncheckable: is the next value in or out?</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">「など」「etc.」があると、次の値が含まれるのか判断できず網羅を検査できません。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>カード、銀行振込などに対応する。</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>カード・銀行振込・コンビニ払いに対応しなければならない。</code></pre></div></div>
+</article><article class="rule-card" id="rb0304" data-code="RB0304" data-family="RB03" data-severity="error" data-search="RB0304 Unresolved placeholder 未確定のプレースホルダ `TBD`, `未定` in a normative statement mean the gate would encode a guess. 規範文の「TBD」「未定」は、ゲートが推測を固定することを意味します。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0304">RB0304</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Unresolved placeholder · 未確定のプレースホルダ</span>
+  </div>
+  <p style="margin:6px 0 4px;"><code>TBD</code>, <code>未定</code> in a normative statement mean the gate would encode a guess.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">規範文の「TBD」「未定」は、ゲートが推測を固定することを意味します。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>上限金額は未定。</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>上限金額は100万円とする。</code></pre></div></div>
+</article><article class="rule-card" id="rb0305" data-code="RB0305" data-family="RB03" data-severity="warning" data-search="RB0305 Ambiguous reference 曖昧な指示語 `それ`, `上記`, `the above` depend on where the sentence sits; moved or quoted alone it means something else. 「それ」「上記」は文の位置に依存し、移動や引用で意味が変わります。 warning">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0305">RB0305</a>
+    <span class="sev sev-warning">warning</span>
+    <span class="rule-titles">Ambiguous reference · 曖昧な指示語</span>
+  </div>
+  <p style="margin:6px 0 4px;"><code>それ</code>, <code>上記</code>, <code>the above</code> depend on where the sentence sits; moved or quoted alone it means something else.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">「それ」「上記」は文の位置に依存し、移動や引用で意味が変わります。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>それを暗号化しなければならない。</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>カード番号を暗号化しなければならない。</code></pre></div></div>
+</article><article class="rule-card" id="rb0306" data-code="RB0306" data-family="RB03" data-severity="warning" data-search="RB0306 Subjective quality 主観的な品質 `使いやすい`, `user-friendly` cannot be tested. Name the observable criterion. 「使いやすい」はテストできません。観測可能な基準にしてください。 warning">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0306">RB0306</a>
+    <span class="sev sev-warning">warning</span>
+    <span class="rule-titles">Subjective quality · 主観的な品質</span>
+  </div>
+  <p style="margin:6px 0 4px;"><code>使いやすい</code>, <code>user-friendly</code> cannot be tested. Name the observable criterion.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">「使いやすい」はテストできません。観測可能な基準にしてください。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>画面は直感的でなければならない。</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>初回利用者が3分以内に購入を完了できなければならない。</code></pre></div></div>
+</article><article class="rule-card" id="rb0307" data-code="RB0307" data-family="RB03" data-severity="warning" data-search="RB0307 Speculative wording 推量表現 `かもしれない`, `probably` in a requirement leave the obligation undefined. 要件の「かもしれない」は義務を未定義にします。 warning">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0307">RB0307</a>
+    <span class="sev sev-warning">warning</span>
+    <span class="rule-titles">Speculative wording · 推量表現</span>
+  </div>
+  <p style="margin:6px 0 4px;"><code>かもしれない</code>, <code>probably</code> in a requirement leave the obligation undefined.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">要件の「かもしれない」は義務を未定義にします。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>タイムアウトが発生する場合がある。</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>応答が5秒を超えた場合、タイムアウトとしなければならない。</code></pre></div></div>
+</article><article class="rule-card" id="rb0308" data-code="RB0308" data-family="RB03" data-severity="warning" data-search="RB0308 Double negative 二重否定 Double negatives invert easily when read quickly. 二重否定は流し読みで意味が反転しやすくなります。 warning">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0308">RB0308</a>
+    <span class="sev sev-warning">warning</span>
+    <span class="rule-titles">Double negative · 二重否定</span>
+  </div>
+  <p style="margin:6px 0 4px;">Double negatives invert easily when read quickly.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">二重否定は流し読みで意味が反転しやすくなります。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>送信できないわけではない。</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>送信してもよい。</code></pre></div></div>
+</article><article class="rule-card" id="rb0401" data-code="RB0401" data-family="RB04" data-severity="warning" data-search="RB0401 Term defined twice 用語の二重定義 Two definitions for one term mean two meanings. 1つの用語に2つの定義があれば、意味も2つあります。 warning">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0401">RB0401</a>
+    <span class="sev sev-warning">warning</span>
+    <span class="rule-titles">Term defined twice · 用語の二重定義</span>
+  </div>
+  <p style="margin:6px 0 4px;">Two definitions for one term mean two meanings.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">1つの用語に2つの定義があれば、意味も2つあります。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>| 会員 | 有料登録者 |
+| 会員 | 登録者全員 |</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>One definition per term.</code></pre></div></div>
+</article><article class="rule-card" id="rb0402" data-code="RB0402" data-family="RB04" data-severity="note" data-search="RB0402 Unused term 未使用の用語 A defined term never used is dead weight or a sign the text uses a synonym instead. 使われない定義は不要か、本文が別の言い方をしている兆候です。 note">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0402">RB0402</a>
+    <span class="sev sev-note">note</span>
+    <span class="rule-titles">Unused term · 未使用の用語</span>
+  </div>
+  <p style="margin:6px 0 4px;">A defined term never used is dead weight or a sign the text uses a synonym instead.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">使われない定義は不要か、本文が別の言い方をしている兆候です。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>Glossary defines `Merchant`, text says `seller`.</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>Use `Merchant` in the text.</code></pre></div></div>
+</article><article class="rule-card" id="rb0403" data-code="RB0403" data-family="RB04" data-severity="warning" data-search="RB0403 Inconsistent notation (表記ゆれ) 表記ゆれ `ユーザー` and `ユーザ` look like two entities to a reader and to search. 「ユーザー」と「ユーザ」は読み手にも検索にも別物に見えます。 warning">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0403">RB0403</a>
+    <span class="sev sev-warning">warning</span>
+    <span class="rule-titles">Inconsistent notation (表記ゆれ) · 表記ゆれ</span>
+  </div>
+  <p style="margin:6px 0 4px;"><code>ユーザー</code> and <code>ユーザ</code> look like two entities to a reader and to search.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">「ユーザー」と「ユーザ」は読み手にも検索にも別物に見えます。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>ユーザーは… ユーザが…</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>ユーザーは… ユーザーが…</code></pre></div></div>
+</article><article class="rule-card" id="rb0404" data-code="RB0404" data-family="RB04" data-severity="note" data-search="RB0404 Quoted term not in glossary 用語集にない用語 A term set off in 「」 is being used as a defined term. 「」で強調された語は定義語として使われています。 note">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0404">RB0404</a>
+    <span class="sev sev-note">note</span>
+    <span class="rule-titles">Quoted term not in glossary · 用語集にない用語</span>
+  </div>
+  <p style="margin:6px 0 4px;">A term set off in 「」 is being used as a defined term.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">「」で強調された語は定義語として使われています。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>「確定済み」の注文は…</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>Add 確定済み to the glossary.</code></pre></div></div>
+</article><article class="rule-card" id="rb0501" data-code="RB0501" data-family="RB05" data-severity="error" data-search="RB0501 Decision table not exhaustive 判定表の網羅漏れ meta-lang proved an input that no row covers. The implementation will do something the spec never decided. どの行にも当てはまらない入力を meta-lang が見つけました。仕様が決めていない挙動を実装が勝手に決めることになります。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0501">RB0501</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Decision table not exhaustive · 判定表の網羅漏れ</span>
+  </div>
+  <p style="margin:6px 0 4px;">meta-lang proved an input that no row covers. The implementation will do something the spec never decided.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">どの行にも当てはまらない入力を meta-lang が見つけました。仕様が決めていない挙動を実装が勝手に決めることになります。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>| plan | amount | → | fee |
+| Free | 0..=999 | → | 0 |</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>add rows until every input is covered</code></pre></div></div>
+</article><article class="rule-card" id="rb0502" data-code="RB0502" data-family="RB05" data-severity="error" data-search="RB0502 Decision table rows conflict 判定表の行の衝突 Two rows match the same input with different outcomes; which one wins is undefined. 2つの行が同じ入力に当てはまり結果が違います。どちらが優先かは未定義です。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0502">RB0502</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Decision table rows conflict · 判定表の行の衝突</span>
+  </div>
+  <p style="margin:6px 0 4px;">Two rows match the same input with different outcomes; which one wins is undefined.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">2つの行が同じ入力に当てはまり結果が違います。どちらが優先かは未定義です。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>| Free | 0..=50 | → | 0 |
+| Free | 40..=100 | → | 5 |</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>| Free | 0..=39 | → | 0 |
+| Free | 40..=100 | → | 5 |</code></pre></div></div>
+</article><article class="rule-card" id="rb0503" data-code="RB0503" data-family="RB05" data-severity="error" data-search="RB0503 Dead decision row 決して適用されない行 A row shadowed by earlier rows never applies: it documents a rule that does not exist. 前の行に隠されて決して適用されない行は、存在しない規則を記述しています。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0503">RB0503</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Dead decision row · 決して適用されない行</span>
+  </div>
+  <p style="margin:6px 0 4px;">A row shadowed by earlier rows never applies: it documents a rule that does not exist.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">前の行に隠されて決して適用されない行は、存在しない規則を記述しています。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>first_match with `| _ | → | 0 |` above `| Pro | → | 5 |`</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>move the catch-all row to the end</code></pre></div></div>
+</article><article class="rule-card" id="rb0504" data-code="RB0504" data-family="RB05" data-severity="error" data-search="RB0504 Decision output out of type 判定表の出力が型の範囲外 An output violates its declared type (for example a negative fee). 出力が宣言された型に違反しています（負の手数料など）。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0504">RB0504</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Decision output out of type · 判定表の出力が型の範囲外</span>
+  </div>
+  <p style="margin:6px 0 4px;">An output violates its declared type (for example a negative fee).</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">出力が宣言された型に違反しています（負の手数料など）。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>fee: Cents (&gt;= 0) with a row `-50`</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>fix the row or the type</code></pre></div></div>
+</article><article class="rule-card" id="rb0505" data-code="RB0505" data-family="RB05" data-severity="error" data-search="RB0505 Invalid table cell 不正なセル The cell cannot be read as a value, range, alternative or wildcard. セルを値・範囲・選択肢・ワイルドカードとして読めません。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0505">RB0505</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Invalid table cell · 不正なセル</span>
+  </div>
+  <p style="margin:6px 0 4px;">The cell cannot be read as a value, range, alternative or wildcard.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">セルを値・範囲・選択肢・ワイルドカードとして読めません。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>| 1.5% |</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>| 150 | (basis points)</code></pre></div></div>
+</article><article class="rule-card" id="rb0506" data-code="RB0506" data-family="RB05" data-severity="error" data-search="RB0506 Column type mismatch 列の型の不一致 A column mixes kinds of values, or uses a value its declared type does not have. 列に異なる種類の値が混在しているか、宣言された型にない値が使われています。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0506">RB0506</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Column type mismatch · 列の型の不一致</span>
+  </div>
+  <p style="margin:6px 0 4px;">A column mixes kinds of values, or uses a value its declared type does not have.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">列に異なる種類の値が混在しているか、宣言された型にない値が使われています。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>| Free | 10 | ○ |</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>one kind of value per column</code></pre></div></div>
+</article><article class="rule-card" id="rb0507" data-code="RB0507" data-family="RB05" data-severity="note" data-search="RB0507 Domain inferred from the table 表から推定した定義域 Completeness is only as good as the domain. Values never written in any row cannot be reported as missing unless the type is declared. 網羅性は定義域しだいです。型を宣言しない限り、どの行にも書かれていない値の漏れは検出できません。 note">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0507">RB0507</a>
+    <span class="sev sev-note">note</span>
+    <span class="rule-titles">Domain inferred from the table · 表から推定した定義域</span>
+  </div>
+  <p style="margin:6px 0 4px;">Completeness is only as good as the domain. Values never written in any row cannot be reported as missing unless the type is declared.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">網羅性は定義域しだいです。型を宣言しない限り、どの行にも書かれていない値の漏れは検出できません。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>plan column with only Free and Pro rows</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>## Types
+- Plan: Free | Pro | Team</code></pre></div></div>
+</article><article class="rule-card" id="rb0509" data-code="RB0509" data-family="RB05" data-severity="warning" data-search="RB0509 Units disagree in a column 列内の単位の不一致 `1000円` next to `10万` or `ms` next to `s` compares numbers in different units. 単位の異なる数値を比較することになります。 warning">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0509">RB0509</a>
+    <span class="sev sev-warning">warning</span>
+    <span class="rule-titles">Units disagree in a column · 列内の単位の不一致</span>
+  </div>
+  <p style="margin:6px 0 4px;"><code>1000円</code> next to <code>10万</code> or <code>ms</code> next to <code>s</code> compares numbers in different units.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">単位の異なる数値を比較することになります。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>| 500ms | 2s |</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>| 500 | 2000 | (ms)</code></pre></div></div>
+</article><article class="rule-card" id="rb0601" data-code="RB0601" data-family="RB06" data-severity="error" data-search="RB0601 Nondeterministic transition 遷移の非決定性 The same state and event lead to different states without a distinguishing condition. 同じ状態とイベントから、区別する条件なしに異なる状態へ遷移します。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0601">RB0601</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Nondeterministic transition · 遷移の非決定性</span>
+  </div>
+  <p style="margin:6px 0 4px;">The same state and event lead to different states without a distinguishing condition.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">同じ状態とイベントから、区別する条件なしに異なる状態へ遷移します。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>| 申請中 | 承認 | 承認済み |
+| 申請中 | 承認 | 差戻し |</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>add a condition column</code></pre></div></div>
+</article><article class="rule-card" id="rb0602" data-code="RB0602" data-family="RB06" data-severity="error" data-search="RB0602 Unreachable state 到達不能な状態 meta-lang explored every path from the initial state and never reached it. meta-lang が初期状態からの全経路を探索しても到達しませんでした。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0602">RB0602</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Unreachable state · 到達不能な状態</span>
+  </div>
+  <p style="margin:6px 0 4px;">meta-lang explored every path from the initial state and never reached it.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">meta-lang が初期状態からの全経路を探索しても到達しませんでした。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>a state with no incoming transition</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>add the missing transition or delete the state</code></pre></div></div>
+</article><article class="rule-card" id="rb0603" data-code="RB0603" data-family="RB06" data-severity="error" data-search="RB0603 Dead-end state 行き止まりの状態 A reachable state that is not terminal and has no way out: the process gets stuck there. 終了状態ではないのに出口のない状態です。処理がそこで止まります。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0603">RB0603</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Dead-end state · 行き止まりの状態</span>
+  </div>
+  <p style="margin:6px 0 4px;">A reachable state that is not terminal and has no way out: the process gets stuck there.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">終了状態ではないのに出口のない状態です。処理がそこで止まります。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>支払待ち with no outgoing transition</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>add `期限切れ` or declare it terminal</code></pre></div></div>
+</article><article class="rule-card" id="rb0604" data-code="RB0604" data-family="RB06" data-severity="warning" data-search="RB0604 Initial state 初期状態 The initial state is unknown or not one of the states. 初期状態が不明か、状態の一覧にありません。 warning">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0604">RB0604</a>
+    <span class="sev sev-warning">warning</span>
+    <span class="rule-titles">Initial state · 初期状態</span>
+  </div>
+  <p style="margin:6px 0 4px;">The initial state is unknown or not one of the states.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">初期状態が不明か、状態の一覧にありません。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>初期状態: 下書</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>初期状態: 下書き</code></pre></div></div>
+</article><article class="rule-card" id="rb0606" data-code="RB0606" data-family="RB06" data-severity="warning" data-search="RB0606 Terminal state with outgoing transition 終了状態からの遷移 A state declared terminal should not be left. 終了状態として宣言した状態から遷移が出ています。 warning">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0606">RB0606</a>
+    <span class="sev sev-warning">warning</span>
+    <span class="rule-titles">Terminal state with outgoing transition · 終了状態からの遷移</span>
+  </div>
+  <p style="margin:6px 0 4px;">A state declared terminal should not be left.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">終了状態として宣言した状態から遷移が出ています。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>終了状態: 完了 and `| 完了 | 再開 | 処理中 |`</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>remove the declaration or the row</code></pre></div></div>
+</article><article class="rule-card" id="rb0607" data-code="RB0607" data-family="RB06" data-severity="error" data-search="RB0607 Unknown terminal state 不明な終了状態 The declared terminal state does not appear in any transition. 宣言した終了状態がどの遷移にも出てきません。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0607">RB0607</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Unknown terminal state · 不明な終了状態</span>
+  </div>
+  <p style="margin:6px 0 4px;">The declared terminal state does not appear in any transition.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">宣言した終了状態がどの遷移にも出てきません。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>終了状態: 完了済</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>終了状態: 完了</code></pre></div></div>
+</article><article class="rule-card" id="rb0701" data-code="RB0701" data-family="RB07" data-severity="error" data-search="RB0701 Contradictory numeric constraints 数値制約の矛盾 No value satisfies all bounds stated for the subject. 対象に対して述べられた範囲をすべて満たす値がありません。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0701">RB0701</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Contradictory numeric constraints · 数値制約の矛盾</span>
+  </div>
+  <p style="margin:6px 0 4px;">No value satisfies all bounds stated for the subject.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">対象に対して述べられた範囲をすべて満たす値がありません。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>パスワードは8文字以上… パスワードは6文字以下…</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>make the bounds intersect</code></pre></div></div>
+</article><article class="rule-card" id="rb0702" data-code="RB0702" data-family="RB07" data-severity="warning" data-search="RB0702 Incompatible units 単位系の不一致 Constraints on one subject use units that cannot be compared (e.g. 件 and 秒). 同じ対象の制約が比較できない単位を使っています。 warning">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0702">RB0702</a>
+    <span class="sev sev-warning">warning</span>
+    <span class="rule-titles">Incompatible units · 単位系の不一致</span>
+  </div>
+  <p style="margin:6px 0 4px;">Constraints on one subject use units that cannot be compared (e.g. 件 and 秒).</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">同じ対象の制約が比較できない単位を使っています。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>上限は100件… 上限は30秒…</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>name the two subjects differently</code></pre></div></div>
+</article><article class="rule-card" id="rb0801" data-code="RB0801" data-family="RB08" data-severity="error" data-search="RB0801 Scenario without outcome 期待結果のないシナリオ A scenario with no Then cannot fail. Then のないシナリオは失敗し得ません。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0801">RB0801</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Scenario without outcome · 期待結果のないシナリオ</span>
+  </div>
+  <p style="margin:6px 0 4px;">A scenario with no Then cannot fail.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">Then のないシナリオは失敗し得ません。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>- Given ...
+- When ...</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>- Then ...</code></pre></div></div>
+</article><article class="rule-card" id="rb0802" data-code="RB0802" data-family="RB08" data-severity="warning" data-search="RB0802 Scenario without action 操作のないシナリオ Without When it is unclear what triggers the outcome. When がないと、何が結果を引き起こすのか不明です。 warning">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0802">RB0802</a>
+    <span class="sev sev-warning">warning</span>
+    <span class="rule-titles">Scenario without action · 操作のないシナリオ</span>
+  </div>
+  <p style="margin:6px 0 4px;">Without When it is unclear what triggers the outcome.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">When がないと、何が結果を引き起こすのか不明です。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>- Given ...
+- Then ...</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>- When ...</code></pre></div></div>
+</article><article class="rule-card" id="rb0803" data-code="RB0803" data-family="RB08" data-severity="error" data-search="RB0803 Scenario Outline without Examples Examples のないシナリオアウトライン A Scenario Outline is a template that compiles to zero tests unless it has an Examples table with at least one data row. シナリオアウトラインはテンプレートであり、1行以上のデータを持つ Examples（例）表がなければテストが1件も生成されません。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0803">RB0803</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Scenario Outline without Examples · Examples のないシナリオアウトライン</span>
+  </div>
+  <p style="margin:6px 0 4px;">A Scenario Outline is a template that compiles to zero tests unless it has an Examples table with at least one data row.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">シナリオアウトラインはテンプレートであり、1行以上のデータを持つ Examples（例）表がなければテストが1件も生成されません。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>### Scenario Outline: Fee
+- Given &lt;plan&gt;
+- When charging &lt;amount&gt;
+- Then fee is &lt;fee&gt;</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>#### Examples:
+| plan | amount | fee |
+| Free | 500 | 0 |</code></pre></div></div>
+</article><article class="rule-card" id="rb0804" data-code="RB0804" data-family="RB08" data-severity="error" data-search="RB0804 Scenario Outline placeholder mismatch シナリオアウトラインのプレースホルダ不一致 Every `&lt;placeholder&gt;` in a Scenario Outline must match a column in its Examples table, and unused columns invite stale test data. シナリオアウトライン内のすべての `&lt;プレースホルダ&gt;` は Examples 表の列と一致する必要があり、未使用列は古いデータが残る原因になります。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0804">RB0804</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Scenario Outline placeholder mismatch · シナリオアウトラインのプレースホルダ不一致</span>
+  </div>
+  <p style="margin:6px 0 4px;">Every <code>&lt;placeholder&gt;</code> in a Scenario Outline must match a column in its Examples table, and unused columns invite stale test data.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">シナリオアウトライン内のすべての <code>&lt;プレースホルダ&gt;</code> は Examples 表の列と一致する必要があり、未使用列は古いデータが残る原因になります。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>When charging &lt;amt&gt; yen  (Examples header: `amount`)</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>When charging &lt;amount&gt; yen  (Examples header: `amount`)</code></pre></div></div>
+</article><article class="rule-card" id="rb0805" data-code="RB0805" data-family="RB08" data-severity="warning" data-search="RB0805 Duplicate scenario name or malformed tag シナリオ名の重複または不正なタグ Duplicate scenario names make test reports ambiguous; malformed `@tags` fail tag-expression filtering. 同名のシナリオはテスト結果を曖昧にし、不正な `@タグ` はタグ式による絞り込みを壊します。 warning">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0805">RB0805</a>
+    <span class="sev sev-warning">warning</span>
+    <span class="rule-titles">Duplicate scenario name or malformed tag · シナリオ名の重複または不正なタグ</span>
+  </div>
+  <p style="margin:6px 0 4px;">Duplicate scenario names make test reports ambiguous; malformed <code>@tags</code> fail tag-expression filtering.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">同名のシナリオはテスト結果を曖昧にし、不正な <code>@タグ</code> はタグ式による絞り込みを壊します。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>Scenario: Checkout
+...
+Scenario: Checkout</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>Give each scenario a unique name and valid `@tag` tokens.</code></pre></div></div>
+</article><article class="rule-card" id="rb0806" data-code="RB0806" data-family="RB08" data-severity="error" data-search="RB0806 Example contradicts formal model 例が形式モデルと矛盾 A concrete row in a Gherkin Examples table disagrees with the spec&#x27;s own decision table or state machine. The prose examples and the formal contract have drifted apart. Gherkin の Examples 表にある具体例が、同じ仕様書内の判定表または状態遷移と矛盾しています。例と形式契約が食い違っています。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0806">RB0806</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Example contradicts formal model · 例が形式モデルと矛盾</span>
+  </div>
+  <p style="margin:6px 0 4px;">A concrete row in a Gherkin Examples table disagrees with the spec&#x27;s own decision table or state machine. The prose examples and the formal contract have drifted apart.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">Gherkin の Examples 表にある具体例が、同じ仕様書内の判定表または状態遷移と矛盾しています。例と形式契約が食い違っています。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>Decision table says `(Free, 1000) → 50`, Examples says `| Free | 1000 | 0 |`</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>Align the Examples row with the decision table (or tag negative cases `@negative`).</code></pre></div></div>
+</article><article class="rule-card" id="rb0807" data-code="RB0807" data-family="RB08" data-severity="error" data-search="RB0807 Example value outside declared domain 例の値が宣言された定義域外 A positive example uses an enum value or integer outside the declared type domain. 正常系の例に、宣言された列挙型や整数範囲の外にある値が使われています。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0807">RB0807</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Example value outside declared domain · 例の値が宣言された定義域外</span>
+  </div>
+  <p style="margin:6px 0 4px;">A positive example uses an enum value or integer outside the declared type domain.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">正常系の例に、宣言された列挙型や整数範囲の外にある値が使われています。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>Plan: Free | Pro | Team, Examples row `| Enterprise | 500 | 0 |`</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>Use a declared value, or tag the negative test case `@negative`.</code></pre></div></div>
+</article><article class="rule-card" id="rb0808" data-code="RB0808" data-family="RB08" data-severity="error" data-search="RB0808 Gherkin syntax error Gherkin 構文エラー The embedded Gherkin block, `.feature` file, or Markdown-with-Gherkin structure has invalid syntax (unknown `# language:`, ragged table, unclosed DocString, misplaced Background or Examples). 埋め込み Gherkin・`.feature`・Markdown-with-Gherkin に構文エラーがあります（不明な `# language:`、列数不一致の表、閉じない DocString、位置不正の Background / Examples 等）。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0808">RB0808</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Gherkin syntax error · Gherkin 構文エラー</span>
+  </div>
+  <p style="margin:6px 0 4px;">The embedded Gherkin block, <code>.feature</code> file, or Markdown-with-Gherkin structure has invalid syntax (unknown <code># language:</code>, ragged table, unclosed DocString, misplaced Background or Examples).</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">埋め込み Gherkin・<code>.feature</code>・Markdown-with-Gherkin に構文エラーがあります（不明な <code># language:</code>、列数不一致の表、閉じない DocString、位置不正の Background / Examples 等）。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code># language: unknown
+Feature: Broken</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code># language: en
+Feature: Valid</code></pre></div></div>
+</article><article class="rule-card" id="rb0901" data-code="RB0901" data-family="RB09" data-severity="error" data-search="RB0901 Embedded meta-lang error 埋め込み meta-lang のエラー A check written in the Markdown does not compile. Markdown に書いた検査がコンパイルできません。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0901">RB0901</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Embedded meta-lang error · 埋め込み meta-lang のエラー</span>
+  </div>
+  <p style="margin:6px 0 4px;">A check written in the Markdown does not compile.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">Markdown に書いた検査がコンパイルできません。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>`files &quot;src/**&quot; must not contian /x/`</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>`files &quot;src/**&quot; must not contain /x/`</code></pre></div></div>
+</article><article class="rule-card" id="rb0902" data-code="RB0902" data-family="RB09" data-severity="warning" data-search="RB0902 meta-lang warning meta-lang の警告 The meta-lang compiler flagged something suspicious. meta-lang コンパイラが疑わしい点を指摘しました。 warning">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0902">RB0902</a>
+    <span class="sev sev-warning">warning</span>
+    <span class="rule-titles">meta-lang warning · meta-lang の警告</span>
+  </div>
+  <p style="margin:6px 0 4px;">The meta-lang compiler flagged something suspicious.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">meta-lang コンパイラが疑わしい点を指摘しました。</p>
+  
+</article><article class="rule-card" id="rb0903" data-code="RB0903" data-family="RB09" data-severity="error" data-search="RB0903 Formal model error 形式モデルのエラー meta-lang rejected the model generated from the Markdown. Markdown から生成したモデルを meta-lang が拒否しました。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0903">RB0903</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Formal model error · 形式モデルのエラー</span>
+  </div>
+  <p style="margin:6px 0 4px;">meta-lang rejected the model generated from the Markdown.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">Markdown から生成したモデルを meta-lang が拒否しました。</p>
+  
+</article><article class="rule-card" id="rb1001" data-code="RB1001" data-family="RB10" data-severity="error" data-search="RB1001 Coverage below minimum カバレッジ不足 Too few normative statements are backed by a deterministic check. Raise the bar over time (ratchet). 決定論的な検査で裏付けられた規範文が少なすぎます。下限は段階的に引き上げてください。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb1001">RB1001</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Coverage below minimum · カバレッジ不足</span>
+  </div>
+  <p style="margin:6px 0 4px;">Too few normative statements are backed by a deterministic check. Raise the bar over time (ratchet).</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">決定論的な検査で裏付けられた規範文が少なすぎます。下限は段階的に引き上げてください。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>coverage: 80 with 50% gated</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>add checks, models or traces</code></pre></div></div>
+</article><article class="rule-card" id="rb1002" data-code="RB1002" data-family="RB10" data-severity="error" data-search="RB1002 Generated gate out of date 生成ゲートが古い The committed .meta no longer matches the Markdown it was generated from. コミットされた .meta が元の Markdown と一致していません。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb1002">RB1002</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Generated gate out of date · 生成ゲートが古い</span>
+  </div>
+  <p style="margin:6px 0 4px;">The committed .meta no longer matches the Markdown it was generated from.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">コミットされた .meta が元の Markdown と一致していません。</p>
+  
+</article>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div><strong>rubicon</strong> · MIT OR Apache-2.0 · Synced with <code>docs/rules.md</code></div>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="./">Overview</a>
+      <a href="guide.html">Writing Specs</a>
+      <a href="ja/">日本語</a>
+      <a href="https://github.com/karamage/rubicon">GitHub</a>
+      <a href="llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+
+</body>
+</html>
