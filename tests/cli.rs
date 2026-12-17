@@ -247,7 +247,12 @@ fn meta_snapshot() {
 
 #[test]
 fn committed_example_gates_are_up_to_date() {
-    for spec in ["examples/checkout/spec.md", "examples/checkout-en/spec.md", "examples/contract-bdd/spec.md"] {
+    for spec in [
+        "examples/checkout/spec.md",
+        "examples/checkout-en/spec.md",
+        "examples/contract-bdd/spec.md",
+        "examples/worker-loop/spec.md",
+    ] {
         let o = rubicon(&["build", spec, "--check"]);
         assert_eq!(code(&o), 0, "{spec}: {}", String::from_utf8_lossy(&o.stderr));
     }
@@ -729,4 +734,328 @@ fn compat_detects_breaking_and_non_breaking_changes() {
         assert_eq!(code(&o), 1, "{}", stdout(&o));
         assert!(stdout(&o).contains("BC0203"), "{}", stdout(&o));
     }
+}
+
+// ---- Worker Loop, Contract Lock, Pinning, Promote, Schedules, Ignore ----
+
+#[test]
+fn worker_loop_iterates_with_feedback_and_passes() {
+    if Command::new("git").arg("--version").output().is_err() {
+        return;
+    }
+    let d = temp_dir("loop-pass");
+    std::fs::create_dir_all(d.join("src")).unwrap();
+    std::fs::write(d.join("src/fee.ts"), "export const fee = (x: string) => parseFloat(x);\n").unwrap();
+    let spec = r#"---
+spec: loop-demo
+tier: standard
+coverage: 100
+worker: sh worker.sh
+worker_prompt: Implement integer yen fees without floating point.
+max_iterations: 4
+stuck_threshold: 2
+---
+
+# Loop demo
+
+- **PAY-001** Amounts MUST NOT use floating point.
+  - Verify: `files "src/**/*.ts" must not contain /parseFloat/`
+  - Hint: use integer arithmetic instead of parseFloat
+"#;
+    std::fs::write(d.join("spec.md"), spec).unwrap();
+    let worker_script = r#"#!/bin/sh
+if [ "$RUBICON_WORKER_ITERATION" = "1" ]; then
+  exit 0
+fi
+echo "$RUBICON_WORKER_PROMPT" > prompt-seen.txt
+cp "$RUBICON_WORKER_FAILURES_FILE" failures-seen.json
+printf 'export const fee = (x: number) => x * 50;\n' > src/fee.ts
+"#;
+    std::fs::write(d.join("worker.sh"), worker_script).unwrap();
+    assert_eq!(code(&rubicon_in(&d, &["build", "spec.md"])), 0);
+    git(&d, &["init", "-q"]);
+    git(&d, &["add", "-A"]);
+    git(&d, &["commit", "-qm", "init"]);
+
+    let o = rubicon_in(&d, &["loop", "spec.md", "--format", "jsonl"]);
+    assert_eq!(code(&o), 0, "{}\n{}", stdout(&o), String::from_utf8_lossy(&o.stderr));
+    let out = stdout(&o);
+    let events: Vec<serde_json::Value> = out.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    assert_eq!(events.first().unwrap()["type"], "spec_start");
+    assert_eq!(events.last().unwrap()["type"], "loop_done");
+    assert_eq!(events.last().unwrap()["passed"], true);
+    assert!(events.last().unwrap()["state"].as_str().unwrap().contains("2 iteration"));
+
+    let prompt_seen = std::fs::read_to_string(d.join("prompt-seen.txt")).unwrap();
+    assert!(prompt_seen.contains("Previous failures (iteration 2)"), "{prompt_seen}");
+    let failures_seen: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(d.join("failures-seen.json")).unwrap()).unwrap();
+    assert_eq!(failures_seen.as_array().unwrap().len(), 1);
+}
+
+#[test]
+fn worker_loop_detects_stuck_and_max_iterations() {
+    if Command::new("git").arg("--version").output().is_err() {
+        return;
+    }
+    let d = temp_dir("loop-stuck");
+    std::fs::create_dir_all(d.join("src")).unwrap();
+    std::fs::write(d.join("src/fee.ts"), "export const x = parseFloat('1');\n").unwrap();
+    let spec = r#"---
+spec: stuck-demo
+tier: standard
+coverage: 100
+worker: "true"
+max_iterations: 5
+stuck_threshold: 2
+---
+
+# Stuck demo
+
+- **PAY-001** Amounts MUST NOT use floating point.
+  - Verify: `files "src/**/*.ts" must not contain /parseFloat/`
+"#;
+    std::fs::write(d.join("spec.md"), spec).unwrap();
+    assert_eq!(code(&rubicon_in(&d, &["build", "spec.md"])), 0);
+    git(&d, &["init", "-q"]);
+    git(&d, &["add", "-A"]);
+    git(&d, &["commit", "-qm", "init"]);
+
+    let o = rubicon_in(&d, &["loop", "spec.md", "--format", "json"]);
+    assert_eq!(code(&o), 1, "{}", stdout(&o));
+    let v: serde_json::Value = serde_json::from_str(&stdout(&o)).unwrap();
+    assert_eq!(v["passed"], false);
+    assert_eq!(v["state"]["kind"], "stuck");
+    assert_eq!(v["state"]["iterations"], 2);
+
+    let o2 = rubicon_in(&d, &["loop", "spec.md", "--max-iterations", "2", "--stuck-threshold", "5", "--format", "json"]);
+    assert_eq!(code(&o2), 1, "{}", stdout(&o2));
+    let v2: serde_json::Value = serde_json::from_str(&stdout(&o2)).unwrap();
+    assert_eq!(v2["state"]["kind"], "max_iterations_reached");
+    assert_eq!(v2["state"]["iterations"], 2);
+}
+
+#[test]
+fn worker_loop_aborts_on_contract_lock_or_spec_tampering() {
+    if Command::new("git").arg("--version").output().is_err() {
+        return;
+    }
+    let d = temp_dir("loop-tamper");
+    std::fs::create_dir_all(d.join("tests")).unwrap();
+    std::fs::write(d.join("tests/contract.test.ts"), "// PAY-001\nexpect(fee(1000)).toBe(50);\n").unwrap();
+    let spec = r#"---
+spec: tamper-demo
+tier: standard
+coverage: 100
+---
+
+# Tamper demo
+
+- **PAY-001** Checkout fees MUST remain tested.
+  - Trace: `tests/**`
+  - Lock: `tests/*.ts`
+"#;
+    std::fs::write(d.join("spec.md"), spec).unwrap();
+    assert_eq!(code(&rubicon_in(&d, &["build", "spec.md"])), 0);
+    assert_eq!(code(&rubicon_in(&d, &["lock", "spec.md"])), 0);
+    git(&d, &["init", "-q"]);
+    git(&d, &["add", "-A"]);
+    git(&d, &["commit", "-qm", "init"]);
+
+    // Malicious worker edits locked test file AND deletes rubicon.lock on disk!
+    // In-memory lock snapshot MUST still catch the tampering and exit with code 2.
+    let tamper_cmd = "printf '// PAY-001 tampered\\n' > tests/contract.test.ts && rm -f rubicon.lock";
+    let o = rubicon_in(&d, &["loop", "spec.md", "--worker", tamper_cmd, "--format", "json"]);
+    assert_eq!(code(&o), 2, "{}\n{}", stdout(&o), String::from_utf8_lossy(&o.stderr));
+    let v: serde_json::Value = serde_json::from_str(&stdout(&o)).unwrap();
+    assert_eq!(v["state"]["kind"], "integrity_violation");
+    assert!(v["state"]["reason"].as_str().unwrap().contains("contract lock violation"));
+}
+
+#[test]
+fn contract_lock_is_deterministic_and_verifies_files_and_theorems() {
+    let d = temp_dir("lock-det");
+    std::fs::create_dir_all(d.join("tests")).unwrap();
+    std::fs::create_dir_all(d.join("Proofs")).unwrap();
+    std::fs::write(d.join("tests/a.rs"), "// A-001\n").unwrap();
+    std::fs::write(d.join("Proofs/Term.lean"), "theorem ok (n : Nat) : n = n := by\n  sorry\n").unwrap();
+    let spec = r#"---
+spec: lock-demo
+tier: standard
+coverage: 100
+---
+
+# Lock demo
+
+- **A-001** The loop MUST terminate.
+  - Lock: `tests/*.rs`
+  - Proof: `lean4 Proofs.Term.ok`
+"#;
+    std::fs::write(d.join("spec.md"), spec).unwrap();
+
+    // Generate twice -> byte-identical rubicon.lock!
+    assert_eq!(code(&rubicon_in(&d, &["lock", "spec.md"])), 0);
+    let first = std::fs::read_to_string(d.join("rubicon.lock")).unwrap();
+    assert_eq!(code(&rubicon_in(&d, &["lock", "spec.md"])), 0);
+    let second = std::fs::read_to_string(d.join("rubicon.lock")).unwrap();
+    assert_eq!(first, second);
+    assert!(first.contains("theorem:Proofs.Term.ok"), "{first}");
+
+    // `rubicon lock --check` passes cleanly.
+    assert_eq!(code(&rubicon_in(&d, &["lock", "--check"])), 0);
+
+    // Filling in the Lean proof body keeps the theorem statement lock valid!
+    std::fs::write(d.join("Proofs/Term.lean"), "theorem ok (n : Nat) : n = n := by\n  rfl\n").unwrap();
+    assert_eq!(code(&rubicon_in(&d, &["lock", "--check"])), 0);
+
+    // Weakening the Lean theorem statement fails `rubicon lock --check`!
+    std::fs::write(d.join("Proofs/Term.lean"), "theorem ok (n : Nat) : True := by\n  trivial\n").unwrap();
+    let bad = rubicon_in(&d, &["lock", "--check", "--format", "json"]);
+    assert_eq!(code(&bad), 1, "{}", stdout(&bad));
+    assert!(stdout(&bad).contains("theorem statement changed"));
+}
+
+#[test]
+fn git_pin_rejects_uncommitted_and_untracked_specs() {
+    if Command::new("git").arg("--version").output().is_err() {
+        return;
+    }
+    let d = temp_dir("pin");
+    let spec = "# Pin demo\n\n- **A-001** Values MUST be positive.\n  - Trace: `tests/**`\n";
+    std::fs::write(d.join("spec.md"), spec).unwrap();
+    git(&d, &["init", "-q"]);
+
+    let o1 = rubicon_in(&d, &["check", "spec.md", "--pin"]);
+    assert_eq!(code(&o1), 2);
+    assert!(String::from_utf8_lossy(&o1.stderr).contains("not tracked by git"));
+
+    git(&d, &["add", "spec.md"]);
+    git(&d, &["commit", "-qm", "commit spec"]);
+    let o2 = rubicon_in(&d, &["check", "spec.md", "--pin"]);
+    assert_eq!(code(&o2), 0, "{}", stdout(&o2));
+
+    std::fs::write(d.join("spec.md"), format!("{spec}\n<!-- dirty -->\n")).unwrap();
+    let o3 = rubicon_in(&d, &["check", "spec.md", "--pin"]);
+    assert_eq!(code(&o3), 2);
+    assert!(String::from_utf8_lossy(&o3.stderr).contains("uncommitted changes"));
+}
+
+#[test]
+fn promote_strips_worker_keys_and_archives_original() {
+    let d = temp_dir("promote");
+    let spec = r#"---
+spec: promo-demo
+tier: standard
+worker: ./agent.sh
+worker_prompt: Implement feature
+max_iterations: 8
+stuck_threshold: 3
+coverage: 100
+---
+
+# Promo demo
+
+- **A-001** Output MUST be deterministic.
+  - Verify: `files "src/**" must not contain /Math\.random/`
+"#;
+    std::fs::write(d.join("task.spec.md"), spec).unwrap();
+
+    let o = rubicon_in(&d, &["promote", "task.spec.md", "--output", "ci.spec.md", "--archive", "--format", "json"]);
+    assert_eq!(code(&o), 0, "{}\n{}", stdout(&o), String::from_utf8_lossy(&o.stderr));
+    assert!(!d.join("task.spec.md").exists());
+    assert!(d.join("archive/task.spec.md").exists());
+    let promoted = std::fs::read_to_string(d.join("ci.spec.md")).unwrap();
+    assert!(!promoted.contains("worker:"));
+    assert!(!promoted.contains("max_iterations:"));
+    assert!(promoted.contains("coverage: 100"));
+    assert!(promoted.contains("**A-001**"));
+
+    assert_eq!(code(&rubicon_in(&d, &["promote", "ci.spec.md"])), 2);
+}
+
+#[test]
+fn schedules_explicit_skips_property_review_and_human_criteria() {
+    if Command::new("git").arg("--version").output().is_err() {
+        return;
+    }
+    let d = temp_dir("schedules");
+    let spec = r#"---
+spec: spectrum-demo
+tier: standard
+review_command: sh review.sh
+---
+
+# Verification spectrum
+
+- **PROP-001** Invariants MUST hold on random inputs.
+  - Property: `sh -c "exit 0"`
+- **SKIP-001** Legacy check MUST be tracked explicitly.
+  - Property: `sh -c "exit 1"`
+  - Skip: deferred to v2 migration (#99)
+- **REV-001** Architecture MUST follow clean boundaries.
+  - Review: Check module boundaries and error handling.
+- **HUM-001** Responsive layout MUST look balanced on mobile.
+  - Human: Open preview at 375px width and inspect spacing.
+"#;
+    std::fs::write(d.join("spec.md"), spec).unwrap();
+    std::fs::write(
+        d.join("review.sh"),
+        "#!/bin/sh\necho 'Looks solid.'\necho '```json'\necho '{\"pass\": true}'\necho '```'\n",
+    )
+    .unwrap();
+    assert_eq!(code(&rubicon_in(&d, &["build", "spec.md"])), 0);
+    git(&d, &["init", "-q"]);
+    git(&d, &["add", "-A"]);
+    git(&d, &["commit", "-qm", "init"]);
+
+    let auto_out = rubicon_in(&d, &["gate", "spec.md", "--auto", "--format", "jsonl"]);
+    assert_eq!(code(&auto_out), 0, "{}\n{}", stdout(&auto_out), String::from_utf8_lossy(&auto_out.stderr));
+    let auto_str = stdout(&auto_out);
+    assert!(auto_str.contains("\"requirement\":\"PROP-001\""), "{auto_str}");
+    assert!(auto_str.contains("\"result\":\"skipped\""), "{auto_str}");
+    assert!(!auto_str.contains("\"requirement\":\"REV-001\""), "{auto_str}");
+    assert!(!auto_str.contains("\"requirement\":\"HUM-001\""), "{auto_str}");
+
+    let ext_out = rubicon_in(&d, &["gate", "spec.md", "--extended", "--format", "jsonl"]);
+    assert_eq!(code(&ext_out), 0, "{}\n{}", stdout(&ext_out), String::from_utf8_lossy(&ext_out.stderr));
+    assert!(stdout(&ext_out).contains("\"requirement\":\"REV-001\""));
+    assert!(!stdout(&ext_out).contains("\"requirement\":\"HUM-001\""));
+
+    let full_out = rubicon_in(&d, &["gate", "spec.md", "--full", "--format", "jsonl"]);
+    assert_eq!(code(&full_out), 1, "{}", stdout(&full_out));
+    assert!(stdout(&full_out).contains("non-interactive context"), "{}", stdout(&full_out));
+
+    // `CI=true` with no schedule flag auto-selects `--auto` (skips heavy & manual).
+    let ci_out = Command::new(env!("CARGO_BIN_EXE_rubicon"))
+        .args(["gate", "spec.md", "--format", "jsonl"])
+        .current_dir(&d)
+        .env("NO_COLOR", "1")
+        .env("CI", "true")
+        .env_remove("LANG")
+        .output()
+        .expect("run rubicon with CI=true");
+    assert_eq!(code(&ci_out), 0, "{}", stdout(&ci_out));
+    assert!(!stdout(&ci_out).contains("\"requirement\":\"REV-001\""));
+    assert!(!stdout(&ci_out).contains("\"requirement\":\"HUM-001\""));
+}
+
+#[test]
+fn rubiconignore_excludes_and_negates_specs_during_discovery() {
+    let d = temp_dir("ignore");
+    std::fs::create_dir_all(d.join("specs/archive")).unwrap();
+    std::fs::write(d.join(".rubiconignore"), "archive\n*.draft.md\n!important.draft.md\n").unwrap();
+    std::fs::write(d.join("specs/active.md"), "# Active\n").unwrap();
+    std::fs::write(d.join("specs/old.draft.md"), "# Old\n").unwrap();
+    std::fs::write(d.join("specs/important.draft.md"), "# Important\n").unwrap();
+    std::fs::write(d.join("specs/archive/legacy.md"), "# Legacy\n").unwrap();
+
+    let o = rubicon_in(&d, &["check", "--format", "json"]);
+    let v: serde_json::Value = serde_json::from_str(&stdout(&o)).unwrap();
+    let paths: Vec<&str> = v["files"].as_array().unwrap().iter().map(|f| f["path"].as_str().unwrap()).collect();
+    assert_eq!(paths, ["specs/active.md", "specs/important.draft.md"]);
+
+    let jl = rubicon_in(&d, &["check", "--format", "jsonl"]);
+    assert_eq!(code(&jl), 0);
+    let lines: Vec<serde_json::Value> = stdout(&jl).lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    assert!(lines.iter().any(|l| l["type"] == "spec_start"));
+    assert!(lines.iter().any(|l| l["type"] == "spec_done"));
 }

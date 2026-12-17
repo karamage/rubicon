@@ -28,13 +28,16 @@ How to write each construct: `docs/writing-specs.md` in the rubicon repository, 
 
 | Command | Use |
 |---|---|
-| `rubicon check [paths] --format agent` | findings as a numbered fix list (accepts `.md`, `.feature.md`, `.feature`) |
+| `rubicon check [paths] --format agent` | findings as a numbered fix list (accepts `.md`, `.feature.md`, `.feature`; supports `--pin` and `--format jsonl`) |
 | `rubicon check --strict --min-coverage 80` | also fail on warnings or low coverage |
 | `rubicon compat <spec> --base main --format agent` | check backward compatibility against a git ref or older spec |
 | `rubicon build <spec> [--check]` | write (or verify) the gate |
-| `rubicon gate <spec> --format agent` | run the gate against the code |
+| `rubicon gate <spec> --format agent` | run the gate + typed criteria against the code (supports `--pin`, `--lock`, `--auto\|--extended\|--full`, `--format jsonl`) |
+| `rubicon loop <spec> --worker "<cmd>"` | run a formally verified worker loop with failure feedback, stuck detection, and in-memory contract lock checks |
+| `rubicon lock [paths] [--check]` | generate or verify `rubicon.lock` (SHA-256 of specs, gates, locked tests, and Lean 4 theorem statements) |
+| `rubicon promote <spec> [-o out] [--archive]` | strip temporary worker front matter keys to freeze a permanent CI gate spec |
 | `rubicon emit <spec> --to ir\|meta\|gherkin\|pickles\|vectors\|trace` | structured views, compiled Pickles, or BVA/negative test vectors |
 | `rubicon emit <spec> --to gherkin --synthesize` | materialize decision tables and state machines as Gherkin Scenario Outlines |
 | `rubicon explain [CODE]` | what a rule means and how to fix it |
 
-Exit codes: 0 clean, 1 findings, breaking changes or gate failure, 2 usage error.
+Exit codes: 0 clean/passed, 1 findings/breaking/gate/loop failure, 2 usage, spec, or integrity/contract lock violation.

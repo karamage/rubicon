@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>rubicon Rules Reference (All 57 Rules: RB0101–RB1002) — EN &amp; JA</title>
-<meta name="description" content="Complete searchable reference of all 57 rubicon specification lint &amp; formal verification rules (RB0101–RB1002) in English and Japanese, with flagged examples and fixes.">
+<title>rubicon Rules Reference (All 60 Rules: RB0101–RB1002) — EN &amp; JA</title>
+<meta name="description" content="Complete searchable reference of all 60 rubicon specification lint &amp; formal verification rules (RB0101–RB1002) in English and Japanese, with flagged examples and fixes.">
 <meta name="keywords" content="rubicon rules, RB0101, RB0301, RB0403, RB0501, RB0502, RB0603, RB0701, RB0806, RB0807, markdown spec lint rules, decision table verification, state machine deadlock, 表記ゆれ, 判定表">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#9e2a2b">
@@ -14,7 +14,7 @@
 
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="rubicon">
-<meta property="og:title" content="rubicon Rules Reference — All 57 Rules (RB0101–RB1002)">
+<meta property="og:title" content="rubicon Rules Reference — All 60 Rules (RB0101–RB1002)">
 <meta property="og:description" content="Search and filter every rubicon rule across structure, requirements, language, terminology, decision tables, state machines, constraints, Gherkin scenarios, and gates.">
 <meta property="og:url" content="https://karamage.github.io/rubicon/rules.html">
 <meta property="og:image" content="https://karamage.github.io/rubicon/og-image.png">
@@ -25,7 +25,7 @@
 {
   "@context": "https://schema.org",
   "@type": "TechArticle",
-  "headline": "rubicon Rules Reference — All 57 Rules (RB0101–RB1002)",
+  "headline": "rubicon Rules Reference — All 60 Rules (RB0101–RB1002)",
   "url": "https://karamage.github.io/rubicon/rules.html",
   "about": {
     "@type": "SoftwareApplication",
@@ -52,7 +52,7 @@
     <nav class="nav-links" aria-label="Primary">
       <a href="./">Overview</a>
       <a href="guide.html">Writing Specs</a>
-      <a href="rules.html" aria-current="page">57 Rules</a>
+      <a href="rules.html" aria-current="page">60 Rules</a>
       <a href="./#compare">Compare</a>
       <a href="./#ai-agents">AI Agents</a>
     </nav>
@@ -68,7 +68,7 @@
   <section class="hero" style="padding:44px 0 28px;">
     <div class="container">
       <div class="eyebrow">Rule Catalogue · EN &amp; JA · RB0101–RB1002</div>
-      <h1>All 57 rubicon rules</h1>
+      <h1>All 60 rubicon rules</h1>
       <p class="hero-lead">
         Every finding has a stable code, a terminal explanation (<code>rubicon explain RB0501</code> / <code>--lang ja</code>), and a deterministic fix. Silence one line with <code>&lt;!-- rubicon-disable-next-line CODE --&gt;</code> or a file with <code>disable: [CODE]</code>.
       </p>
@@ -98,7 +98,7 @@
           <option value="warning">warning</option>
           <option value="note">note</option>
         </select>
-        <span style="color:var(--muted);font-size:0.88rem;font-weight:600;">Showing <span id="rule-count">57</span> / 57</span>
+        <span style="color:var(--muted);font-size:0.88rem;font-weight:600;">Showing <span id="rule-count">60</span> / 60</span>
       </div>
 
       <article class="rule-card" id="rb0101" data-code="RB0101" data-family="RB01" data-severity="warning" data-search="RB0101 Heading level skipped 見出しレベルの飛び Sections define scope: which requirement a table belongs to, which glossary applies. A skipped level makes the tree ambiguous. セクションは表や要件の所属範囲を決めます。レベルが飛ぶと構造が曖昧になります。 warning">
@@ -258,6 +258,39 @@
   <p style="margin:6px 0 4px;">An id with no statement obliges nothing.</p>
   <p style="margin:0;color:var(--muted);font-size:0.93rem;">本文のないIDは何も義務づけません。</p>
   <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>- **PAY-003**</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>- **PAY-003** 返金は元の決済手段に戻さなければならない。</code></pre></div></div>
+</article><article class="rule-card" id="rb0214" data-code="RB0214" data-family="RB02" data-severity="error" data-search="RB0214 Invalid verification schedule 無効な検証スケジュール Schedule always heavy manual error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0214">RB0214</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Invalid verification schedule · 無効な検証スケジュール</span>
+  </div>
+  <p style="margin:6px 0 4px;"><code>Schedule:</code> controls when a requirement's checks run (<code>always</code>, <code>heavy</code>, or <code>manual</code>). Unknown values break CI filtering.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;"><code>スケジュール:</code> は検査の実行タイミング（常時 <code>always</code>・拡張 <code>heavy</code>・手動 <code>manual</code>）を制御します。未定義の値は CI フィルタを壊します。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>- **PAY-001** Amounts MUST be integer yen.
+  - Schedule: nightly</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>- **PAY-001** Amounts MUST be integer yen.
+  - Schedule: heavy</code></pre></div></div>
+</article><article class="rule-card" id="rb0215" data-code="RB0215" data-family="RB02" data-severity="error" data-search="RB0215 Invalid proof target 無効な証明ターゲット Proof lean4 theorem error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0215">RB0215</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Invalid proof target · 無効な証明ターゲット</span>
+  </div>
+  <p style="margin:6px 0 4px;"><code>Proof:</code> must specify a supported prover (<code>lean4</code>) and a shell-safe fully qualified theorem name (<code>Module.theorem</code>).</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;"><code>証明:</code> には対応証明系（<code>lean4</code>）と安全な完全修飾定理名（<code>Module.theorem</code>）が必要です。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>- **LOOP-001** The loop MUST terminate.
+  - Proof: `coq loop_terminates`</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>- **LOOP-001** The loop MUST terminate.
+  - Proof: `lean4 Proofs.Termination.loop_terminates`</code></pre></div></div>
+</article><article class="rule-card" id="rb0216" data-code="RB0216" data-family="RB02" data-severity="warning" data-search="RB0216 Invalid or unsafe lock glob 無効または安全でないロックグロブ Lock rubicon.lock warning">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0216">RB0216</a>
+    <span class="sev sev-warning">warning</span>
+    <span class="rule-titles">Invalid or unsafe lock glob · 無効または安全でないロックグロブ</span>
+  </div>
+  <p style="margin:6px 0 4px;"><code>Lock:</code> patterns are hashed into <code>rubicon.lock</code> to prevent agents from tampering with tests or contracts. Empty patterns or shell metacharacters are rejected.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;"><code>ロック:</code> パターンは <code>rubicon.lock</code> にハッシュ固定され、エージェントによるテストや契約の改ざんを防ぎます。空パターンやシェルメタ文字は使用できません。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>- **PAY-001** Amounts MUST be integer yen.
+  - Lock: `tests/*.rs; rm -rf /`</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>- **PAY-001** Amounts MUST be integer yen.
+  - Lock: `tests/payments/**`</code></pre></div></div>
 </article><article class="rule-card" id="rb0301" data-code="RB0301" data-family="RB03" data-severity="warning" data-search="RB0301 Vague term 曖昧語 `appropriately`, `適切に`, `速やかに` have no pass/fail criterion: two reviewers will judge differently, and so will two model runs. 「適切に」「速やかに」には合否基準がなく、レビュアーごと・実行ごとに判定が変わります。 warning">
   <div class="rule-head">
     <a class="rule-code mono" href="#rb0301">RB0301</a>

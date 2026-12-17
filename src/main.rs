@@ -3,13 +3,21 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand, ValueEnum};
+use serde_json::json;
 
 use rubicon::analyze::{self, Analysis, Options};
 use rubicon::compat::{self, CompatFormat};
 use rubicon::diag::{Lang, Severity};
 use rubicon::gherkin::TagExpr;
+use rubicon::ignore;
+use rubicon::integrity::{self, PinnedSpec};
+use rubicon::lock::{self, DEFAULT_LOCK_FILE};
+use rubicon::promote;
 use rubicon::report::{self, Format, Style};
 use rubicon::source::SourceFile;
+use rubicon::state_machine::{LoopConfig, DEFAULT_MAX_ITERATIONS, DEFAULT_STUCK_THRESHOLD};
+use rubicon::verifier::{self, CriterionExecution, RunContext, VerificationResult};
+use rubicon::worker_loop::{self, LoopFormat, LoopOptions, DEFAULT_WORKER_TIMEOUT_SECS};
 use rubicon::{gate, rules, scenes};
 
 const EXIT_OK: u8 = 0;
@@ -20,13 +28,16 @@ const EXIT_USAGE: u8 = 2;
 #[command(
     name = "rubicon",
     version,
-    about = "Lint the logic of Markdown specs, lift them into structured data, and compile them into a proved meta-lang Quality Gate.",
-    long_about = "rubicon reads a natural-language Markdown specification and\n\
-  1. checks its logical structure: ids, obligations (MUST/しなければならない), references,\n     contradictions, untestable wording, terminology;\n\
+    about = "Lint the logic of Markdown specs, lift them into structured data, prove models, lock contracts, and orchestrate deterministic Quality Gates & AI worker loops.",
+    long_about = "rubicon reads a natural-language Markdown specification and:\n\
+  1. checks its logical structure: ids, obligations (MUST/しなければならない), references,\n\
+     contradictions, untestable wording, terminology;\n\
   2. lifts it into structured primary data (a deterministic JSON IR);\n\
-  3. compiles decision tables and state machines into meta-lang and proves them\n     (complete, conflict-free, reachable, no dead ends) before any code runs;\n\
-  4. emits a Quality Gate (`.meta`) that CI and coding agents cannot argue with.",
-    after_help = "Exit codes: 0 = clean, 1 = findings (errors, or warnings with --strict), 2 = usage or I/O error.\nDocs: https://github.com/karamage/rubicon"
+  3. compiles decision tables and state machines into meta-lang and proves them\n\
+     (complete, conflict-free, reachable, no dead ends) before any code runs;\n\
+  4. locks specs, tests, and Lean 4 theorem statements into `rubicon.lock`;\n\
+  5. runs deterministic Quality Gates (`gate`) and formally verified AI worker loops (`loop`).",
+    after_help = "Exit codes: 0 = clean/passed, 1 = findings or verification failure, 2 = usage, I/O, spec, or integrity error.\nDocs: https://github.com/karamage/rubicon"
 )]
 struct Cli {
     #[arg(long, value_enum, default_value_t = ColorChoice::Auto, global = true)]
@@ -71,13 +82,41 @@ struct Common {
     min_coverage: Option<u32>,
 }
 
+#[derive(clap::Args, Default)]
+struct ScheduleFlags {
+    /// Run only `always` criteria (skip `heavy` and `manual`; auto-enabled when CI=true)
+    #[arg(long, conflicts_with_all = ["extended", "full"])]
+    auto: bool,
+    /// Run `always` and `heavy` criteria (skip `manual`; for thorough CI runs)
+    #[arg(long, conflicts_with_all = ["auto", "full"])]
+    extended: bool,
+    /// Run all criteria including `manual` interactive checks (overrides CI=true)
+    #[arg(long, conflicts_with_all = ["auto", "extended"])]
+    full: bool,
+}
+
+impl ScheduleFlags {
+    fn resolve(&self) -> RunContext {
+        let explicit = if self.auto {
+            Some(RunContext::Auto)
+        } else if self.extended {
+            Some(RunContext::Extended)
+        } else if self.full {
+            Some(RunContext::Full)
+        } else {
+            None
+        };
+        RunContext::resolve(explicit)
+    }
+}
+
 #[derive(Subcommand)]
 enum Cmd {
     /// Check the logical structure of Markdown specs and prove their tables and state machines
     Check {
         /// Markdown files or directories (default: spec.md, SPEC.md, specs/, docs/specs/)
         paths: Vec<PathBuf>,
-        /// Output format: human, agent, json, github or sarif
+        /// Output format: human, agent, json, jsonl, github or sarif
         #[arg(short, long, default_value = "human")]
         format: String,
         /// Fail on warnings too
@@ -86,6 +125,9 @@ enum Cmd {
         /// Hide notes
         #[arg(short, long)]
         quiet: bool,
+        /// Require spec files to be tracked by git and match HEAD (exit 2 on uncommitted edits)
+        #[arg(long)]
+        pin: bool,
         #[command(flatten)]
         common: Common,
     },
@@ -139,10 +181,10 @@ enum Cmd {
         #[arg(long)]
         lang: Option<String>,
     },
-    /// Check the spec, build its gate, and run the gate against the codebase (meta check)
+    /// Check the spec, build its gate, and run the gate + typed criteria against the codebase
     Gate {
         path: PathBuf,
-        /// Output format for the gate run: human, agent, json, github or sarif
+        /// Output format for the gate run: human, agent, json, jsonl, github or sarif
         #[arg(short, long, default_value = "human")]
         format: String,
         /// Fail on warnings too
@@ -157,8 +199,101 @@ enum Cmd {
         /// Downgrade ruler (protected file) failures to warnings — for humans editing the spec
         #[arg(long)]
         allow_ruler_changes: bool,
+        /// Require the spec to be tracked by git and match HEAD (exit 2 on uncommitted edits)
+        #[arg(long)]
+        pin: bool,
+        /// Verify locked artifacts in `rubicon.lock` before and after running the gate
+        #[arg(long)]
+        lock: bool,
+        /// Path to the contract lock file (default: rubicon.lock)
+        #[arg(long, default_value = DEFAULT_LOCK_FILE)]
+        lock_file: PathBuf,
+        #[command(flatten)]
+        schedule: ScheduleFlags,
         #[command(flatten)]
         common: Common,
+    },
+    /// Run a formally verified worker loop: invoke an AI agent or script, verify gate + criteria, feed failures back, terminate deterministically
+    Loop {
+        path: PathBuf,
+        /// Shell command to invoke the worker (overrides front matter `worker:`)
+        #[arg(long)]
+        worker: Option<String>,
+        /// Base prompt for agent workers (overrides front matter `worker_prompt:`; passed via $RUBICON_WORKER_PROMPT)
+        #[arg(long)]
+        prompt: Option<String>,
+        /// Working directory for the worker (overrides front matter `worker_workdir:`)
+        #[arg(long)]
+        workdir: Option<PathBuf>,
+        /// Worker timeout in seconds (overrides front matter `worker_timeout:`, default 3600)
+        #[arg(long)]
+        timeout: Option<u64>,
+        /// Maximum iterations before terminating (overrides front matter `max_iterations:`, default 10)
+        #[arg(long)]
+        max_iterations: Option<usize>,
+        /// Consecutive identical failures before declaring stuck (overrides front matter `stuck_threshold:`, default 3)
+        #[arg(long)]
+        stuck_threshold: Option<usize>,
+        /// Output format: human, agent, json, or jsonl
+        #[arg(short, long, default_value = "human")]
+        format: String,
+        /// Require the spec to match its git-committed HEAD version
+        #[arg(long)]
+        pin: bool,
+        /// Skip contract lock verification even if `rubicon.lock` exists
+        #[arg(long)]
+        no_lock: bool,
+        /// Path to the contract lock file (default: rubicon.lock)
+        #[arg(long, default_value = DEFAULT_LOCK_FILE)]
+        lock_file: PathBuf,
+        /// Fail on warnings too
+        #[arg(long)]
+        strict: bool,
+        /// Skip command checks (static checks and proofs only)
+        #[arg(long)]
+        static_only: bool,
+        /// Git ref that changes are measured against
+        #[arg(long)]
+        base: Option<String>,
+        /// Downgrade ruler (protected file) failures to warnings
+        #[arg(long)]
+        allow_ruler_changes: bool,
+        #[command(flatten)]
+        schedule: ScheduleFlags,
+        #[command(flatten)]
+        common: Common,
+    },
+    /// Generate or verify `rubicon.lock` (SHA-256 contract lock of specs, gates, locked tests, and Lean 4 theorem statements)
+    Lock {
+        /// Spec files or directories (default: spec.md, SPEC.md, specs/, docs/specs/)
+        paths: Vec<PathBuf>,
+        /// Lock file path (default: rubicon.lock)
+        #[arg(short, long, default_value = DEFAULT_LOCK_FILE)]
+        output: PathBuf,
+        /// Do not write; verify all locked artifacts on disk match the lock file
+        #[arg(long)]
+        check: bool,
+        /// Output format: human, json, or jsonl
+        #[arg(short, long, default_value = "human")]
+        format: String,
+        #[command(flatten)]
+        common: Common,
+    },
+    /// Promote a worker-loop spec to a permanent verify/gate spec (strips worker front matter keys)
+    Promote {
+        path: PathBuf,
+        /// Write promoted spec to this file (default: print to stdout unless --in-place is set)
+        #[arg(short, long, conflicts_with = "in_place")]
+        output: Option<PathBuf>,
+        /// Rewrite the spec file in place
+        #[arg(long, conflicts_with = "output")]
+        in_place: bool,
+        /// Move the original worker spec to `<parent>/archive/<filename>` after promoting (requires --output)
+        #[arg(long, requires = "output")]
+        archive: bool,
+        /// Output format: human or json
+        #[arg(short, long, default_value = "human")]
+        format: String,
     },
     /// Explain a rule (or list all rules)
     Explain {
@@ -222,17 +357,25 @@ fn collect_markdown(paths: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
     if roots.is_empty() {
         return Err("no spec given and none found (looked for spec.md, SPEC.md, specs/, docs/specs/)\nhint: `rubicon check path/to/spec.md`, or `rubicon init` to start one".to_string());
     }
-    fn walk(dir: &Path, out: &mut Vec<PathBuf>) -> std::io::Result<()> {
+    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    let ignore_patterns = ignore::read_ignore_patterns(&cwd);
+
+    fn walk(root_base: &Path, dir: &Path, patterns: &[String], out: &mut Vec<PathBuf>) -> std::io::Result<()> {
         let mut entries: Vec<_> = std::fs::read_dir(dir)?.filter_map(Result::ok).collect();
         entries.sort_by_key(|e| e.path());
         for e in entries {
             let p = e.path();
             let name = e.file_name().to_string_lossy().to_string();
+            let rel = p.strip_prefix(root_base).unwrap_or(&p).to_string_lossy().replace('\\', "/");
+            if ignore::should_ignore_path(patterns, &name, &rel) {
+                continue;
+            }
             if p.is_dir() {
-                if name.starts_with('.') || matches!(name.as_str(), "node_modules" | "target" | "vendor" | "dist" | "build") {
+                let default_skip = name.starts_with('.') || matches!(name.as_str(), "node_modules" | "target" | "vendor" | "dist" | "build");
+                if default_skip && !ignore::is_explicitly_unignored(patterns, &name, &rel) {
                     continue;
                 }
-                walk(&p, out)?;
+                walk(root_base, &p, patterns, out)?;
             } else if name.ends_with(".md") || name.ends_with(".markdown") || name.ends_with(".feature") {
                 out.push(p);
             }
@@ -241,7 +384,12 @@ fn collect_markdown(paths: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
     }
     for r in roots {
         if r.is_dir() {
-            walk(&r, &mut out).map_err(|e| format!("cannot read `{}`: {e}", r.display()))?;
+            let local_pats = {
+                let mut combined = ignore_patterns.clone();
+                combined.extend(ignore::read_ignore_patterns(&r));
+                combined
+            };
+            walk(&r, &r, &local_pats, &mut out).map_err(|e| format!("cannot read `{}`: {e}", r.display()))?;
         } else if r.exists() {
             out.push(r);
         } else {
@@ -292,14 +440,22 @@ fn run(cli: Cli, out_tty: bool, err_tty: bool) -> Result<u8, String> {
             format,
             strict,
             quiet,
+            pin,
             common,
         } => {
-            let fmt = Format::parse(&format).ok_or_else(|| format!("unknown format `{format}` (human, agent, json, github, sarif)"))?;
+            let fmt = Format::parse(&format).ok_or_else(|| format!("unknown format `{format}` (human, agent, json, jsonl, github, sarif)"))?;
             let opts = options(&common)?;
             let files = collect_markdown(&paths)?;
             let mut all = Vec::new();
             for f in &files {
+                let pinned = PinnedSpec::pin(f)?;
+                if pin {
+                    integrity::verify(&pinned, true).map_err(|e| format!("integrity violation: {e}"))?;
+                }
                 all.push(analyze::analyze_file(f, &opts)?);
+                if pin {
+                    integrity::verify(&pinned, true).map_err(|e| format!("integrity violation: {e}"))?;
+                }
             }
             let style = Style {
                 color: color_for(cli.color, out_tty),
@@ -308,6 +464,7 @@ fn run(cli: Cli, out_tty: bool, err_tty: bool) -> Result<u8, String> {
                 Format::Human => report::render_human(&all, &style, opts.min_coverage, quiet),
                 Format::Agent => report::render_agent(&all, opts.min_coverage),
                 Format::Json => serde_json::to_string_pretty(&report::report_json(&all)).unwrap() + "\n",
+                Format::Jsonl => report::report_jsonl(&all),
                 Format::Github => {
                     let mut t = report::render_github(&all);
                     t.push_str(&report::render_human(&all, &Style { color: false }, opts.min_coverage, true));
@@ -462,9 +619,34 @@ fn run(cli: Cli, out_tty: bool, err_tty: bool) -> Result<u8, String> {
             static_only,
             base,
             allow_ruler_changes,
+            pin,
+            lock: check_lock,
+            lock_file,
+            schedule,
             common,
         } => {
-            let fmt = meta_lang::report::Format::parse(&format).ok_or_else(|| format!("unknown format `{format}`"))?;
+            let is_jsonl = matches!(format.as_str(), "jsonl" | "json-lines" | "ndjson");
+            let meta_fmt = if is_jsonl {
+                meta_lang::report::Format::Agent
+            } else {
+                meta_lang::report::Format::parse(&format).ok_or_else(|| format!("unknown format `{format}` (human, agent, json, jsonl, github, sarif)"))?
+            };
+            let pinned = PinnedSpec::pin(&path)?;
+            integrity::verify(&pinned, pin).map_err(|e| format!("integrity violation: {e}"))?;
+
+            let project_root = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+            let active_lock = if check_lock {
+                let lf =
+                    lock::read_lock_file(&lock_file)?.ok_or_else(|| format!("lock file `{}` not found (run `rubicon lock` first)", lock_file.display()))?;
+                let violations = lock::verify_locks_for_spec(&project_root, &lf, &path);
+                if !violations.is_empty() {
+                    return Err(format!("contract lock violation: {}", violations.join("; ")));
+                }
+                Some(lf)
+            } else {
+                None
+            };
+
             let opts = options(&common)?;
             let a = analyze::analyze_file(&path, &opts)?;
             let style = Style {
@@ -483,10 +665,27 @@ fn run(cli: Cli, out_tty: bool, err_tty: bool) -> Result<u8, String> {
                 std::fs::write(&target, &a.generated.text).map_err(|e| format!("cannot write `{}`: {e}", target.display()))?;
                 eprintln!("{} {}", a.lang.t("updated", "更新しました:"), target.display());
             }
+
+            let run_ctx = schedule.resolve();
+            let all_typed = verifier::collect_criteria(&a.spec);
+            let typed = verifier::filter_by_schedule(&all_typed, run_ctx);
+
+            if is_jsonl {
+                println!(
+                    "{}",
+                    serde_json::to_string(&json!({
+                        "type": "spec_start",
+                        "spec": a.spec.meta.name,
+                        "criteria_count": 1 + typed.len(),
+                    }))
+                    .unwrap()
+                );
+            }
+
             let (text, code) = gate::run(
                 &target,
                 &gate::GateOptions {
-                    format: fmt,
+                    format: meta_fmt,
                     color: color_for(cli.color, out_tty),
                     strict,
                     static_only,
@@ -494,9 +693,277 @@ fn run(cli: Cli, out_tty: bool, err_tty: bool) -> Result<u8, String> {
                     allow_ruler_changes,
                 },
             );
-            print!("{text}");
+
+            let mut typed_execs: Vec<CriterionExecution> = Vec::new();
+            if is_jsonl {
+                let gate_exec = CriterionExecution::from_result(
+                    "GATE",
+                    "gate",
+                    &format!("Quality Gate ({})", target.display()),
+                    rubicon::ir::Schedule::Always,
+                    if code == 0 {
+                        VerificationResult::Passed {
+                            details: "meta-lang quality gate passed".into(),
+                        }
+                    } else {
+                        VerificationResult::Failed {
+                            details: verifier::truncate_tail(text.trim(), verifier::MAX_OUTPUT_LEN),
+                        }
+                    },
+                    Some(code as i32),
+                    None,
+                );
+                println!("{}", serde_json::to_string(&gate_exec).unwrap());
+            } else {
+                print!("{text}");
+            }
+
+            // Execute schedule-filtered typed criteria (Property, Proof, Review, Human, Skip).
+            let workdir = path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
+            let color_out = color_for(cli.color, out_tty);
+            if !typed.is_empty() && !is_jsonl && format != "json" && format != "sarif" {
+                println!();
+            }
+            for crit in &typed {
+                let ex = verifier::verify_criterion(crit, workdir);
+                if is_jsonl {
+                    println!("{}", serde_json::to_string(&ex).unwrap());
+                } else if format != "json" && format != "sarif" {
+                    let tag = match &ex.outcome {
+                        VerificationResult::Passed { .. } => {
+                            if color_out {
+                                "\x1b[32mPASS\x1b[0m"
+                            } else {
+                                "PASS"
+                            }
+                        }
+                        VerificationResult::Failed { .. } => {
+                            if color_out {
+                                "\x1b[31mFAIL\x1b[0m"
+                            } else {
+                                "FAIL"
+                            }
+                        }
+                        VerificationResult::Skipped { .. } => {
+                            if color_out {
+                                "\x1b[33mSKIP\x1b[0m"
+                            } else {
+                                "SKIP"
+                            }
+                        }
+                    };
+                    if let VerificationResult::Skipped { reason } = &ex.outcome {
+                        println!("  [{tag}] {} — {reason}", ex.description);
+                    } else {
+                        println!("  [{tag}] {}", ex.description);
+                        if ex.outcome.is_failed() && !ex.details.is_empty() {
+                            for line in ex.details.lines().take(8) {
+                                println!("         {line}");
+                            }
+                        }
+                    }
+                }
+                typed_execs.push(ex);
+            }
+
+            // Post-verification integrity & lock check (catches verifier tampering).
+            integrity::verify(&pinned, pin).map_err(|e| format!("integrity violation: {e}"))?;
+            if let Some(lf) = &active_lock {
+                let violations = lock::verify_locks_for_spec(&project_root, lf, &path);
+                if !violations.is_empty() {
+                    return Err(format!("contract lock violation: {}", violations.join("; ")));
+                }
+            }
+
+            let typed_failed = !verifier::all_passed(&typed_execs);
             let spec_fail = !errors.is_empty() || (strict && a.warnings() > 0);
-            Ok(code.max(if spec_fail { EXIT_FAIL } else { EXIT_OK }))
+            let final_code = code.max(if spec_fail || typed_failed { EXIT_FAIL } else { EXIT_OK });
+            if is_jsonl {
+                println!(
+                    "{}",
+                    serde_json::to_string(&json!({
+                        "type": "spec_done",
+                        "spec": a.spec.meta.name,
+                        "passed": final_code == 0,
+                    }))
+                    .unwrap()
+                );
+            }
+            Ok(final_code)
+        }
+        Cmd::Loop {
+            path,
+            worker,
+            prompt,
+            workdir,
+            timeout,
+            max_iterations,
+            stuck_threshold,
+            format,
+            pin,
+            no_lock,
+            lock_file,
+            strict,
+            static_only,
+            base,
+            allow_ruler_changes,
+            schedule,
+            common,
+        } => {
+            let fmt = LoopFormat::parse(&format).ok_or_else(|| format!("unknown format `{format}` (human, agent, json, jsonl)"))?;
+            let analyze_opts = options(&common)?;
+            let preview = analyze::analyze_file(&path, &analyze_opts)?;
+            let fm_worker = preview.spec.meta.worker.as_ref();
+
+            let worker_command = worker
+                .or_else(|| fm_worker.and_then(|w| w.command.clone()))
+                .ok_or_else(|| "no worker command configured — pass `--worker <cmd>` or set `worker:` in front matter".to_string())?;
+            let worker_prompt = prompt.or_else(|| fm_worker.and_then(|w| w.prompt.clone()));
+            let workdir = workdir
+                .or_else(|| fm_worker.and_then(|w| w.workdir.as_ref()).map(PathBuf::from))
+                .unwrap_or_else(|| PathBuf::from("."));
+            let worker_timeout_secs = timeout
+                .or_else(|| fm_worker.and_then(|w| w.timeout_secs))
+                .unwrap_or(DEFAULT_WORKER_TIMEOUT_SECS);
+            let max_iter = max_iterations
+                .or_else(|| fm_worker.and_then(|w| w.max_iterations))
+                .unwrap_or(DEFAULT_MAX_ITERATIONS);
+            let stuck = stuck_threshold
+                .or_else(|| fm_worker.and_then(|w| w.stuck_threshold))
+                .unwrap_or(DEFAULT_STUCK_THRESHOLD);
+            if max_iter == 0 || stuck == 0 {
+                return Err("`max_iterations` and `stuck_threshold` must be at least 1".to_string());
+            }
+
+            let opts = LoopOptions {
+                worker_command,
+                worker_prompt,
+                workdir,
+                worker_timeout_secs,
+                config: LoopConfig {
+                    max_iterations: max_iter,
+                    stuck_threshold: stuck,
+                },
+                format: fmt,
+                color: color_for(cli.color, out_tty),
+                context: schedule.resolve(),
+                pin,
+                no_lock,
+                lock_path: lock_file,
+                strict,
+                static_only,
+                base,
+                allow_ruler_changes,
+                analyze_opts,
+            };
+            worker_loop::run(&path, &opts)
+        }
+        Cmd::Lock {
+            paths,
+            output,
+            check,
+            format,
+            common,
+        } => {
+            let root = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+            if check {
+                let lf =
+                    lock::read_lock_file(&output)?.ok_or_else(|| format!("lock file `{}` not found (run `rubicon lock` to generate)", output.display()))?;
+                let violations = lock::verify_all_locks(&root, &lf);
+                let ok = violations.is_empty();
+                match format.as_str() {
+                    "json" => println!(
+                        "{}",
+                        serde_json::to_string_pretty(&json!({
+                            "schema": "rubicon.lock_check/v1",
+                            "lock_file": output.display().to_string(),
+                            "passed": ok,
+                            "violations": violations,
+                        }))
+                        .unwrap()
+                    ),
+                    "jsonl" | "json-lines" | "ndjson" => {
+                        for v in &violations {
+                            println!("{}", serde_json::to_string(&json!({ "type": "contract_violation", "message": v })).unwrap());
+                        }
+                        println!(
+                            "{}",
+                            serde_json::to_string(&json!({ "type": "lock_check_done", "passed": ok, "violations": violations.len() })).unwrap()
+                        );
+                    }
+                    "human" | "text" => {
+                        if ok {
+                            println!("✓ {} verified ({} spec(s) clean)", output.display(), lf.specs.len());
+                        } else {
+                            eprintln!("✗ {} has {} violation(s):", output.display(), violations.len());
+                            for v in &violations {
+                                eprintln!("  - {v}");
+                            }
+                        }
+                    }
+                    _ => return Err(format!("unknown format `{format}` (human, json, jsonl)")),
+                }
+                return Ok(if ok { EXIT_OK } else { EXIT_FAIL });
+            }
+
+            let opts = options(&common)?;
+            let files = collect_markdown(&paths)?;
+            let mut entries = Vec::new();
+            for f in files {
+                let a = analyze::analyze_file(&f, &opts)?;
+                entries.push((f, a));
+            }
+            let lf = lock::generate_lock_file(&root, &entries)?;
+            lock::write_lock_file(&output, &lf)?;
+            let artifact_count: usize = lf.specs.iter().map(|s| s.artifacts.len()).sum();
+            match format.as_str() {
+                "json" => print!("{}", lock::serialize_lock_file(&lf)),
+                "jsonl" | "json-lines" | "ndjson" => println!("{}", serde_json::to_string(&lf).unwrap()),
+                "human" | "text" => {
+                    println!("Locked {} artifact(s) across {} spec(s) → {}", artifact_count, lf.specs.len(), output.display());
+                }
+                _ => return Err(format!("unknown format `{format}` (human, json, jsonl)")),
+            }
+            Ok(EXIT_OK)
+        }
+        Cmd::Promote {
+            path,
+            output,
+            in_place,
+            archive,
+            format,
+        } => {
+            let raw = std::fs::read_to_string(&path).map_err(|e| format!("cannot read `{}`: {e}", path.display()))?;
+            let res = promote::strip_worker_frontmatter(&raw)?;
+            let dest = if in_place { Some(path.clone()) } else { output };
+            if let Some(p) = &dest {
+                std::fs::write(p, &res.promoted_text).map_err(|e| format!("cannot write `{}`: {e}", p.display()))?;
+            }
+            let archived_to = if archive { Some(promote::archive_original(&path)?) } else { None };
+            match format.as_str() {
+                "json" => println!(
+                    "{}",
+                    serde_json::to_string_pretty(&json!({
+                        "schema": "rubicon.promote/v1",
+                        "source": path.display().to_string(),
+                        "output": dest.as_ref().map(|p| p.display().to_string()),
+                        "archived_to": archived_to.as_ref().map(|p| p.display().to_string()),
+                        "removed_keys": res.removed_keys,
+                    }))
+                    .unwrap()
+                ),
+                "human" | "text" => match dest {
+                    Some(p) => {
+                        eprintln!("Promoted `{}` → `{}` (stripped: {})", path.display(), p.display(), res.removed_keys.join(", "));
+                        if let Some(arch) = archived_to {
+                            eprintln!("Archived original → `{}`", arch.display());
+                        }
+                    }
+                    None => print!("{}", res.promoted_text),
+                },
+                _ => return Err(format!("unknown format `{format}` (human, json)")),
+            }
+            Ok(EXIT_OK)
         }
         Cmd::Explain { markdown: true, .. } => {
             print!("{}", rules::catalogue_markdown());

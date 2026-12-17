@@ -1012,9 +1012,9 @@ pub fn assign_verification(spec: &mut Spec) {
         let formal_models =
             r.decisions.iter().any(|&i| decision_emittable(&spec.decisions[i])) || r.machines.iter().any(|&i| machine_emittable(&spec.machines[i]));
         let checks: Vec<&Embedded> = spec.embedded.iter().filter(|e| e.requirement.as_deref() == Some(&r.id)).collect();
-        let level = if formal_models || checks.iter().any(|e| e.formal) {
+        let level = if formal_models || checks.iter().any(|e| e.formal) || !r.proofs.is_empty() {
             Verification::Proved
-        } else if !checks.is_empty() {
+        } else if !checks.is_empty() || !r.properties.is_empty() {
             Verification::Checked
         } else if !r.traces.is_empty() || default_trace {
             Verification::Traced

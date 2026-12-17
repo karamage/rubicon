@@ -11,6 +11,20 @@ pub enum ClauseKind {
     Priority,
     /// Test a decision table against the implementation (`bind cli "…"`).
     Bind,
+    /// Execution schedule (`always`, `heavy`, `manual`).
+    Schedule,
+    /// Explicit documented skip with reason.
+    Skip,
+    /// Contract lock globs hashed into `rubicon.lock`.
+    Lock,
+    /// Property-based test command.
+    Property,
+    /// External formal proof target (e.g. `lean4 Module.theorem`).
+    Proof,
+    /// Independent external agent review prompt.
+    Review,
+    /// Interactive human sign-off instruction.
+    Human,
     Note,
     Acceptance,
     Given,
@@ -71,6 +85,16 @@ const LABELS: &[(ClauseKind, &[&str])] = &[
     ),
     (ClauseKind::Priority, &["優先度", "重要度", "priority", "moscow"]),
     (ClauseKind::Bind, &["照合", "実装照合", "バインド", "bind", "binding", "conformance"]),
+    (ClauseKind::Schedule, &["スケジュール", "実行条件", "実行タイミング", "schedule"]),
+    (ClauseKind::Skip, &["スキップ", "除外", "skip"]),
+    (ClauseKind::Lock, &["ロック", "固定", "lock", "locks"]),
+    (
+        ClauseKind::Property,
+        &["プロパティ", "性質テスト", "プロパティテスト", "property", "property test"],
+    ),
+    (ClauseKind::Proof, &["証明", "形式証明", "proof", "prover"]),
+    (ClauseKind::Review, &["レビュー", "エージェントレビュー", "review", "agent review"]),
+    (ClauseKind::Human, &["目視確認", "手動確認", "人間確認", "human", "manual check"]),
     (
         ClauseKind::Note,
         &["備考", "補足", "注記", "注意", "メモ", "note", "notes", "remark", "remarks", "example", "例"],

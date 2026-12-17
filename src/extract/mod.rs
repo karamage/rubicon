@@ -375,6 +375,13 @@ impl<'a> Walk<'a> {
             depends: Vec::new(),
             priority: None,
             binds: Vec::new(),
+            schedule: None,
+            skip: None,
+            locks: Vec::new(),
+            properties: Vec::new(),
+            proofs: Vec::new(),
+            reviews: Vec::new(),
+            humans: Vec::new(),
             checks: Vec::new(),
             decisions: Vec::new(),
             machines: Vec::new(),
@@ -754,6 +761,202 @@ impl<'a> Walk<'a> {
             ClauseKind::Rationale => self.requirements[target].rationale.push(text::squash(val)),
             ClauseKind::Hint => self.requirements[target].hints.push(text::squash(val)),
             ClauseKind::Priority => self.requirements[target].priority = Some(text::squash(val)),
+            ClauseKind::Schedule => {
+                let raw = val.trim().trim_matches('`').trim();
+                match Schedule::parse(raw) {
+                    Some(sched) => self.requirements[target].schedule = Some(sched),
+                    None => {
+                        let rid = self.requirements[target].id.clone();
+                        self.diags.push(
+                            Diagnostic::error(
+                                "RB0214",
+                                line,
+                                format!("{} `{raw}`", self.lang.t("invalid verification schedule:", "無効な検証スケジュールです:")),
+                            )
+                            .req(Some(&rid))
+                            .help(
+                                self.lang
+                                    .t("use `always`, `heavy`, or `manual`", "`always`、`heavy`、`manual` のいずれかを指定してください"),
+                            ),
+                        );
+                    }
+                }
+            }
+            ClauseKind::Skip => {
+                let reason = text::squash(val);
+                let reason = if reason.is_empty() {
+                    self.lang.t("skipped", "スキップ").to_string()
+                } else {
+                    reason
+                };
+                self.requirements[target].skip = Some(reason);
+            }
+            ClauseKind::Lock => {
+                let rid = self.requirements[target].id.clone();
+                let codes = inl.codes();
+                let mut globs: Vec<String> = if codes.is_empty() {
+                    clauses::split_list(val)
+                } else {
+                    codes.iter().map(|c| c.trim().to_string()).collect()
+                };
+                for c in children {
+                    if let Block::List { items, .. } = c {
+                        for it in items {
+                            let cs = it.text.codes();
+                            if cs.is_empty() {
+                                globs.extend(clauses::split_list(&it.text.plain()));
+                            } else {
+                                globs.extend(cs.iter().map(|c| c.trim().to_string()));
+                            }
+                        }
+                    }
+                }
+                if globs.is_empty() {
+                    self.diags.push(
+                        Diagnostic::warning(
+                            "RB0216",
+                            line,
+                            self.lang.t("lock clause has no glob pattern", "ロック句にグロブパターンがありません"),
+                        )
+                        .req(Some(&rid))
+                        .help(self.lang.t(
+                            "list file globs to lock in backticks, e.g. `tests/checkout/**`",
+                            "ロック対象のファイルグロブをバッククォートで指定してください（例: `tests/checkout/**`）",
+                        )),
+                    );
+                }
+                for g in globs {
+                    if !crate::ignore::is_valid_lock_glob(&g) {
+                        self.diags.push(
+                            Diagnostic::warning(
+                                "RB0216",
+                                line,
+                                format!(
+                                    "{} `{g}`",
+                                    self.lang.t("unsafe or invalid lock glob pattern:", "安全でない、または無効なロックグロブです:")
+                                ),
+                            )
+                            .req(Some(&rid))
+                            .help(self.lang.t(
+                                "use only alphanumeric characters and `* ? / . _ - [ ]`",
+                                "英数字と `* ? / . _ - [ ]` のみを使用してください",
+                            )),
+                        );
+                    } else {
+                        self.requirements[target].locks.push(g);
+                    }
+                }
+            }
+            ClauseKind::Property => {
+                let rid = self.requirements[target].id.clone();
+                let codes = inl.codes();
+                if codes.is_empty() {
+                    self.diags.push(
+                        Diagnostic::warning(
+                            "RB0211",
+                            line,
+                            self.lang.t(
+                                "property clause has no command in backticks",
+                                "プロパティ句にコマンド（バッククォート）がありません",
+                            ),
+                        )
+                        .req(Some(&rid))
+                        .help(self.lang.t(
+                            "write the property test command in backticks, e.g. `cargo test --test props`",
+                            "プロパティテストのコマンドをバッククォートで書いてください（例: `cargo test --test props`）",
+                        )),
+                    );
+                } else {
+                    let timeout_secs = parse_inline_timeout(val);
+                    for cmd in codes {
+                        let cmd = cmd.trim();
+                        if !cmd.is_empty() {
+                            self.requirements[target].properties.push(PropertyCheck {
+                                command: cmd.to_string(),
+                                timeout_secs,
+                                line,
+                            });
+                        }
+                    }
+                }
+            }
+            ClauseKind::Proof => {
+                let rid = self.requirements[target].id.clone();
+                let codes = inl.codes();
+                let items: Vec<String> = if codes.is_empty() {
+                    let t = val.trim();
+                    if t.is_empty() {
+                        Vec::new()
+                    } else {
+                        vec![t.to_string()]
+                    }
+                } else {
+                    codes.iter().map(|c| c.trim().to_string()).collect()
+                };
+                if items.is_empty() {
+                    self.diags.push(
+                        Diagnostic::error(
+                            "RB0215",
+                            line,
+                            self.lang.t("proof clause has no prover target", "証明句に証明ターゲットがありません"),
+                        )
+                        .req(Some(&rid))
+                        .help(self.lang.t(
+                            "specify prover and fully qualified target, e.g. `lean4 Proofs.Termination.loop_terminates`",
+                            "証明系と完全修飾ターゲットを指定してください（例: `lean4 Proofs.Termination.loop_terminates`）",
+                        )),
+                    );
+                }
+                for item in items {
+                    match parse_proof_spec(&item) {
+                        Ok((prover, target_name)) => {
+                            self.requirements[target].proofs.push(ProofRef {
+                                prover,
+                                target: target_name,
+                                line,
+                            });
+                        }
+                        Err(msg) => {
+                            self.diags.push(Diagnostic::error("RB0215", line, msg).req(Some(&rid)).help(self.lang.t(
+                                "use `lean4 Module.Submodule.theorem_name` (supported provers: lean4)",
+                                "`lean4 Module.Submodule.theorem_name` 形式で書いてください（対応証明系: lean4）",
+                            )));
+                        }
+                    }
+                }
+            }
+            ClauseKind::Review => {
+                let codes = inl.codes();
+                let mut command = None;
+                let mut prompt = text::squash(val);
+                if let Some(first_code) = codes.first() {
+                    // Optional explicit reviewer command when clause starts with `` `cmd` prompt ``
+                    let trimmed = val.trim();
+                    let backtick_prefix = format!("`{first_code}`");
+                    if let Some(rest) = trimmed.strip_prefix(&backtick_prefix) {
+                        let rest_clean = text::squash(rest);
+                        if !rest_clean.is_empty() {
+                            command = Some(first_code.trim().to_string());
+                            prompt = rest_clean;
+                        }
+                    }
+                }
+                if !prompt.is_empty() {
+                    let timeout_secs = parse_inline_timeout(val);
+                    self.requirements[target].reviews.push(ReviewCriterion {
+                        prompt,
+                        command,
+                        timeout_secs,
+                        line,
+                    });
+                }
+            }
+            ClauseKind::Human => {
+                let instruction = text::squash(val);
+                if !instruction.is_empty() {
+                    self.requirements[target].humans.push(HumanCriterion { instruction, line });
+                }
+            }
             ClauseKind::Bind => {
                 let codes = inl.codes();
                 if codes.is_empty() {
@@ -1508,6 +1711,14 @@ fn spec_meta(src: &SourceFile, fm: Option<&FrontMatter>, lang: Lang, title: Opti
             "tags",
             "id",
             "rfc2119",
+            "worker",
+            "worker_command",
+            "worker_prompt",
+            "worker_workdir",
+            "worker_timeout",
+            "max_iterations",
+            "stuck_threshold",
+            "review_command",
         ];
         for (k, (_, line)) in &f.entries {
             if !KNOWN.contains(&k.as_str()) {
@@ -1528,6 +1739,59 @@ fn spec_meta(src: &SourceFile, fm: Option<&FrontMatter>, lang: Lang, title: Opti
             diags.push(Diagnostic::warning("RB0104", *line, format!("front matter: {msg}")));
         }
     }
+    let worker_cmd = fm.and_then(|f| f.str("worker").or_else(|| f.str("worker_command"))).map(str::to_string);
+    let worker_prompt = fm.and_then(|f| f.str("worker_prompt")).map(str::to_string);
+    let worker_workdir = fm.and_then(|f| f.str("worker_workdir")).map(str::to_string);
+    let worker_timeout = fm.and_then(|f| f.str("worker_timeout")).and_then(|v| {
+        parse_duration_secs(v).or_else(|| {
+            diags.push(Diagnostic::warning(
+                "RB0104",
+                fm.and_then(|f| f.line("worker_timeout")).unwrap_or(1),
+                format!("invalid `worker_timeout: {v}`; expected integer seconds or duration like `30m`"),
+            ));
+            None
+        })
+    });
+    let max_iterations = fm.and_then(|f| f.str("max_iterations")).and_then(|v| match v.parse::<usize>() {
+        Ok(n) if n >= 1 => Some(n),
+        _ => {
+            diags.push(Diagnostic::warning(
+                "RB0104",
+                fm.and_then(|f| f.line("max_iterations")).unwrap_or(1),
+                format!("invalid `max_iterations: {v}`; expected positive integer"),
+            ));
+            None
+        }
+    });
+    let stuck_threshold = fm.and_then(|f| f.str("stuck_threshold")).and_then(|v| match v.parse::<usize>() {
+        Ok(n) if n >= 1 => Some(n),
+        _ => {
+            diags.push(Diagnostic::warning(
+                "RB0104",
+                fm.and_then(|f| f.line("stuck_threshold")).unwrap_or(1),
+                format!("invalid `stuck_threshold: {v}`; expected positive integer"),
+            ));
+            None
+        }
+    });
+    let worker = if worker_cmd.is_some()
+        || worker_prompt.is_some()
+        || worker_workdir.is_some()
+        || worker_timeout.is_some()
+        || max_iterations.is_some()
+        || stuck_threshold.is_some()
+    {
+        Some(WorkerSpec {
+            command: worker_cmd,
+            prompt: worker_prompt,
+            workdir: worker_workdir,
+            timeout_secs: worker_timeout,
+            max_iterations,
+            stuck_threshold,
+        })
+    } else {
+        None
+    };
     SpecMeta {
         name,
         title: fm.and_then(|f| f.str("title")).map(str::to_string).or(title),
@@ -1539,6 +1803,8 @@ fn spec_meta(src: &SourceFile, fm: Option<&FrontMatter>, lang: Lang, title: Opti
         min_coverage,
         gate: fm.and_then(|f| f.str("gate")).map(str::to_string),
         disable: fm.map(|f| f.list("disable")).unwrap_or_default(),
+        worker,
+        review_command: fm.and_then(|f| f.str("review_command")).map(str::to_string),
     }
 }
 
@@ -1767,4 +2033,56 @@ pub fn id_prefix(id: &str) -> Option<String> {
 /// Strength helper for other modules.
 pub fn strength_label(s: Option<Strength>) -> &'static str {
     s.map(Strength::keyword).unwrap_or("-")
+}
+
+/// Parse an integer seconds or duration suffix (`30s`, `5m`, `1h`).
+pub fn parse_duration_secs(s: &str) -> Option<u64> {
+    let s = s.trim();
+    if let Some(v) = s.strip_suffix('s') {
+        v.trim().parse::<u64>().ok().filter(|&n| n > 0)
+    } else if let Some(v) = s.strip_suffix('m') {
+        v.trim().parse::<u64>().ok().filter(|&n| n > 0).map(|n| n * 60)
+    } else if let Some(v) = s.strip_suffix('h') {
+        v.trim().parse::<u64>().ok().filter(|&n| n > 0).map(|n| n * 3600)
+    } else {
+        s.parse::<u64>().ok().filter(|&n| n > 0)
+    }
+}
+
+fn parse_inline_timeout(val: &str) -> Option<u64> {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    let re = RE.get_or_init(|| Regex::new(r"\btimeout\s+(\d+[smh]?)\b").unwrap());
+    re.captures(val).and_then(|c| parse_duration_secs(&c[1]))
+}
+
+/// Validate and split a `Proof:` target like `lean4 Proofs.Termination.loop_terminates`
+/// or `lean4:Proofs.Termination.loop_terminates`.
+pub fn parse_proof_spec(raw: &str) -> Result<(String, String), String> {
+    let trimmed = raw.trim();
+    let (prover, target) = if let Some((p, t)) = trimmed.split_once(':') {
+        (p.trim(), t.trim())
+    } else {
+        let mut parts = trimmed.split_whitespace();
+        let p = parts.next().unwrap_or("");
+        let t = parts.next().unwrap_or("");
+        if parts.next().is_some() {
+            return Err(format!("invalid proof target `{trimmed}` (unexpected extra tokens)"));
+        }
+        (p, t)
+    };
+    let prover_lc = prover.to_lowercase();
+    if prover_lc != "lean4" {
+        return Err(format!("unsupported prover `{prover}` (supported: lean4)"));
+    }
+    let segs: Vec<&str> = target.split('.').collect();
+    if segs.len() < 2 {
+        return Err(format!("invalid proof target `{target}` (expected fully qualified name like `Module.theorem`)"));
+    }
+    let valid_ident = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '\'');
+    if !segs.iter().all(|s| valid_ident(s)) {
+        return Err(format!(
+            "invalid proof target `{target}` (module/theorem segments must contain only ASCII identifier characters)"
+        ));
+    }
+    Ok((prover_lc, target.to_string()))
 }

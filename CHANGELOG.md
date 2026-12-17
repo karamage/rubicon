@@ -5,6 +5,30 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). The IR schema `rubicon.spec/v1` and
 the rule codes are part of the public interface.
 
+## [Unreleased]
+
+### Added
+
+- **Formally verified Worker Loop Orchestrator (`rubicon loop`)** inspired by `tskovlund/qed`:
+  - Pure-core deterministic state machine (`src/state_machine.rs`) — formally modeled and proved deadlock-free & 100% reachable in rubicon's own `SPEC.md` — with absorbing terminal states, guaranteed termination (`max_iterations`), stuck detection (`stuck_threshold`), and no skipped verification.
+  - Works with any coding agent CLI or script (`--worker`, `--prompt`, or front matter `worker:`/`worker_prompt:`), passing structured failure feedback via `RUBICON_WORKER_PROMPT`, `RUBICON_WORKER_ITERATION`, and `RUBICON_WORKER_FAILURES_FILE`.
+  - 3-point SHA-256 spec integrity verification (before worker spawn, before verification, after verification) plus in-memory contract lock verification that aborts immediately with exit code 2 on tampering.
+- **Deterministic SHA-256 Contract Lock (`rubicon lock`)**:
+  - Generates and verifies `rubicon.lock` (`rubicon.lock/v1`) locking spec files, generated `.meta` gates, pure-Rust `**` expanded `protect:`/`Lock:` globs, formal contract fingerprints, and Lean 4 theorem statements (extracting signatures up to top-level `:=` so proof bodies can be completed while theorem weakening is caught).
+  - Loaded once into memory during `rubicon loop` to prevent TOCTOU races and on-disk lock tampering.
+- **Git Pinning (`--pin`)**:
+  - Added `--pin` to `check`, `gate`, and `loop` to require specs to be tracked by git and match `HEAD` cleanly.
+- **Full Verification Spectrum, Schedules & Explicit Skips**:
+  - New bilingual Markdown clauses: `Schedule:` (`always`, `heavy`, `manual`), `Skip:` (explicit documented skip, never silent), `Lock:`, `Property:`, `Proof:` (`lean4 Module.theorem` with `lake build` and transitive `uses 'sorry'` detection), `Review:` (external reviewer CLI with structured JSON verdict parsing), and `Human:` (interactive `[y/n]` sign-off that rejects non-interactive contexts).
+  - Schedule filtering flags `--auto` (auto-enabled when `CI=true`), `--extended`, and `--full` across `gate` and `loop`.
+  - 3 new lint rules (`RB0214` invalid schedule, `RB0215` invalid proof target, `RB0216` unsafe lock glob), bringing the catalogue to **60 rules**.
+- **Promote Workflow (`rubicon promote`)**:
+  - Strips temporary worker-loop front matter keys while preserving the Markdown specification verbatim (`--output`, `--in-place`, `--archive`).
+- **Streaming JSON Lines (`--format jsonl`) & `.rubiconignore`**:
+  - Real-time NDJSON event streaming across `check`, `gate`, `loop`, and `lock`.
+  - `.rubiconignore` support with O(p×n) fnmatch globs (`*`, `?`, `[abc]`, `[!abc]`, `[a-z]`) and `!` negation (last match wins) in recursive spec discovery.
+- Added `examples/worker-loop/` demonstrating the full `loop` → `lock` → `promote` → `gate` lifecycle.
+
 ## [0.1.1] - 2026-12-13
 
 ### Added

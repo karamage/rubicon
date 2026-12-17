@@ -21,22 +21,23 @@
 
 <p align="center">
   <a href="https://karamage.github.io/rubicon/">Docs &amp; Guide</a> ·
-  <a href="https://karamage.github.io/rubicon/rules.html">57 Rules</a> ·
+  <a href="https://karamage.github.io/rubicon/rules.html">60 Rules</a> ·
   <a href="#60-seconds">Quick Start</a> ·
   <a href="#what-you-write">Spec Syntax</a> ·
-  <a href="#executable-gherkin-example-validation--test-synthesis">Gherkin / MDG &amp; BVA</a> ·
+  <a href="#worker-loop-orchestration-rubicon-loop">Worker Loop</a> ·
+  <a href="#verification-spectrum--schedules">Verification Spectrum</a> ·
+  <a href="#contract-lock-rubicon-lock--git-pinning---pin">Contract Lock</a> ·
+  <a href="#executable-gherkin-example-validation--test-synthesis">Gherkin / MDG</a> ·
   <a href="#backward-compatibility-rubicon-compat">Compat Check</a> ·
   <a href="#how-rubicon-compares">Comparison</a> ·
-  <a href="#with-coding-agents">AI Agents</a> ·
-  <a href="#in-an-editor-prose-studio">Editor</a> ·
   <a href="docs/ir-schema.json">IR Schema</a>
 </p>
 
 # rubicon
 
-**Cross from prose to proof.** `rubicon` is a fast, deterministic **Markdown specification linter** and **formal verification** CLI built in Rust for **Spec-Driven Development (SDD)** and AI-assisted engineering. It reads the plain Markdown specs you already write (in English or Japanese), checks 57 structural, linguistic, and logical rules, formally proves your **decision tables** and **state machines** (including Mermaid `stateDiagram`), validates **Gherkin / MDG** examples, checks **backward compatibility** across git refs, lifts specs into a deterministic JSON IR, and compiles them into a tamper-proof [meta-lang](https://github.com/karamage/meta-lang) **Quality Gate** that blocks non-conforming code in CI and coding-agent loops (Claude Code, Cursor, Codex, Gemini CLI).
+**Cross from prose to proof.** `rubicon` is a fast, deterministic **Markdown specification linter**, **formal verifier**, **contract-locked Quality Gate compiler**, and **formally verified AI worker-loop orchestrator** built in Rust for **Spec-Driven Development (SDD)** and AI-assisted engineering. It reads the plain Markdown specs you already write (in English or Japanese), checks 60 structural, linguistic, and logical rules, formally proves your **decision tables** and **state machines** (including Mermaid `stateDiagram`), validates **Gherkin / MDG** examples, checks **backward compatibility** across git refs, locks specs/tests/Lean 4 theorem statements into `rubicon.lock`, and drives coding agents (Claude Code, Cursor, Codex, Gemini CLI) inside a bounded, tamper-proof verification loop.
 
-[Documentation Site](https://karamage.github.io/rubicon/) · [日本語版 README](README.ja.md) · [Rule Catalogue (57 rules)](docs/rules.md) · [Writing Specs Guide](docs/writing-specs.md) · [IR JSON Schema](docs/ir-schema.json)
+[Documentation Site](https://karamage.github.io/rubicon/) · [日本語版 README](README.ja.md) · [Rule Catalogue (60 rules)](docs/rules.md) · [Writing Specs Guide](docs/writing-specs.md) · [IR JSON Schema](docs/ir-schema.json)
 
 ![rubicon finding a missing case, an overlapping row, a numeric contradiction and a dead-end state in a plain Markdown spec](docs/demo.svg)
 
@@ -91,9 +92,12 @@ rubicon gate spec.md          # runs the gate against your code
 | Command | Purpose | Key flags |
 |---|---|---|
 | `rubicon init` | Generate a complete starter `spec.md` (`ja` or `en`) | `--lang en\|ja`, `--force` |
-| `rubicon check [paths...]` | Lint Markdown & `.feature` specs, prove decision tables & state machines, report coverage | `--strict`, `--format human\|agent\|json\|github\|sarif`, `--min-coverage <N>` |
+| `rubicon check [paths...]` | Lint Markdown & `.feature` specs, prove decision tables & state machines, report coverage | `--strict`, `--pin`, `--format human\|agent\|json\|jsonl\|github\|sarif`, `--min-coverage <N>` |
 | `rubicon build <spec>` | Compile the spec into a deterministic `.meta` Quality Gate | `--check` (CI drift check), `-o <path>` |
-| `rubicon gate <spec>` | Check the spec, compile the gate, and verify the codebase against it | `--format`, `--base <ref>`, `--static-only`, `--strict` |
+| `rubicon gate <spec>` | Check the spec, compile the gate, and run the gate + typed criteria against the codebase | `--pin`, `--lock`, `--auto\|--extended\|--full`, `--format ...\|jsonl`, `--base <ref>`, `--strict` |
+| `rubicon loop <spec>` | Run a formally verified AI worker loop with failure feedback, stuck detection & tamper aborts | `--worker <cmd>`, `--prompt`, `--max-iterations`, `--stuck-threshold`, `--pin`, `--no-lock`, `--format ...\|jsonl` |
+| `rubicon lock [paths...]` | Generate or verify `rubicon.lock` (SHA-256 of specs, gates, locked tests & Lean 4 theorems) | `--check`, `-o <path>`, `--format human\|json\|jsonl` |
+| `rubicon promote <spec>` | Strip temporary worker front matter keys to promote a task spec into a permanent CI gate | `-o <path>`, `--in-place`, `--archive`, `--format human\|json` |
 | `rubicon emit <spec>` | Render structured views ("scenes") from the spec | `--to ir\|meta\|gherkin\|pickles\|vectors\|trace`, `--tags`, `--synthesize` |
 | `rubicon compat <old> <new>` | Detect breaking contract changes between spec versions or git refs | `--base <git-ref>`, `--format human\|agent\|json\|github\|markdown`, `--strict` |
 | `rubicon explain [CODE]` | Show documentation, bad/good examples, and fixes for any rule | `--lang en\|ja`, `--markdown` |
@@ -161,13 +165,15 @@ stateDiagram-v2
 | "at most 8 characters", "500ms以内" | numeric constraint | contradictions found across the whole document |
 | `Given / When / Then` (`前提 / もし / ならば`), MDG (`Rule`, `Background`, `Scenario Outline`, `Examples`), ```` ```gherkin ````, `.feature` | BDD scenarios & pickles | completeness, placeholder match, **validated against tables/machines**, tag-filtered `.feature` & Pickles JSON |
 | `Bind:` + `` `cli "…"` `` | the command that implements a decision table | every test vector run against your code |
+| `Property:` / `Proof:` / `Review:` / `Human:` | typed verification spectrum criteria | command, Lean 4 (`lake build` + transitive `sorry`), external reviewer JSON verdict, interactive `[y/n]` |
+| `Schedule:` / `Skip:` / `Lock:` | CI filtering (`always`/`heavy`/`manual`), documented skips, SHA-256 contract locks | `--auto`/`--extended`/`--full`, `[SKIP]`, `rubicon.lock` |
 | ```` ```meta ```` blocks | raw meta-lang (laws, `run`, `json`, …) | meta-lang |
 
 See [docs/writing-specs.md](docs/writing-specs.md) or the [online guide](https://karamage.github.io/rubicon/guide.html) for the full list.
 
 ## What it checks
 
-57 rules in nine families, each with a stable code, an explanation (`rubicon explain RB0501`) and a fix ([searchable online catalogue](https://karamage.github.io/rubicon/rules.html)):
+60 rules in nine families, each with a stable code, an explanation (`rubicon explain RB0501`) and a fix ([searchable online catalogue](https://karamage.github.io/rubicon/rules.html)):
 
 | Family | Examples |
 |---|---|
@@ -267,19 +273,93 @@ A proof shows that the table is right. `Bind:` shows that the code agrees with i
   `exit` row 3: (errors: false, warnings: true, strict: false) expected `1`, got `0`
 ```
 
-rubicon is held to its own [SPEC.md](SPEC.md) this way. CI runs `rubicon gate SPEC.md` and nothing else. That gate proves the exit-code table and binds it to the real binary. It also runs rustfmt, clippy and the tests, and checks that every rule has a fixture that triggers it.
+rubicon is held to its own [SPEC.md](SPEC.md) this way. CI runs `rubicon gate SPEC.md` and nothing else. That gate proves both the exit-code table and the worker-loop state machine, binds the table to the real binary, runs rustfmt, clippy and the tests, and checks that every rule has a fixture that triggers it.
+
+## Worker loop orchestration (`rubicon loop`)
+
+AI coding agents are non-deterministic. Your orchestration loop shouldn't be. `rubicon loop` drives **any** coding agent CLI (Claude Code, Codex, Gemini CLI, Cursor, or a shell script) inside a pure-core, formally verified state machine (proved deadlock-free and 100% reachable in rubicon's own [SPEC.md](SPEC.md)):
+
+```sh
+# Run any agent CLI against a Markdown spec — with zero edits to the spec required:
+rubicon loop spec.md \
+  --worker 'claude -p "$RUBICON_WORKER_PROMPT"' \
+  --prompt "Implement the checkout fee requirements" \
+  --max-iterations 5 \
+  --stuck-threshold 2 \
+  --pin
+```
+
+```
+Worker loop: checkout
+  max iterations: 5, stuck threshold: 2
+  contract lock: rubicon.lock (in-memory)
+  git pin: enabled (HEAD)
+
+── Iteration 1 ──
+  Running worker...
+  Verifying criteria...
+    [FAIL] Quality Gate (spec.meta)
+    [PASS] PROP-001 [property] Fee calculation MUST remain non-negative
+  1 criteria failed, retrying...
+
+── Iteration 2 ──
+  Running worker...
+  Verifying criteria...
+    [PASS] Quality Gate (spec.meta)
+    [PASS] PROP-001 [property] Fee calculation MUST remain non-negative
+
+✓ All criteria passed after 2 iteration(s).
+```
+
+- **Guaranteed termination & stuck detection**: stops immediately when the exact same failures repeat for `stuck_threshold` consecutive iterations, or at `max_iterations`.
+- **Automatic structured failure feedback**: passes `$RUBICON_WORKER_PROMPT` (with `## Previous failures (iteration N)` appended on retries), `$RUBICON_WORKER_ITERATION`, and `$RUBICON_WORKER_FAILURES_FILE` (structured JSON).
+- **3-point tamper protection**: verifies the spec's SHA-256 digest and the in-memory `rubicon.lock` snapshot before worker spawn, before verification, and after verification. Even if a worker edits locked tests *and* rewrites `rubicon.lock` on disk, rubicon aborts immediately with `IntegrityViolation` (exit code 2).
+- **Promote to permanent CI gate**: once the task is done, strip the temporary worker front matter keys with `rubicon promote task.spec.md --output specs/checkout.md --archive`.
+- **Live NDJSON streaming**: pass `--format jsonl` to `check`, `gate`, `loop`, or `lock` for real-time machine-readable event streams (`spec_start`, `iteration_start`, `worker_done`, `criterion`, `contract_violation`, `iteration_done`, `loop_done`).
+
+## Verification spectrum & schedules
+
+Not every requirement needs the same kind of evidence. Express five verification levels right under your Markdown requirements:
+
+| Clause | Strategy | Guarantee | Default schedule |
+|---|---|---|---|
+| `Proof:` (`証明:`) | Formal prover (`lean4 Module.theorem`, `lake build` + transitive `sorry` check) + decision tables & state machines | Mathematical | `always` |
+| `Verify:` (`検証:`) | Deterministic meta-lang checks (`files`, `run`, `json`, `Bind:`) | Deterministic | `always` |
+| `Property:` (`プロパティ:`) | Property-based test suite command with timeout | Statistical | `always` |
+| `Review:` (`レビュー:`) | Independent external reviewer CLI (`$RUBICON_REVIEW_PROMPT` → `{"pass": true/false}` JSON verdict) | Probabilistic | `heavy` |
+| `Human:` (`目視確認:`) | Interactive `[y/n]` sign-off (fails loudly in non-interactive contexts — never silently skipped) | Human judgment | `manual` |
+
+Control what runs per environment with `Schedule:` (`always`, `heavy`, `manual`) and explicit `Skip: <reason>` (always displayed as `[SKIP]`):
+
+- `--auto` (auto-enabled when `CI=true`): runs `always` only.
+- `--extended`: runs `always` + `heavy` (e.g. nightly CI with external agent reviews).
+- `--full` (default locally): runs everything including `manual` human sign-offs.
+
+## Contract lock (`rubicon lock`) & git pinning (`--pin`)
+
+```sh
+rubicon lock specs/                   # write deterministic SHA-256 rubicon.lock
+rubicon lock --check                  # CI: verify specs, gates, locked tests & Lean 4 theorems
+rubicon gate spec.md --pin --lock     # reject uncommitted spec edits AND locked-artifact drift
+```
+
+- **File & glob locking (`Lock:` / `protect:`)**: pure-Rust `**` glob expansion hashes locked test suites and fixtures into `rubicon.lock`.
+- **Lean 4 theorem statement locking (`Proof:`)**: extracts only the theorem signature (`theorem name ... :=` with bracket-depth tracking), so workers can complete proofs without triggering violations while weakening a theorem statement is caught immediately.
+- **Git pinning (`--pin`)**: verifies specs are tracked by git and have zero uncommitted changes relative to `HEAD`.
+- **`.rubiconignore`**: exclude `archive/`, `wip/`, or `*.draft.md` from recursive discovery (`check` and `lock`) with full fnmatch globs and `!` negation rules.
 
 ## How rubicon compares
 
-| Capability | rubicon | Markdown + LLM review | Vale / markdownlint | Cucumber / Gherkin | TLA+ / Alloy |
-|---|---|---|---|---|---|
-| Author in plain Markdown (EN & JA) | Yes | Yes | Yes | Partial (`.feature`) | No (dedicated DSL) |
-| Deterministic, offline, millisecond CI | Yes | No (probabilistic) | Yes | Yes | Yes |
-| Ambiguity, RFC 2119 & terminology linting | Yes (57 rules) | Unreliable | Style only | No | No |
-| Formal proofs (completeness, deadlocks) | Yes (meta-lang) | No | No | No | Yes |
-| Cross-validate BDD examples vs. models | Yes (`RB0806`/`RB0807`) | No | No | Runtime only | No |
-| Spec backward-compatibility diff (`compat`) | Yes (offline git diff) | No | No | No | No |
-| Tamper-proof Quality Gate for coding agents | Yes (`RULER` + `--format agent`) | No | No | No | No |
+| Capability | rubicon | qed | Markdown + LLM review | Vale / markdownlint | Cucumber / Gherkin | TLA+ / Alloy |
+|---|---|---|---|---|---|---|
+| Author in plain Markdown (EN & JA) | Yes | No (TOML/JSON) | Yes | Yes | Partial (`.feature`) | No (dedicated DSL) |
+| Deterministic, offline, millisecond CI | Yes | Yes | No (probabilistic) | Yes | Yes | Yes |
+| Ambiguity, RFC 2119 & terminology linting | Yes (60 rules) | No | Unreliable | Style only | No | No |
+| Formal proofs (tables, state machines, Lean 4) | Yes (meta-lang + Lean 4) | Lean 4 only | No | No | No | Yes |
+| Cross-validate BDD examples vs. models | Yes (`RB0806`/`RB0807`) | No | No | No | Runtime only | No |
+| Spec backward-compatibility diff (`compat`) | Yes (offline git diff) | No | No | No | No | No |
+| Contract lock (`rubicon.lock`) & `--pin` | Yes (specs, globs, theorems) | Yes | No | No | No | No |
+| Formally verified AI worker loop (`loop`) | Yes (stuck + max-iter + tamper) | Yes | No | No | No | No |
 
 ## In CI
 
@@ -291,11 +371,14 @@ jobs:
     runs-on: ubuntu-latest
     permissions: { contents: read, security-events: write }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
       - uses: karamage/rubicon@v0.1.1
         with:
-          args: check specs/ --format github --strict
+          args: check specs/ --pin --format github --strict
+      - uses: karamage/rubicon@v0.1.1
+        with:
+          args: lock --check
       - uses: karamage/rubicon@v0.1.1
         with:
           args: build specs/checkout.md --check   # the committed gate must match the spec
@@ -305,7 +388,7 @@ jobs:
           args: compat specs/checkout.md --base origin/${{ github.base_ref }} --format github
 ```
 
-`--format sarif` feeds GitHub code scanning, and `--format json` feeds anything else.
+`--format sarif` feeds GitHub code scanning, `--format jsonl` streams real-time NDJSON events, and `--format json` feeds anything else.
 
 ## With coding agents
 

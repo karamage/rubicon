@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>rubicon — Markdown仕様書リンター・形式検証・決定的Quality Gate</title>
-<meta name="description" content="普段のMarkdown仕様書を57ルールで検査し、判定表やMermaid状態遷移を形式検証。Gherkin/MDG照合、後方互換チェック、AIコーディングエージェント（Claude Code・Cursor・Codex）向けの決定的なmeta-lang Quality Gateを単一バイナリで提供。">
+<meta name="description" content="普段のMarkdown仕様書を60ルールで検査し、判定表やMermaid状態遷移を形式検証。Gherkin/MDG照合、後方互換チェック、SHA-256契約ロック、形式検証済みAIワーカーループを単一バイナリで提供。">
 <meta name="keywords" content="rubicon, Markdown 仕様書 リンター, 仕様駆動開発, Spec-Driven Development, 形式検証, 判定表 網羅性, デシジョンテーブル, 状態遷移 デッドロック, Mermaid stateDiagram, Gherkin, MDG, 後方互換性チェック, 境界値分析, 曖昧表現チェック, 表記ゆれ, Quality Gate, meta-lang, Claude Code, Cursor, Codex, AI駆動開発">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#9e2a2b">
@@ -47,7 +47,7 @@
       "codeRepository": "https://github.com/karamage/rubicon",
       "programmingLanguage": "Rust",
       "inLanguage": "ja",
-      "description": "Markdown仕様書を57ルールで論理検査し、判定表と状態遷移を形式証明してmeta-lang Quality Gateへコンパイルする仕様駆動開発向けCLIツール。",
+      "description": "Markdown仕様書を60ルールで論理検査し、判定表と状態遷移を形式証明してmeta-lang Quality Gate・契約ロック・AIワーカーループへ接続する仕様駆動開発向けCLIツール。",
       "keywords": "Markdown 仕様書 リンター, 仕様駆動開発, 形式検証, 判定表, 状態遷移, Gherkin, 後方互換性, Quality Gate, Claude Code, AI駆動開発"
     },
     {
@@ -116,7 +116,7 @@
     <nav class="nav-links" aria-label="メインナビゲーション">
       <a href="./" aria-current="page">概要</a>
       <a href="guide.html">仕様の書き方</a>
-      <a href="../rules.html">57ルール検索</a>
+      <a href="../rules.html">60ルール検索</a>
       <a href="#compare">比較</a>
       <a href="#ai-agents">AIエージェント</a>
       <a href="#editor">エディタ</a>
@@ -135,13 +135,13 @@
       <div class="eyebrow">仕様駆動開発 · Rust製単一バイナリ · LLM不要</div>
       <h1>Markdown仕様書から、証明と品質ゲートへ。</h1>
       <p class="hero-lead">
-        <strong>rubicon</strong>は、普段書いているMarkdownの仕様書を57ルールで検査し、構造化データ（JSON IR）へ変換する決定的なCLIです。<strong>判定表（デシジョンテーブル）</strong>や<strong>状態遷移（遷移表・Mermaid）</strong>をコードを書く前に形式検証し、<strong>Gherkin/MDG</strong>の具体例照合と<strong>後方互換性チェック</strong>を行い、改ざんできない<a href="https://github.com/karamage/meta-lang">meta-lang</a>の<strong>Quality Gate</strong>にコンパイルします。
+        <strong>rubicon</strong>は、普段書いているMarkdownの仕様書を60ルールで検査し、構造化データ（JSON IR）へ変換する決定的なCLIです。<strong>判定表（デシジョンテーブル）</strong>や<strong>状態遷移（遷移表・Mermaid）</strong>をコードを書く前に形式検証し、<strong>Gherkin/MDG</strong>の具体例照合と<strong>後方互換性チェック</strong>を行い、改ざんできない<a href="https://github.com/karamage/meta-lang">meta-lang</a>の<strong>Quality Gate</strong>、<code>rubicon lock</code> 契約ロック、形式検証済み<strong>AIワーカーループ（<code>rubicon loop</code>）</strong>まで一気通貫で提供します。
       </p>
 
       <div class="cta-row">
         <a class="btn-primary" href="#quickstart">1分で試す</a>
         <a class="btn-secondary" href="guide.html">仕様の書き方ガイド</a>
-        <a class="btn-secondary" href="../rules.html">全57ルールを検索</a>
+        <a class="btn-secondary" href="../rules.html">全60ルールを検索</a>
       </div>
 
       <div class="install-bar mono">
@@ -152,7 +152,7 @@
 
       <div class="stats-grid">
         <div class="stat-card">
-          <div class="stat-num">57 ルール</div>
+          <div class="stat-num">60 ルール</div>
           <div class="stat-label">9系統（<code>RB01</code>–<code>RB10</code>）、日本語・英語両対応</div>
         </div>
         <div class="stat-card">
@@ -379,8 +379,8 @@ jobs:
         </div>
         <div class="card">
           <span class="card-tag">原則 3</span>
-          <h3>直し方の分かるエラーで差し戻す</h3>
-          <p><code>--format agent</code>がファイル・行番号・仕様に書いたヒントを番号付きで提示します。そのまま導入できる<a href="https://github.com/karamage/rubicon/blob/main/.claude/skills/rubicon/SKILL.md">Claude Codeスキル</a>も同梱しています。</p>
+          <h3>直し方の分かるエラーと形式検証済みワーカーループ</h3>
+          <p><code>--format agent</code> の番号付き修正リストに加え、<code>rubicon lock</code> で仕様・テスト・Lean 4定理文を固定し、<code>rubicon loop</code> がスタック検知と改ざん遮断付きでコーディングエージェントを反復実行します。</p>
         </div>
       </div>
     </div>
@@ -402,7 +402,7 @@ jobs:
 
       <div class="cards-grid">
         <div class="card">
-          <span class="card-tag">57ルール · クイックフィックス</span>
+          <span class="card-tag">60ルール · クイックフィックス</span>
           <h3>指摘をエディタ上に表示</h3>
           <p>指摘ごとにルールのコードと理由を表示します。安全に直せるものはワンクリックで修正できます。方針の1行を挿入する、用語を全体で統一する、助動詞を大文字にする、その行だけ指摘を抑制する、といった修正です。</p>
         </div>
@@ -463,7 +463,7 @@ jobs:
             </tr>
             <tr>
               <td>曖昧表現・RFC 2119・表記ゆれ検査</td>
-              <td class="badge-ok">57ルール</td>
+              <td class="badge-ok">60ルール</td>
               <td>ばらつきあり</td>
               <td>文体中心</td>
               <td class="badge-ng">非対応</td>
@@ -543,7 +543,7 @@ jobs:
     </div>
     <nav class="footer-links" aria-label="フッター">
       <a href="guide.html">仕様の書き方</a>
-      <a href="../rules.html">57ルール検索</a>
+      <a href="../rules.html">60ルール検索</a>
       <a href="../">English</a>
       <a href="https://github.com/karamage/rubicon">GitHub</a>
       <a href="https://github.com/karamage/rubicon/blob/main/docs/ir-schema.json">IRスキーマ</a>

@@ -12,6 +12,7 @@ pub enum Format {
     Human,
     Agent,
     Json,
+    Jsonl,
     Github,
     Sarif,
 }
@@ -22,6 +23,7 @@ impl Format {
             "human" | "text" => Format::Human,
             "agent" | "llm" => Format::Agent,
             "json" => Format::Json,
+            "jsonl" | "json-lines" | "ndjson" => Format::Jsonl,
             "github" | "gha" => Format::Github,
             "sarif" => Format::Sarif,
             _ => return None,
@@ -412,6 +414,53 @@ pub fn report_json(all: &[Analysis]) -> Value {
         "warnings": warnings,
         "files": files,
     })
+}
+
+pub fn report_jsonl(all: &[Analysis]) -> String {
+    let mut out = String::new();
+    for a in all {
+        out.push_str(
+            &serde_json::to_string(&json!({
+                "type": "spec_start",
+                "path": a.src.path,
+                "spec": a.spec.meta.name,
+                "lang": a.lang,
+                "coverage": a.spec.metrics.coverage,
+            }))
+            .unwrap(),
+        );
+        out.push('\n');
+        for d in &a.diags {
+            out.push_str(
+                &serde_json::to_string(&json!({
+                    "type": "diagnostic",
+                    "code": d.code,
+                    "severity": d.severity.label(),
+                    "file": d.file,
+                    "line": d.line,
+                    "col": d.col,
+                    "message": d.message,
+                    "help": d.help,
+                }))
+                .unwrap(),
+            );
+            out.push('\n');
+        }
+        out.push_str(
+            &serde_json::to_string(&json!({
+                "type": "spec_done",
+                "path": a.src.path,
+                "spec": a.spec.meta.name,
+                "passed": a.errors() == 0,
+                "errors": a.errors(),
+                "warnings": a.warnings(),
+                "coverage": a.spec.metrics.coverage,
+            }))
+            .unwrap(),
+        );
+        out.push('\n');
+    }
+    out
 }
 
 pub fn report_sarif(all: &[Analysis]) -> Value {

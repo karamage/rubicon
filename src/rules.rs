@@ -198,6 +198,39 @@ pub const RULES: &[Rule] = &[
         good: "- **PAY-003** 返金は元の決済手段に戻さなければならない。",
     },
     Rule {
+        code: "RB0214",
+        severity: Error,
+        title: ("Invalid verification schedule", "無効な検証スケジュール"),
+        why: (
+            "`Schedule:` controls when a requirement's checks run (`always` in every CI/hook run, `heavy` with `--extended`, `manual` with `--full`). Unknown values break CI filtering.",
+            "`スケジュール:` は検査の実行タイミング（常時 `always`・拡張 `heavy`・手動 `manual`）を制御します。未定義の値は CI フィルタを壊します。",
+        ),
+        bad: "- **PAY-001** Amounts MUST be integer yen.\n  - Schedule: nightly",
+        good: "- **PAY-001** Amounts MUST be integer yen.\n  - Schedule: heavy",
+    },
+    Rule {
+        code: "RB0215",
+        severity: Error,
+        title: ("Invalid proof target", "無効な証明ターゲット"),
+        why: (
+            "`Proof:` must specify a supported prover (`lean4`) and a shell-safe fully qualified theorem name (`Module.theorem`), so `rubicon gate` and `rubicon lock` can verify and hash the theorem statement safely.",
+            "`証明:` には対応証明系（`lean4`）と安全な完全修飾定理名（`Module.theorem`）が必要です。これにより `rubicon gate` と `rubicon lock` が定理文を安全に検証・固定できます。",
+        ),
+        bad: "- **LOOP-001** The loop MUST terminate.\n  - Proof: `coq loop_terminates`",
+        good: "- **LOOP-001** The loop MUST terminate.\n  - Proof: `lean4 Proofs.Termination.loop_terminates`",
+    },
+    Rule {
+        code: "RB0216",
+        severity: Warning,
+        title: ("Invalid or unsafe lock glob", "無効または安全でないロックグロブ"),
+        why: (
+            "`Lock:` patterns are hashed into `rubicon.lock` to prevent agents from tampering with tests or contracts. Empty patterns or shell metacharacters are rejected.",
+            "`ロック:` パターンは `rubicon.lock` にハッシュ固定され、エージェントによるテストや契約の改ざんを防ぎます。空パターンやシェルメタ文字は使用できません。",
+        ),
+        bad: "- **PAY-001** Amounts MUST be integer yen.\n  - Lock: `tests/*.rs; rm -rf /`",
+        good: "- **PAY-001** Amounts MUST be integer yen.\n  - Lock: `tests/payments/**`",
+    },
+    Rule {
         code: "RB0301",
         severity: Warning,
         title: ("Vague term", "曖昧語"),

@@ -183,6 +183,8 @@ fn analyze_feature(src: SourceFile, base_dir: &Path, opts: &Options) -> Analysis
             min_coverage: opts.min_coverage,
             gate: None,
             disable: Vec::new(),
+            worker: None,
+            review_command: None,
         },
         sections: Vec::new(),
         glossary: Vec::new(),

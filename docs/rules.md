@@ -22,6 +22,9 @@ Every finding has a stable code. `rubicon explain <CODE>` prints the same text i
 | [RB0210](#rb0210) | error | Contradictory requirements | 要件の矛盾 |
 | [RB0211](#rb0211) | warning | Verify clause without a snippet | スニペットのない検証句 |
 | [RB0213](#rb0213) | error | Empty requirement | 本文のない要件 |
+| [RB0214](#rb0214) | error | Invalid verification schedule | 無効な検証スケジュール |
+| [RB0215](#rb0215) | error | Invalid proof target | 無効な証明ターゲット |
+| [RB0216](#rb0216) | warning | Invalid or unsafe lock glob | 無効または安全でないロックグロブ |
 | [RB0301](#rb0301) | warning | Vague term | 曖昧語 |
 | [RB0302](#rb0302) | warning | Escape clause | 逃げ道表現 |
 | [RB0303](#rb0303) | warning | Open-ended list | 閉じていない列挙 |
@@ -395,6 +398,72 @@ Instead:
 
 ```markdown
 - **PAY-003** 返金は元の決済手段に戻さなければならない。
+```
+
+## RB0214
+
+**Invalid verification schedule** · 無効な検証スケジュール · error
+
+`Schedule:` controls when a requirement's checks run (`always` in every CI/hook run, `heavy` with `--extended`, `manual` with `--full`). Unknown values break CI filtering.
+
+`スケジュール:` は検査の実行タイミング（常時 `always`・拡張 `heavy`・手動 `manual`）を制御します。未定義の値は CI フィルタを壊します。
+
+Flagged:
+
+```markdown
+- **PAY-001** Amounts MUST be integer yen.
+  - Schedule: nightly
+```
+
+Instead:
+
+```markdown
+- **PAY-001** Amounts MUST be integer yen.
+  - Schedule: heavy
+```
+
+## RB0215
+
+**Invalid proof target** · 無効な証明ターゲット · error
+
+`Proof:` must specify a supported prover (`lean4`) and a shell-safe fully qualified theorem name (`Module.theorem`), so `rubicon gate` and `rubicon lock` can verify and hash the theorem statement safely.
+
+`証明:` には対応証明系（`lean4`）と安全な完全修飾定理名（`Module.theorem`）が必要です。これにより `rubicon gate` と `rubicon lock` が定理文を安全に検証・固定できます。
+
+Flagged:
+
+```markdown
+- **LOOP-001** The loop MUST terminate.
+  - Proof: `coq loop_terminates`
+```
+
+Instead:
+
+```markdown
+- **LOOP-001** The loop MUST terminate.
+  - Proof: `lean4 Proofs.Termination.loop_terminates`
+```
+
+## RB0216
+
+**Invalid or unsafe lock glob** · 無効または安全でないロックグロブ · warning
+
+`Lock:` patterns are hashed into `rubicon.lock` to prevent agents from tampering with tests or contracts. Empty patterns or shell metacharacters are rejected.
+
+`ロック:` パターンは `rubicon.lock` にハッシュ固定され、エージェントによるテストや契約の改ざんを防ぎます。空パターンやシェルメタ文字は使用できません。
+
+Flagged:
+
+```markdown
+- **PAY-001** Amounts MUST be integer yen.
+  - Lock: `tests/*.rs; rm -rf /`
+```
+
+Instead:
+
+```markdown
+- **PAY-001** Amounts MUST be integer yen.
+  - Lock: `tests/payments/**`
 ```
 
 ## RB0301

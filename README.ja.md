@@ -21,21 +21,22 @@
 
 <p align="center">
   <a href="https://karamage.github.io/rubicon/ja/">日本語ガイド</a> ·
-  <a href="https://karamage.github.io/rubicon/rules.html">57ルール検索</a> ·
+  <a href="https://karamage.github.io/rubicon/rules.html">60ルール検索</a> ·
   <a href="#1分で試す">1分で試す</a> ·
   <a href="#仕様書の書き方">仕様の書き方</a> ·
+  <a href="#ワーカーループrubicon-loop">ワーカーループ</a> ·
+  <a href="#検証スペクトラムとスケジュール">検証スペクトラム</a> ·
+  <a href="#契約ロックrubicon-lockとgit固定--pin">契約ロック</a> ·
   <a href="#gherkinmdg具体例の契約照合テストベクタ自動生成">Gherkin / MDG</a> ·
   <a href="#後方互換性チェックrubicon-compat">後方互換チェック</a> ·
-  <a href="#他ツールとの比較">他ツールとの比較</a> ·
-  <a href="#コーディングエージェントと使う">AIエージェント連携</a> ·
-  <a href="#エディタで使うprose-studio">エディタ</a>
+  <a href="#他ツールとの比較">他ツールとの比較</a>
 </p>
 
 # rubicon
 
-rubiconは、普段書いているMarkdownの仕様書を読み、論理構造や曖昧表現・表記ゆれを57ルールで検査し、構造化された1次データ（JSON IR）に変換するRust製CLIです。さらに仕様書内の**判定表（デシジョンテーブル）**や**状態遷移（Mermaid `stateDiagram`・遷移表）**を[meta-lang](https://github.com/karamage/meta-lang)のQuality Gateにコンパイルして形式検証します。コードを書く前に漏れや行き止まりを証明し、仕様に反するコードはCIやコーディングエージェント（Claude Code・Cursor・Codex・Gemini CLI）の出口で止めます。
+rubiconは、普段書いているMarkdownの仕様書を読み、論理構造や曖昧表現・表記ゆれを60ルールで検査し、構造化された1次データ（JSON IR）に変換するRust製CLIです。仕様書内の**判定表（デシジョンテーブル）**や**状態遷移（Mermaid `stateDiagram`・遷移表）**を[meta-lang](https://github.com/karamage/meta-lang)のQuality Gateにコンパイルして形式検証し、仕様・テスト・Lean 4定理文を `rubicon.lock` にSHA-256固定したうえで、コーディングエージェント（Claude Code・Cursor・Codex・Gemini CLI）を形式検証済みの**ワーカーループ（`rubicon loop`）**で反復実行します。
 
-[日本語ドキュメントサイト](https://karamage.github.io/rubicon/ja/) · [English README](README.md) · [ルール一覧（57個）](docs/rules.md) · [仕様の書き方](docs/writing-specs.md) · [IRスキーマ](docs/ir-schema.json)
+[日本語ドキュメントサイト](https://karamage.github.io/rubicon/ja/) · [English README](README.md) · [ルール一覧（60個）](docs/rules.md) · [仕様の書き方](docs/writing-specs.md) · [IRスキーマ](docs/ir-schema.json)
 
 ![普通の Markdown 仕様から、判定表の漏れ・行の重なり・数値の矛盾・行き止まり状態を見つけた rubicon の出力](docs/demo-ja.svg)
 
@@ -90,9 +91,12 @@ rubicon gate spec.md         # コードベースに対してゲートを実行
 | コマンド | 役割 | 主なオプション |
 |---|---|---|
 | `rubicon init` | 全構文入りのサンプル `spec.md` を生成 | `--lang ja\|en`, `--force` |
-| `rubicon check [paths...]` | Markdown・`.feature` の構文・論理検査と形式証明を実行 | `--strict`, `--format human\|agent\|json\|github\|sarif`, `--min-coverage <N>` |
+| `rubicon check [paths...]` | Markdown・`.feature` の構文・論理検査と形式証明を実行 | `--strict`, `--pin`, `--format human\|agent\|json\|jsonl\|github\|sarif`, `--min-coverage <N>` |
 | `rubicon build <spec>` | 仕様書から決定的な `.meta` Quality Gate を生成 | `--check`（CIでの差分検知）, `-o <path>` |
-| `rubicon gate <spec>` | 仕様検査・ゲート生成・コードベースへのゲート実行を一括実行 | `--format`, `--base <ref>`, `--static-only`, `--strict` |
+| `rubicon gate <spec>` | 仕様検査・ゲート生成・コードベースへのゲートおよび型付き検証を実行 | `--pin`, `--lock`, `--auto\|--extended\|--full`, `--format ...\|jsonl`, `--base <ref>`, `--strict` |
+| `rubicon loop <spec>` | 形式検証済み状態機械でAIエージェントやスクリプトを反復実行・検証 | `--worker <cmd>`, `--prompt`, `--max-iterations`, `--stuck-threshold`, `--pin`, `--no-lock`, `--format ...\|jsonl` |
+| `rubicon lock [paths...]` | 仕様・ゲート・テストファイル・Lean 4定理文のSHA-256契約ロックを生成・検証 | `--check`, `-o <path>`, `--format human\|json\|jsonl` |
+| `rubicon promote <spec>` | 開発タスク用仕様書からワーカー設定を取り除き、恒久CIゲート仕様へ昇格 | `-o <path>`, `--in-place`, `--archive`, `--format human\|json` |
 | `rubicon emit <spec>` | 仕様書から構造化データ（シーン）を書き出す | `--to ir\|meta\|gherkin\|pickles\|vectors\|trace`, `--tags`, `--synthesize` |
 | `rubicon compat <old> <new>` | 仕様書どうし、またはgit履歴との後方互換性を判定 | `--base <git-ref>`, `--format human\|agent\|json\|github\|markdown`, `--strict` |
 | `rubicon explain [CODE]` | 各ルールの詳細・違反例・直し方を表示 | `--lang ja\|en`, `--markdown` |
@@ -170,7 +174,7 @@ coverage: 80          # 形式化カバレッジが 80% を下回ったら失敗
 
 ## 検査の内容
 
-ルールは57個あり、9つの系統に分かれています。どれも固定のコードと解説（`rubicon explain RB0501 --lang ja`）を持っています（[Web版ルール検索](https://karamage.github.io/rubicon/rules.html)）。
+ルールは60個あり、9つの系統に分かれています。どれも固定のコードと解説（`rubicon explain RB0501 --lang ja`）を持っています（[Web版ルール検索](https://karamage.github.io/rubicon/rules.html)）。
 
 | 系統 | 主な検出内容 |
 |---|---|
@@ -270,19 +274,71 @@ breaking[BC0401]: numeric constraint tightened: `checkout API` (<= 500 ms → <=
   `exit` row 3: (errors: false, warnings: true, strict: false) expected `1`, got `0`
 ```
 
-rubicon自身も、この方法で[SPEC.md](SPEC.md)に縛られています。CIが実行するのは `rubicon gate SPEC.md` だけです。このゲートは終了コードの判定表を証明して実際のバイナリと照合し、rustfmt・clippy・テストを走らせ、全ルールに発火するフィクスチャがあることも確かめます。
+rubicon自身も、この方法で[SPEC.md](SPEC.md)に縛られています。CIが実行するのは `rubicon gate SPEC.md` だけです。このゲートは終了コードの判定表とワーカーループ状態機械を形式証明し、実際のバイナリと照合し、rustfmt・clippy・テストを走らせ、全60ルールに発火するフィクスチャがあることも確かめます。
+
+## ワーカーループ（`rubicon loop`）
+
+AIコーディングエージェントの出力は非決定的ですが、検証と反復制御まで非決定的である必要はありません。`rubicon loop` は、Claude Code・Codex・Gemini CLI・Cursor あるいは独自スクリプトを、形式証明済みの純粋な状態機械（[SPEC.md](SPEC.md) 内で到達可能性とデッドロック不在を証明済み）の上で反復実行します。
+
+```sh
+# 既存のMarkdown仕様書を編集せず、そのままエージェントの反復ループにかけられる
+rubicon loop spec.md \
+  --worker 'claude -p "$RUBICON_WORKER_PROMPT"' \
+  --prompt "決済手数料の要件を満たす実装を書いてください" \
+  --max-iterations 5 \
+  --stuck-threshold 2 \
+  --pin
+```
+
+- **停止保証とスタック検知**：同じ失敗が `stuck_threshold` 回連続した時点で即座に `Stuck` として停止し、上限 `max_iterations` を超える無限ループを防ぎます。
+- **構造化フィードバックの自動注入**：2回目以降の反復では `$RUBICON_WORKER_PROMPT` に前回の失敗一覧（`## Previous failures`）を自動追記し、`$RUBICON_WORKER_ITERATION` と `$RUBICON_WORKER_FAILURES_FILE`（JSON）をワーカーに渡します。
+- **実行中3地点での改ざん検知**：ワーカー起動前・検証前・検証後の3地点で仕様書のSHA-256とメモリ上の `rubicon.lock` を照合します。ワーカーがテストを書き換えたうえで `rubicon.lock` 自体を上書きしても、メモリ上のスナップショットとの不一致で即座に `IntegrityViolation`（終了コード2）として中止します。
+- **CIゲートへの昇格（`rubicon promote`）**：開発タスクが完了したら、`rubicon promote task.spec.md --output specs/checkout.md --archive` で一時的なワーカー設定だけを取り除き、恒久的なCI仕様書へ変換できます。
+- **NDJSONストリーミング（`--format jsonl`）**：`check`・`gate`・`loop`・`lock` の進行イベントを1行1JSONでリアルタイム出力し、IDE拡張やダッシュボードへそのまま接続できます。
+
+## 検証スペクトラムとスケジュール
+
+要件の性質に合わせて、5種類の検証戦略をMarkdownの要件直下に記述できます。
+
+| 句 | 検証方式 | 保証水準 | 既定スケジュール |
+|---|---|---|---|
+| `証明:`（`Proof:`） | 形式証明系（`lean4 Module.theorem` の `lake build` と推移的 `sorry` 検知）・判定表・状態遷移 | 数学的証明 | `always` |
+| `検証:`（`Verify:`） | meta-lang の決定的検査（`files`・`run`・`json`・`照合:`） | 決定的 | `always` |
+| `プロパティ:`（`Property:`） | プロパティベーステストのコマンド実行（タイムアウト付き） | 統計的 | `always` |
+| `レビュー:`（`Review:`） | 独立した外部レビュアーCLI（`$RUBICON_REVIEW_PROMPT` → `{"pass": true/false}` 判定抽出） | 確率的 | `heavy` |
+| `目視確認:`（`Human:`） | 対話式 `[y/n]` サインオフ（非対話環境では黙ってスキップせず失敗させる） | 人間の判断 | `manual` |
+
+`スケジュール:`（`always` / `heavy` / `manual`）と理由付き `スキップ:`（`[SKIP]` として明示表示）により、実行環境ごとに走らせる検査を制御できます。
+
+- `--auto`（`CI=true` のときは自動有効）：`always` のみ実行。
+- `--extended`：`always` と `heavy` を実行（夜間CIでの外部エージェントレビュー向け）。
+- `--full`（ローカル実行の既定）：`manual` を含む全検査を実行。
+
+## 契約ロック（`rubicon lock`）とGit固定（`--pin`）
+
+```sh
+rubicon lock specs/                   # 決定的なSHA-256契約ロック rubicon.lock を生成
+rubicon lock --check                  # CIで仕様・ゲート・テスト・Lean 4定理文の改ざんを検知
+rubicon gate spec.md --pin --lock     # 未コミット仕様とロック対象ファイルの改ざんを同時に遮断
+```
+
+- **テスト・契約ファイルのロック（`ロック:` / `protect:`）**：`tests/**/*.ts` のようなグロブを展開してSHA-256で固定します。
+- **Lean 4定理文の自動ロック（`証明:`）**：`theorem name ... :=` のシグネチャ部分だけを抽出してハッシュ化します。証明本体を埋める編集は通し、定理の条件を弱める改ざんだけを検知します。
+- **Gitコミット固定（`--pin`）**：仕様書がgit追跡済みかつ `HEAD` と完全一致することを検証します。
+- **`.rubiconignore`**：`archive/` や `*.draft.md`、`!important.draft.md`（否定ルール）で再帰探索の対象外を指定できます。
 
 ## 他ツールとの比較
 
-| 機能・特性 | rubicon | Markdown + LLMレビュー | textlint / Vale | Cucumber / Gherkin | TLA+ / Alloy |
-|---|---|---|---|---|---|
-| 普通のMarkdownで書ける（日英両対応） | 対応 | 対応 | 対応 | 一部（`.feature`） | 非対応（専用言語） |
-| 決定的・オフライン・数ミリ秒で実行 | 対応 | 非対応（確率的） | 対応 | 対応 | 対応 |
-| 曖昧表現・RFC 2119・表記ゆれ検査 | 対応（57ルール） | ばらつきあり | 文体中心 | 非対応 | 非対応 |
-| 判定表の網羅性・状態遷移のデッドロック証明 | 対応（meta-lang） | 非対応 | 非対応 | 非対応 | 対応 |
-| BDD具体例と形式モデルの矛盾検出 | 対応（`RB0806`/`RB0807`） | 非対応 | 非対応 | 実行時のみ | 非対応 |
-| 仕様書の後方互換性チェック（`compat`） | 対応（git差分オフライン） | 非対応 | 非対応 | 非対応 | 非対応 |
-| AIエージェント改ざん防止の品質ゲート | 対応（`RULER` + `--format agent`） | 非対応 | 非対応 | 非対応 | 非対応 |
+| 機能・特性 | rubicon | qed | Markdown + LLMレビュー | textlint / Vale | Cucumber / Gherkin | TLA+ / Alloy |
+|---|---|---|---|---|---|---|
+| 普通のMarkdownで書ける（日英両対応） | 対応 | 非対応（TOML/JSON） | 対応 | 対応 | 一部（`.feature`） | 非対応（専用言語） |
+| 決定的・オフライン・数ミリ秒で実行 | 対応 | 対応 | 非対応（確率的） | 対応 | 対応 | 対応 |
+| 曖昧表現・RFC 2119・表記ゆれ検査 | 対応（60ルール） | 非対応 | ばらつきあり | 文体中心 | 非対応 | 非対応 |
+| 形式証明（判定表・状態遷移・Lean 4） | 対応（meta-lang + Lean 4） | Lean 4のみ | 非対応 | 非対応 | 非対応 | 対応 |
+| BDD具体例と形式モデルの矛盾検出 | 対応（`RB0806`/`RB0807`） | 非対応 | 非対応 | 非対応 | 実行時のみ | 非対応 |
+| 仕様書の後方互換性チェック（`compat`） | 対応（git差分オフライン） | 非対応 | 非対応 | 非対応 | 非対応 | 非対応 |
+| 契約ロック（`rubicon.lock`）と `--pin` | 対応（仕様・グロブ・定理文） | 対応 | 非対応 | 非対応 | 非対応 | 非対応 |
+| 形式検証済みAIワーカーループ（`loop`） | 対応（スタック・上限・改ざん検知） | 対応 | 非対応 | 非対応 | 非対応 | 非対応 |
 
 ## CIへの組み込み
 
@@ -294,11 +350,14 @@ jobs:
     runs-on: ubuntu-latest
     permissions: { contents: read, security-events: write }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
       - uses: karamage/rubicon@v0.1.1
         with:
-          args: check specs/ --format github --strict
+          args: check specs/ --pin --format github --strict
+      - uses: karamage/rubicon@v0.1.1
+        with:
+          args: lock --check
       - uses: karamage/rubicon@v0.1.1
         with:
           args: build specs/checkout.md --check   # コミット済みのゲートが仕様と一致しているか
@@ -308,7 +367,7 @@ jobs:
           args: compat specs/checkout.md --base origin/${{ github.base_ref }} --format github
 ```
 
-`--format sarif` はGitHubのcode scanningに、`--format json` はそれ以外のツールに渡せます。
+`--format sarif` はGitHubのcode scanningに、`--format jsonl` はリアルタイムのNDJSONイベントストリームに、`--format json` はそれ以外のツールに渡せます。
 
 ## コーディングエージェントと使う
 

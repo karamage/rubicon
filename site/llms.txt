@@ -11,19 +11,22 @@
 
 ## Core Capabilities
 
-1. **57 Lint & Verification Rules (`RB0101`–`RB1002`)** across 9 families: document structure, requirements & RFC 2119 obligations, ambiguous/vague language, glossary & Japanese notation variants (`表記ゆれ`), decision tables, state machines, numeric constraints, BDD/Gherkin scenarios, and formal gate coverage.
+1. **60 Lint & Verification Rules (`RB0101`–`RB1002`)** across 9 families: document structure, requirements & RFC 2119 obligations, verification schedules/proofs/locks, ambiguous/vague language, glossary & Japanese notation variants (`表記ゆれ`), decision tables, state machines, numeric constraints, BDD/Gherkin scenarios, and formal gate coverage.
 2. **Formal Decision Table Proofs**: Proves Markdown tables with `→` columns are exhaustive (`RB0501`), conflict-free (`RB0502`), and free of dead rows (`RB0503`), reporting counterexamples in original English or Japanese labels.
 3. **Formal State Machine Verification**: Checks transition tables and Mermaid `stateDiagram-v2` blocks for nondeterminism (`RB0601`), unreachable states (`RB0602`), and dead-end states with witness paths (`RB0603`).
 4. **Executable Gherkin (MDG) & BVA Test Synthesis**: Supports Markdown with Gherkin and `.feature` files (11 dialects), cross-validates `Examples:` rows against decision tables/state machines/types (`RB0806`/`RB0807`), compiles Cucumber Pickles JSON, and synthesizes positive, boundary-value (BVA), and `@negative` test vectors.
 5. **Backward Compatibility Checking (`rubicon compat`)**: Offline contravariant-input / covariant-output contract diffing against git refs (`--base main`) or spec files (`BC01`–`BC05`).
-6. **Deterministic Quality Gate & AI Agent Guardrails**: Compiles Markdown into tamper-proof `.meta` Quality Gates (`RULER` protection), binds decision tables to real CLI/JSON implementations via `Bind:`, and supports `--format human|agent|json|github|sarif`.
+6. **Deterministic Quality Gate, Contract Locks & Formally Verified Worker Loop**: Compiles Markdown into tamper-proof `.meta` Quality Gates (`RULER` protection), locks specs/tests/Lean 4 theorem statements into `rubicon.lock` (`rubicon lock`), pins git HEAD (`--pin`), verifies across the full spectrum (`Proof:` Lean 4 + `Property:` + `Review:` + `Human:` with `Schedule:` filtering and explicit `Skip:`), orchestrates AI coding agents in a bounded stuck-detected worker loop (`rubicon loop`), promotes task specs (`rubicon promote`), respects `.rubiconignore`, and streams NDJSON (`--format jsonl`).
 
 ## CLI Commands
 
 - `rubicon init [--lang en|ja]` — Generate a starter `spec.md` using every construct.
-- `rubicon check [paths...] [--strict] [--format human|agent|json|github|sarif] [--min-coverage N]` — Lint and formally prove specs.
+- `rubicon check [paths...] [--strict] [--pin] [--format human|agent|json|jsonl|github|sarif] [--min-coverage N]` — Lint and formally prove specs.
 - `rubicon build <spec> [--check] [-o path]` — Compile a deterministic `.meta` Quality Gate (or verify zero drift in CI).
-- `rubicon gate <spec> [--format ...] [--base ref]` — Check spec, build gate, and run the gate against the codebase.
+- `rubicon gate <spec> [--pin] [--lock] [--auto|--extended|--full] [--format ...|jsonl] [--base ref]` — Check spec, build gate, and run the gate + typed criteria against the codebase.
+- `rubicon loop <spec> [--worker cmd] [--prompt text] [--max-iterations N] [--stuck-threshold N] [--pin] [--no-lock] [--format ...|jsonl]` — Orchestrate any coding agent or script in a formally verified, tamper-proof loop.
+- `rubicon lock [paths...] [--check] [-o rubicon.lock]` — Generate or verify SHA-256 contract locks for specs, gates, locked test globs, and Lean 4 theorem statements.
+- `rubicon promote <spec> [-o out | --in-place] [--archive]` — Strip temporary worker front matter keys to promote a task spec into a permanent CI gate.
 - `rubicon emit <spec> --to ir|meta|gherkin|pickles|vectors|trace [--tags EXPR] [--synthesize]` — Emit structured views ("scenes").
 - `rubicon compat <spec> --base <git-ref> [--format human|agent|json|github|markdown]` — Check backward compatibility.
 - `rubicon explain [CODE] [--lang en|ja] [--markdown]` — Explain any rule.
@@ -32,7 +35,7 @@
 
 - [Writing Specs Guide (EN)](https://karamage.github.io/rubicon/guide.html)
 - [Writing Specs Guide (JA)](https://karamage.github.io/rubicon/ja/guide.html)
-- [All 57 Rules Reference (EN & JA)](https://karamage.github.io/rubicon/rules.html)
+- [All 60 Rules Reference (EN & JA)](https://karamage.github.io/rubicon/rules.html)
 - [IR JSON Schema (`rubicon.spec/v1`)](https://github.com/karamage/rubicon/blob/main/docs/ir-schema.json)
 - [GitHub Action (`karamage/rubicon@v0.1.1`)](https://github.com/karamage/rubicon/blob/main/action.yml)
 - [Claude Code Skill](https://github.com/karamage/rubicon/blob/main/.claude/skills/rubicon/SKILL.md)

@@ -48,7 +48,7 @@
     <!-- Step 2 -->
     <rect x="286" y="0" width="254" height="72" rx="10" fill="#ffffff" stroke="#dcd6c8" stroke-width="1.2"/>
     <text x="302" y="25" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#9e2a2b">02 · LINT + FORMAL PROOF</text>
-    <text x="302" y="45" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="13.5" font-weight="600" fill="#1b1a17">57 Rules &amp; Model Checking</text>
+    <text x="302" y="45" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="13.5" font-weight="600" fill="#1b1a17">60 Rules &amp; Model Checking</text>
     <text x="302" y="62" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#6b675e">exhaustive · deadlock-free · compat</text>
 
     <!-- Arrow 2 -->

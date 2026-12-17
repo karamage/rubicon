@@ -15,6 +15,8 @@ Run `rubicon init --lang en` (or `--lang ja`) for a starter file that uses every
 - [Scenarios and Markdown with Gherkin (MDG)](#scenarios-and-markdown-with-gherkin-mdg)
 - [Generative test vectors](#generative-test-vectors)
 - [Backward compatibility (`rubicon compat`)](#backward-compatibility-rubicon-compat)
+- [Worker loop, contract locks, and verification spectrum](#worker-loop-contract-locks-and-verification-spectrum)
+- [`.rubiconignore`](#rubiconignore)
 - [Raw meta-lang](#raw-meta-lang)
 - [Identifiers and Japanese labels](#identifiers-and-japanese-labels)
 - [Suppressing findings](#suppressing-findings)
@@ -35,6 +37,14 @@ protect: [tests/acceptance/**]   # extra files the implementer may not touch
 trace: [tests/**]       # default test globs for every requirement
 gate: gates/checkout.meta        # where `rubicon build` writes (default: <spec>.meta)
 disable: [RB0402]       # rules silenced for this file
+# Optional worker loop & review configuration (stripped by `rubicon promote`):
+worker: claude -p "$RUBICON_WORKER_PROMPT"   # worker shell command for `rubicon loop`
+worker_prompt: Implement the checkout logic  # managed prompt with automatic failure feedback
+worker_workdir: .                            # working directory for worker (default ".")
+worker_timeout: 3600                         # worker timeout in seconds (or `30m`, `1h`)
+max_iterations: 10                           # iteration cap (default 10)
+stuck_threshold: 3                           # consecutive identical failures before stuck (default 3)
+review_command: my-reviewer                  # default external CLI for `Review:` criteria
 ---
 ```
 
@@ -83,6 +93,13 @@ Write clauses as nested list items (or paragraphs right after the requirement) i
 | Depends | `Depends`, `See`, `Related` · `依存`, `関連`, `参照` | references, checked for existence |
 | Priority | `Priority`, `MoSCoW` · `優先度`, `重要度` | kept in the IR |
 | Bind | `Bind`, `Conformance` · `照合`, `実装照合` | tests the requirement's decision table against the implementation (see [Decision tables](#decision-tables)) |
+| Schedule | `Schedule` · `スケジュール`, `実行条件` | `always`, `heavy`, or `manual` (`RB0214` on invalid values) |
+| Skip | `Skip` · `スキップ`, `除外` | explicitly skips verification with a documented reason (shown as `[SKIP]`, never silent) |
+| Lock | `Lock`, `Locks` · `ロック`, `固定` | file globs hashed into `rubicon.lock` (`RB0216` on unsafe globs) |
+| Property | `Property`, `Property test` · `プロパティ`, `性質テスト` | property-based test command in backticks (optional `timeout 10m`) |
+| Proof | `Proof`, `Prover` · `証明`, `形式証明` | external formal proof target (`lean4 Module.theorem`, `RB0215`, auto-locked by theorem statement) |
+| Review | `Review`, `Agent review` · `レビュー` | independent external reviewer prompt (optional `` `cmd` `` prefix; defaults to `schedule: heavy`) |
+| Human | `Human`, `Manual check` · `目視確認`, `手動確認` | interactive `[y/n]` sign-off instruction (defaults to `schedule: manual`; fails non-interactively) |
 | Note | `Note`, `Example` · `備考`, `補足`, `例` | ignored by the checks |
 | Acceptance | `Acceptance`, `Scenario` · `受け入れ条件`, `シナリオ` | starts a scenario (see [Scenarios](#scenarios)) |
 
@@ -331,6 +348,46 @@ Compatibility follows contravariant-input / covariant-output contract rules:
 | `BC0505` | compatible | new requirement added |
 
 Exit codes: `0` backward-compatible, `1` breaking changes (or warnings with `--strict`), `2` usage/I/O/git error.
+
+## Worker loop, contract locks, and verification spectrum
+
+Combine Markdown specifications with deterministic orchestration (`rubicon loop`), cryptographic contract locks (`rubicon lock`), git pinning (`--pin`), and promotion (`rubicon promote`):
+
+```sh
+# 1. Lock the spec, generated gate, locked test globs, and Lean 4 theorem statements:
+rubicon lock specs/
+
+# 2. Iterate any AI agent or script until all checks pass (bounded + stuck-detected + tamper-proof):
+rubicon loop specs/checkout.md --pin --format jsonl
+
+# 3. Promote a completed worker spec to a permanent CI verify/gate spec:
+rubicon promote specs/checkout.md --output specs/checkout-ci.md --archive
+
+# 4. Run in CI (auto-filters heavy & manual criteria when CI=true):
+rubicon gate specs/checkout-ci.md --pin --lock --auto
+```
+
+Environment variables provided by rubicon:
+
+| Variable | Consumer | Contents |
+|---|---|---|
+| `RUBICON_WORKER_PROMPT` | Worker (when `worker_prompt` / `--prompt` set) | Base prompt plus `## Previous failures (iteration N)` on retries |
+| `RUBICON_WORKER_ITERATION` | Worker | 1-based current iteration number |
+| `RUBICON_WORKER_FAILURES_FILE` | Worker | Path to JSON file listing failing criteria and details |
+| `RUBICON_REVIEW_PROMPT` | External reviewer (`Review:`) | Requirement review prompt |
+| `RUBICON_REVIEW_SYSTEM_PROMPT` | External reviewer (`Review:`) | Instructions requiring a trailing ```` ```json\n{"pass": true/false}\n``` ```` verdict |
+
+## `.rubiconignore`
+
+Place a `.rubiconignore` file at the repository root (or inside a spec directory) to exclude paths from recursive discovery (`rubicon check`, `rubicon lock`). Supports `#` comments, `*`, `?`, `[abc]`, `[!abc]`, `[a-z]`, and `!` negation (last matching pattern wins):
+
+```gitignore
+# Exclude scratch and archived specs
+archive/
+wip/
+*.draft.md
+!important.draft.md
+```
 
 ## Raw meta-lang
 

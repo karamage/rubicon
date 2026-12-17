@@ -66,12 +66,49 @@ Decision table: exit
 - **COMPAT-001** `rubicon compat` MUST detect breaking contract changes and accept additive backward-compatible changes.
   - Verify: `run "cargo test --quiet --test cli compat_detects_breaking_and_non_breaking_changes" timeout 10m`
 
+## Worker loop, contract locks, and verification spectrum
+
+- **LOOP-001** The worker-loop orchestrator MUST move only along these state transitions, with absorbing terminal states and no skipped verification.
+  - Verify: `run "cargo test --quiet --lib state_machine::" timeout 10m`
+
+```mermaid
+stateDiagram-v2
+    [*] --> Ready
+    Ready --> WorkerRunning : start
+    Ready --> IntegrityViolation : tamper
+    WorkerRunning --> Verifying : worker_done
+    WorkerRunning --> IntegrityViolation : tamper
+    Verifying --> Passed : all_passed
+    Verifying --> WorkerRunning : retry
+    Verifying --> Stuck : stuck
+    Verifying --> MaxIterationsReached : max_iterations
+    Verifying --> IntegrityViolation : tamper
+    Passed --> [*]
+    Stuck --> [*]
+    MaxIterationsReached --> [*]
+    IntegrityViolation --> [*]
+```
+
+- **LOOP-002** `rubicon loop` MUST iterate with failure feedback, detect stuck loops and iteration limits, and abort on mid-run contract tampering.
+  - Verify: `run "cargo test --quiet --test cli -- worker_loop_iterates_with_feedback_and_passes worker_loop_detects_stuck_and_max_iterations worker_loop_aborts_on_contract_lock_or_spec_tampering" timeout 10m`
+- **LOCK-001** `rubicon lock` MUST generate deterministic SHA-256 locks for specs, globs, and Lean 4 theorem statements.
+  - Verify: `run "cargo test --quiet --test cli contract_lock_is_deterministic_and_verifies_files_and_theorems" timeout 10m`
+- **PIN-001** `--pin` MUST reject untracked or uncommitted specs.
+  - Verify: `run "cargo test --quiet --test cli git_pin_rejects_uncommitted_and_untracked_specs" timeout 10m`
+- **PROM-001** `rubicon promote` MUST strip worker front matter keys while preserving the Markdown specification.
+  - Verify: `run "cargo test --quiet --test cli promote_strips_worker_keys_and_archives_original" timeout 10m`
+- **SCHED-001** Schedules (`always`, `heavy`, `manual`), explicit `Skip:`, `Property:`, `Review:`, and `Human:` criteria MUST execute according to context.
+  - Verify: `run "cargo test --quiet --test cli schedules_explicit_skips_property_review_and_human_criteria" timeout 10m`
+- **IGN-001** `.rubiconignore` MUST filter recursive spec discovery with fnmatch globs and `!` negation.
+  - Verify: `run "cargo test --quiet --test cli rubiconignore_excludes_and_negates_specs_during_discovery" timeout 10m`
+
 ## Examples
 
 - **EX-001** The committed Gates of the examples MUST match their specs.
   - Verify: `run "cargo run --quiet -- build examples/checkout/spec.md --check" timeout 5m`
   - Verify: `run "cargo run --quiet -- build examples/checkout-en/spec.md --check" timeout 5m`
   - Verify: `run "cargo run --quiet -- build examples/contract-bdd/spec.md --check" timeout 5m`
+  - Verify: `run "cargo run --quiet -- build examples/worker-loop/spec.md --check" timeout 5m`
   - Hint: run `rubicon build` on the example and commit the result
 - **EX-002** The flawed examples MUST fail with findings.
   - Verify: `run "cargo run --quiet -- check examples/broken/spec.md" timeout 5m expect exit 1`

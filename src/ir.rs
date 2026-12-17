@@ -43,6 +43,83 @@ pub struct SourceInfo {
     pub lines: usize,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Schedule {
+    /// Runs everywhere: CI, pre-push hooks, local dev (`--auto`, `--extended`, `--full`).
+    Always,
+    /// Resource-heavy (e.g. independent agent review): skipped in `--auto`, included in `--extended` and `--full`.
+    Heavy,
+    /// Interactive / manual sign-off: skipped in `--auto` and `--extended`, included in `--full`.
+    Manual,
+}
+
+impl Schedule {
+    pub fn parse(s: &str) -> Option<Self> {
+        match s.trim().to_lowercase().as_str() {
+            "always" | "常時" => Some(Schedule::Always),
+            "heavy" | "拡張" => Some(Schedule::Heavy),
+            "manual" | "手動" => Some(Schedule::Manual),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Schedule::Always => "always",
+            Schedule::Heavy => "heavy",
+            Schedule::Manual => "manual",
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct WorkerSpec {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub command: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prompt: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub workdir: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub timeout_secs: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_iterations: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stuck_threshold: Option<usize>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct ProofRef {
+    pub prover: String,
+    pub target: String,
+    pub line: usize,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct PropertyCheck {
+    pub command: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub timeout_secs: Option<u64>,
+    pub line: usize,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct ReviewCriterion {
+    pub prompt: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub command: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub timeout_secs: Option<u64>,
+    pub line: usize,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct HumanCriterion {
+    pub instruction: String,
+    pub line: usize,
+}
+
 #[derive(Clone, Debug, Serialize)]
 pub struct SpecMeta {
     /// meta-lang `spec` name.
@@ -62,6 +139,12 @@ pub struct SpecMeta {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub gate: Option<String>,
     pub disable: Vec<String>,
+    /// Optional worker-loop configuration (`rubicon loop`, stripped by `rubicon promote`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub worker: Option<WorkerSpec>,
+    /// Default external reviewer shell command for `Review:` criteria.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub review_command: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -167,6 +250,27 @@ pub struct Requirement {
     /// against the implementation.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub binds: Vec<String>,
+    /// Explicit execution schedule override (`always`, `heavy`, `manual`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub schedule: Option<Schedule>,
+    /// Explicit documented skip reason (never silent).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub skip: Option<String>,
+    /// Contract lock glob patterns (`Lock:`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub locks: Vec<String>,
+    /// Property-based test commands (`Property:`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub properties: Vec<PropertyCheck>,
+    /// External formal proof targets (`Proof:`, e.g. `lean4 Module.theorem`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub proofs: Vec<ProofRef>,
+    /// Independent external agent review prompts (`Review:`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub reviews: Vec<ReviewCriterion>,
+    /// Interactive human sign-off instructions (`Human:`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub humans: Vec<HumanCriterion>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub checks: Vec<usize>,
     #[serde(skip_serializing_if = "Vec::is_empty")]

@@ -81,6 +81,23 @@
           "items": {
             "type": "string"
           }
+        },
+        "worker": {
+          "type": "object",
+          "description": "Optional worker-loop orchestration configuration (`rubicon loop`, stripped by `rubicon promote`).",
+          "properties": {
+            "command": { "type": "string" },
+            "prompt": { "type": "string" },
+            "workdir": { "type": "string" },
+            "timeout_secs": { "type": "integer", "minimum": 1 },
+            "max_iterations": { "type": "integer", "minimum": 1 },
+            "stuck_threshold": { "type": "integer", "minimum": 1 }
+          },
+          "additionalProperties": false
+        },
+        "review_command": {
+          "type": "string",
+          "description": "Default external reviewer shell command for `Review:` criteria."
         }
       },
       "required": [
@@ -588,6 +605,71 @@
           "items": {
             "type": "string",
             "description": "meta-lang bind target that tests the requirement's decision tables against the implementation"
+          }
+        },
+        "schedule": {
+          "enum": ["always", "heavy", "manual"],
+          "description": "Execution schedule override for this requirement's criteria."
+        },
+        "skip": {
+          "type": "string",
+          "description": "Explicit documented skip reason (never silent)."
+        },
+        "locks": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Glob patterns hashed into `rubicon.lock`."
+        },
+        "properties": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "command": { "type": "string" },
+              "timeout_secs": { "type": "integer", "minimum": 1 },
+              "line": { "type": "integer", "minimum": 1 }
+            },
+            "required": ["command", "line"],
+            "additionalProperties": false
+          }
+        },
+        "proofs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "prover": { "type": "string" },
+              "target": { "type": "string" },
+              "line": { "type": "integer", "minimum": 1 }
+            },
+            "required": ["prover", "target", "line"],
+            "additionalProperties": false
+          }
+        },
+        "reviews": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "prompt": { "type": "string" },
+              "command": { "type": "string" },
+              "timeout_secs": { "type": "integer", "minimum": 1 },
+              "line": { "type": "integer", "minimum": 1 }
+            },
+            "required": ["prompt", "line"],
+            "additionalProperties": false
+          }
+        },
+        "humans": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "instruction": { "type": "string" },
+              "line": { "type": "integer", "minimum": 1 }
+            },
+            "required": ["instruction", "line"],
+            "additionalProperties": false
           }
         },
         "checks": {
