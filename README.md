@@ -28,6 +28,7 @@
   <a href="#backward-compatibility-rubicon-compat">Compat Check</a> ·
   <a href="#how-rubicon-compares">Comparison</a> ·
   <a href="#with-coding-agents">AI Agents</a> ·
+  <a href="#in-an-editor-prose-studio">Editor</a> ·
   <a href="docs/ir-schema.json">IR Schema</a>
 </p>
 
@@ -316,6 +317,24 @@ Works with **Claude Code**, **Cursor**, **Codex**, and **Gemini CLI**. The artic
 
 A [Claude Code skill](.claude/skills/rubicon/SKILL.md) is included. Copy it into your project so the agent runs `rubicon check` after it edits a spec and `rubicon gate` before it reports done.
 
+## In an editor: Prose Studio
+
+If you would rather see findings while you type, use **Prose Studio** in [CC Harness Studio](https://github.com/karamage/cc-harness-studio), a free macOS app. It runs the same rubicon engine in-process on every keystroke, offline and without an LLM, and shows each finding on its line.
+
+<p align="center">
+  <a href="https://github.com/karamage/cc-harness-studio#8-prose-studio--a-logic-checker-for-the-markdown-specs-you-already-write">
+    <img src="site/assets/prose-studio.webp" alt="Prose Studio in CC Harness Studio: a Japanese Markdown spec whose discount table misses the input (Team, -) and has two rows that disagree on (Pro, 12), with an Add rows button and an evaluator" width="880">
+  </a>
+  <br>
+  <sub>The discount table from the demo above, written in Japanese. Add rows inserts the missing case as <code>TBD</code>, and rubicon keeps reporting it until someone decides.</sub>
+</p>
+
+- **Findings and quick fixes in the editor**: each finding shows its rule code and reason, and safe fixes (insert the policy line, unify a term, uppercase a modal, silence one line) take one click.
+- **Tables and machines you can inspect**: an evaluator answers "what does the table say for `(Pro, 12)`?", and state machines are drawn with unreachable states and dead ends marked, plus a step-through simulator.
+- **From the draft to the gate**: a coverage ring, traceability matrix and logic graph show which MUSTs are unchecked. You can compare the buffer with `HEAD` or any revision, compile the gate, or generate a Claude Code `Stop` hook and a GitHub Actions workflow.
+
+[Download CC Harness Studio](https://github.com/karamage/cc-harness-studio/releases/latest) (macOS 13+, Apple silicon or Intel; Prose Studio is included from v0.3.0) · [Read about Prose Studio](https://github.com/karamage/cc-harness-studio#8-prose-studio--a-logic-checker-for-the-markdown-specs-you-already-write)
+
 ## Suppressing findings
 
 ```markdown
@@ -347,6 +366,7 @@ rubicon parses with [pulldown-cmark](https://github.com/pulldown-cmark/pulldown-
 ## Related projects
 
 - [meta-lang](https://github.com/karamage/meta-lang) — the formal specification language and Quality Gate engine embedded inside rubicon.
+- [CC Harness Studio](https://github.com/karamage/cc-harness-studio) — a macOS studio for coding-agent harnesses. Its Prose Studio view embeds rubicon as a live spec editor.
 
 ## Contributing
 

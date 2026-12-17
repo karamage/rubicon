@@ -36,3 +36,4 @@
 - [IR JSON Schema (`rubicon.spec/v1`)](https://github.com/karamage/rubicon/blob/main/docs/ir-schema.json)
 - [GitHub Action (`karamage/rubicon@v0.1.1`)](https://github.com/karamage/rubicon/blob/main/action.yml)
 - [Claude Code Skill](https://github.com/karamage/rubicon/blob/main/.claude/skills/rubicon/SKILL.md)
+- [Prose Studio in CC Harness Studio](https://github.com/karamage/cc-harness-studio#8-prose-studio--a-logic-checker-for-the-markdown-specs-you-already-write) — a free macOS editor that runs rubicon in-process on every keystroke (inline findings, quick fixes, one-click decision-table gap closing, state-machine diagrams, coverage, compat, gate).

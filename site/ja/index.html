@@ -119,6 +119,7 @@
       <a href="../rules.html">57ルール検索</a>
       <a href="#compare">比較</a>
       <a href="#ai-agents">AIエージェント</a>
+      <a href="#editor">エディタ</a>
     </nav>
     <div class="nav-actions">
       <a class="pill-btn" href="../" lang="en" hreflang="en">English</a>
@@ -385,6 +386,46 @@ jobs:
     </div>
   </section>
 
+  <section id="editor">
+    <div class="container">
+      <h2>エディタで書くなら：CC Harness Studio の Prose Studio</h2>
+      <p class="section-intro">
+        CI やエージェントからは CLI を使います。仕様書を書いている最中は、<a href="https://github.com/karamage/cc-harness-studio">CC Harness Studio</a> の <strong>Prose Studio</strong> が同じ rubicon のエンジンをプロセス内で動かし、1文字入力するたびに検査します。オフラインで動き、LLM は呼びません。指摘はすべて原因の行に表示されます。
+      </p>
+
+      <figure class="demo-figure studio-figure">
+        <img src="../assets/prose-studio.webp" alt="CC Harness Studio の Prose Studio。日本語の Markdown 仕様書の割引率の判定表に、(チーム, -) の抜けと (プロ, 12) で食い違う2行が表示され、「行を追加」ボタンと評価器が並んでいる" width="1440" height="693" loading="lazy">
+        <figcaption class="demo-caption">
+          上の CLI デモと同じ割引率の判定表を、日本語で書いて Prose Studio で開いたところです。<code>(チーム, -)</code> の抜けと <code>(プロ, 12)</code> の重なりがエディタ上に表示されます。「行を追加」を押すと抜けていた入力が <code>未定</code> の行として挿入され、値が決まるまで rubicon が指摘を出し続けます。
+        </figcaption>
+      </figure>
+
+      <div class="cards-grid">
+        <div class="card">
+          <span class="card-tag">57ルール · クイックフィックス</span>
+          <h3>指摘をエディタ上に表示</h3>
+          <p>指摘ごとにルールのコードと理由を表示します。安全に直せるものはワンクリックで修正できます。方針の1行を挿入する、用語を全体で統一する、助動詞を大文字にする、その行だけ指摘を抑制する、といった修正です。</p>
+        </div>
+        <div class="card">
+          <span class="card-tag">RB05 · RB06</span>
+          <h3>判定表と状態機械を確かめる</h3>
+          <p>評価器に <code>(プロ, 12)</code> のような入力を入れると、判定表が返す値と該当する行がわかります。状態機械は図で表示され、到達不能な状態と行き止まりに印が付きます。シミュレータで遷移を1つずつ追うこともできます。</p>
+        </div>
+        <div class="card">
+          <span class="card-tag">カバレッジ · 互換性 · ゲート</span>
+          <h3>下書きからゲートまで</h3>
+          <p>カバレッジのリング、トレーサビリティ表、論理グラフで、検査のない MUST がどれかを確認できます。編集中の内容を <code>HEAD</code> や任意のリビジョンと比べたり、ゲートをコンパイルしたり、Claude Code の <code>Stop</code> フックや GitHub Actions のワークフローを生成したりできます。</p>
+        </div>
+      </div>
+
+      <div class="cta-row studio-cta">
+        <a class="btn-primary" href="https://github.com/karamage/cc-harness-studio/releases/latest" rel="noopener">CC Harness Studio をダウンロード（macOS）</a>
+        <a class="btn-secondary" href="https://github.com/karamage/cc-harness-studio/blob/main/README.ja.md#8-prose-studiomarkdown-仕様書の論理検査" rel="noopener">Prose Studio の紹介を読む</a>
+      </div>
+      <p class="studio-note">CC Harness Studio は MIT ライセンスで無料です。macOS 13 以降（Apple シリコン・Intel）で動き、Prose Studio は v0.3.0 から入っています。</p>
+    </div>
+  </section>
+
   <section id="compare">
     <div class="container">
       <h2>他ツールとの比較</h2>
@@ -506,6 +547,7 @@ jobs:
       <a href="../">English</a>
       <a href="https://github.com/karamage/rubicon">GitHub</a>
       <a href="https://github.com/karamage/rubicon/blob/main/docs/ir-schema.json">IRスキーマ</a>
+      <a href="https://github.com/karamage/cc-harness-studio">CC Harness Studio</a>
       <a href="../llms.txt">llms.txt</a>
     </nav>
   </div>

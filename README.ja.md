@@ -27,7 +27,8 @@
   <a href="#gherkinmdg具体例の契約照合テストベクタ自動生成">Gherkin / MDG</a> ·
   <a href="#後方互換性チェックrubicon-compat">後方互換チェック</a> ·
   <a href="#他ツールとの比較">他ツールとの比較</a> ·
-  <a href="#コーディングエージェントと使う">AIエージェント連携</a>
+  <a href="#コーディングエージェントと使う">AIエージェント連携</a> ·
+  <a href="#エディタで使うprose-studio">エディタ</a>
 </p>
 
 # rubicon
@@ -319,6 +320,24 @@ jobs:
 
 [Claude Code用のスキル](.claude/skills/rubicon/SKILL.md)を同梱しています。プロジェクトにコピーすると、エージェントは仕様を編集したら `rubicon check` を、作業完了を報告する前に `rubicon gate` を実行するようになります。
 
+## エディタで使う（Prose Studio）
+
+書きながら指摘を見たい場合は、macOS 用の無料アプリ [CC Harness Studio](https://github.com/karamage/cc-harness-studio) に入っている **Prose Studio** を使えます。同じ rubicon のエンジンをプロセス内で動かし、1文字入力するたびに検査します。オフラインで動き、LLM は使いません。指摘はそれぞれの行に表示されます。
+
+<p align="center">
+  <a href="https://github.com/karamage/cc-harness-studio/blob/main/README.ja.md#8-prose-studiomarkdown-仕様書の論理検査">
+    <img src="site/assets/prose-studio.webp" alt="CC Harness Studio の Prose Studio。日本語の Markdown 仕様書の割引率の判定表に、(チーム, -) の抜けと (プロ, 12) で食い違う2行が表示され、「行を追加」ボタンと評価器が並んでいる" width="880">
+  </a>
+  <br>
+  <sub>上のデモと同じ割引率の判定表。「行を追加」で抜けていた入力を <code>未定</code> の行として挿入し、値が決まるまで rubicon が指摘を出し続けます。</sub>
+</p>
+
+- **指摘とクイックフィックスをエディタ上に表示**：指摘ごとにルールのコードと理由を表示します。方針の1行の挿入、用語の統一、助動詞の大文字化、その行だけの抑制など、安全に直せるものはワンクリックで修正できます。
+- **判定表と状態機械を確かめる**：評価器に `(プロ, 12)` のような入力を入れると、判定表が返す値がわかります。状態機械は図で表示され、到達不能な状態と行き止まりに印が付きます。シミュレータで遷移を1つずつ追うこともできます。
+- **下書きからゲートまで**：カバレッジのリング、トレーサビリティ表、論理グラフで、検査のない MUST を確認できます。編集中の内容を `HEAD` や任意のリビジョンと比べたり、ゲートをコンパイルしたり、Claude Code の `Stop` フックや GitHub Actions のワークフローを生成したりできます。
+
+[CC Harness Studio をダウンロード](https://github.com/karamage/cc-harness-studio/releases/latest)（macOS 13 以降、Apple シリコン・Intel。Prose Studio は v0.3.0 から） · [Prose Studio の紹介を読む](https://github.com/karamage/cc-harness-studio/blob/main/README.ja.md#8-prose-studiomarkdown-仕様書の論理検査)
+
 ## 指摘の抑制
 
 ```markdown
@@ -351,6 +370,7 @@ Markdownの解析には[pulldown-cmark](https://github.com/pulldown-cmark/pulldo
 ## 関連プロジェクト
 
 - [meta-lang](https://github.com/karamage/meta-lang) — rubiconの内部に組み込まれている形式仕様言語およびQuality Gateエンジン。
+- [CC Harness Studio](https://github.com/karamage/cc-harness-studio) — コーディングエージェントのハーネスを設計・検証する macOS アプリ。Prose Studio の画面に rubicon を組み込み、仕様書をリアルタイムに検査するエディタとして使えます。
 
 ## 開発に参加する
 

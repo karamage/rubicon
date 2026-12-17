@@ -118,6 +118,7 @@
       <a href="rules.html">57 Rules</a>
       <a href="#compare">Compare</a>
       <a href="#ai-agents">AI Agents</a>
+      <a href="#editor">Editor</a>
     </nav>
     <div class="nav-actions">
       <a class="pill-btn" href="ja/" lang="ja" hreflang="ja">日本語</a>
@@ -384,6 +385,46 @@ jobs:
     </div>
   </section>
 
+  <section id="editor">
+    <div class="container">
+      <h2>Prefer an editor? rubicon runs inside CC Harness Studio</h2>
+      <p class="section-intro">
+        The CLI is what CI and agents run. While you write, <strong>Prose Studio</strong> in <a href="https://github.com/karamage/cc-harness-studio">CC Harness Studio</a> runs the same rubicon engine in-process on every keystroke. It works offline and calls no LLM, and every finding points at the line that caused it.
+      </p>
+
+      <figure class="demo-figure studio-figure">
+        <img src="assets/prose-studio.webp" alt="Prose Studio in CC Harness Studio: a Japanese Markdown spec whose discount table misses the input (Team, -) and has two rows that disagree on (Pro, 12), with an Add rows button and an evaluator" width="1440" height="693" loading="lazy">
+        <figcaption class="demo-caption">
+          The discount table from the CLI demo above, written in Japanese and opened in Prose Studio. The missing <code>(Team, -)</code> case and the overlap on <code>(Pro, 12)</code> are marked in the editor. <strong>Add rows</strong> inserts the missing case as <code>TBD</code>, and rubicon keeps reporting it until someone decides the value.
+        </figcaption>
+      </figure>
+
+      <div class="cards-grid">
+        <div class="card">
+          <span class="card-tag">57 rules · quick fixes</span>
+          <h3>Findings in the editor</h3>
+          <p>Each finding shows its code and the reason. When a fix is safe, one click applies it: insert the policy line, unify a term everywhere, uppercase a modal, or silence one line.</p>
+        </div>
+        <div class="card">
+          <span class="card-tag">RB05 · RB06</span>
+          <h3>Tables and machines you can inspect</h3>
+          <p>An evaluator answers “what does the table say for <code>(Pro, 12)</code>?”. State machines are drawn as diagrams with unreachable states and dead ends marked, and a simulator steps through the transitions.</p>
+        </div>
+        <div class="card">
+          <span class="card-tag">Coverage · compat · gate</span>
+          <h3>From the draft to the gate</h3>
+          <p>A coverage ring, a traceability matrix and a logic graph show which MUSTs are unchecked. Compare the buffer with <code>HEAD</code> or any revision, compile the gate, or generate a Claude Code <code>Stop</code> hook and a GitHub Actions workflow.</p>
+        </div>
+      </div>
+
+      <div class="cta-row studio-cta">
+        <a class="btn-primary" href="https://github.com/karamage/cc-harness-studio/releases/latest" rel="noopener">Download CC Harness Studio for macOS</a>
+        <a class="btn-secondary" href="https://github.com/karamage/cc-harness-studio#8-prose-studio--a-logic-checker-for-the-markdown-specs-you-already-write" rel="noopener">Read about Prose Studio</a>
+      </div>
+      <p class="studio-note">CC Harness Studio is free and MIT-licensed. It needs macOS 13 or later (Apple silicon or Intel), and Prose Studio is included from v0.3.0.</p>
+    </div>
+  </section>
+
   <section id="compare">
     <div class="container">
       <h2>How rubicon compares</h2>
@@ -505,6 +546,7 @@ jobs:
       <a href="ja/">日本語</a>
       <a href="https://github.com/karamage/rubicon">GitHub</a>
       <a href="https://github.com/karamage/rubicon/blob/main/docs/ir-schema.json">IR Schema</a>
+      <a href="https://github.com/karamage/cc-harness-studio">CC Harness Studio</a>
       <a href="llms.txt">llms.txt</a>
     </nav>
   </div>

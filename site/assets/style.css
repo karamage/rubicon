@@ -623,3 +623,8 @@ details.faq-item p { margin: 12px 0 0; color: var(--muted); font-size: 0.95rem; 
   .split-grid, .rule-examples { grid-template-columns: 1fr; }
   .nav-links { display: none; }
 }
+
+/* Editor (Prose Studio in CC Harness Studio) */
+.studio-figure { margin: 0 0 22px; }
+.studio-cta { margin: 24px 0 10px; }
+.studio-note { margin: 0; color: var(--muted); font-size: 0.9rem; }
