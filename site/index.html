@@ -41,7 +41,7 @@
       "name": "rubicon",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "macOS, Linux, Windows",
-      "softwareVersion": "0.1.1",
+      "softwareVersion": "0.2.0",
       "license": "https://opensource.org/licenses/MIT",
       "url": "https://karamage.github.io/rubicon/",
       "codeRepository": "https://github.com/karamage/rubicon",
@@ -341,17 +341,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - uses: karamage/rubicon@v0.1.1
+      - uses: karamage/rubicon@v0.2.0
         with:
           args: check specs/ --format github --strict
-      - uses: karamage/rubicon@v0.1.1
+      - uses: karamage/rubicon@v0.2.0
         with:
           args: build specs/checkout.md --check
-      - uses: karamage/rubicon@v0.1.1
+      - uses: karamage/rubicon@v0.2.0
         if: github.event_name == 'pull_request'
         with:
           args: compat specs/checkout.md --base origin/${{ github.base_ref }} --format github</code></pre>
-            <button class="copy-btn" type="button" data-copy="- uses: karamage/rubicon@v0.1.1&#10;  with:&#10;    args: check specs/ --format github --strict">Copy</button>
+            <button class="copy-btn" type="button" data-copy="- uses: karamage/rubicon@v0.2.0&#10;  with:&#10;    args: check specs/ --format github --strict">Copy</button>
           </div>
         </div>
       </div>
