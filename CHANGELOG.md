@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). The IR schema `rubicon.spec/v1` and
 the rule codes are part of the public interface.
 
-## [Unreleased]
+## [0.3.0] - 2026-12-30
 
 ### Added
 
@@ -13,6 +13,7 @@ the rule codes are part of the public interface.
 - **Undefined events** (`RB0608`, note): state and event combinations with no transition are listed until `Otherwise: reject` or `Otherwise: ignore` (`それ以外: 拒否` / `無視`) closes them. The IR gains `machines[].otherwise`, and negative test vectors expect the declared behavior.
 - **Mutation testing (`rubicon mutate`)**: moves boundaries, changes outputs and deletes transitions, and lists the changes that no `Bind:` vector, example, requirement or proof notices. `Bind:` commands run once per invocation, not once per change.
 - `Bind:` on a requirement with a state machine tests the machine against the implementation. It was silently ignored before.
+- **Browser playground** on the [documentation site](https://karamage.github.io/rubicon/): the analyzer compiled to WebAssembly checks a spec in the page, in English and Japanese, without sending it anywhere.
 - The catalogue now has **63 rules**.
 
 ### Changed

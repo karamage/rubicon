@@ -434,16 +434,16 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
-      - uses: karamage/rubicon@v0.2.0
+      - uses: karamage/rubicon@v0.3.0
         with:
           args: check specs/ --pin --format github --strict
-      - uses: karamage/rubicon@v0.2.0
+      - uses: karamage/rubicon@v0.3.0
         with:
           args: lock --check
-      - uses: karamage/rubicon@v0.2.0
+      - uses: karamage/rubicon@v0.3.0
         with:
           args: build specs/checkout.md --check   # the committed gate must match the spec
-      - uses: karamage/rubicon@v0.2.0
+      - uses: karamage/rubicon@v0.3.0
         if: github.event_name == 'pull_request'
         with:
           args: compat specs/checkout.md --base origin/${{ github.base_ref }} --format github
