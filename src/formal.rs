@@ -9,9 +9,10 @@ use std::path::Path;
 use meta_lang::diag::{Severity as MSeverity, Source};
 
 use crate::diag::{Diagnostic, Lang, Severity};
-use crate::extract::constraint;
+use crate::extract::{constraint, mentions_model, refers_to_model, Sentence};
 use crate::ident;
 use crate::ir::*;
+use crate::lexicon::Strength;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Owner {
@@ -93,7 +94,7 @@ pub fn quote(s: &str) -> String {
     o
 }
 
-fn pattern(p: &Pattern) -> String {
+pub(crate) fn pattern(p: &Pattern) -> String {
     match p {
         Pattern::Any => "_".into(),
         Pattern::Int { value } => value.to_string(),
@@ -192,7 +193,30 @@ fn emit_decision(e: &mut Emitter, d: &Decision, index: usize, binds: &[String]) 
     }
 }
 
-fn emit_machine(e: &mut Emitter, m: &Machine, index: usize) {
+/// The meta-lang actions of a machine and the transitions each one stands for.
+/// One action per event; an event with several targets from one state (guarded)
+/// is split into one action per transition.
+pub(crate) fn machine_actions(m: &Machine) -> Vec<(String, Vec<usize>)> {
+    let mut events: Vec<&str> = Vec::new();
+    for t in &m.transitions {
+        if !events.contains(&t.event_ident.as_str()) {
+            events.push(&t.event_ident);
+        }
+    }
+    let mut out = Vec::new();
+    for ev in events {
+        let rows: Vec<usize> = (0..m.transitions.len()).filter(|&i| m.transitions[i].event_ident == ev).collect();
+        let froms: HashSet<&str> = rows.iter().map(|&i| m.transitions[i].from.as_str()).collect();
+        if froms.len() == rows.len() {
+            out.push((ev.to_string(), rows));
+        } else {
+            out.extend(rows.into_iter().enumerate().map(|(k, i)| (format!("{ev}_{}", k + 1), vec![i])));
+        }
+    }
+    out
+}
+
+fn emit_machine(e: &mut Emitter, m: &Machine, index: usize, binds: &[String]) {
     let owner = |state: Option<usize>, transition: Option<usize>| Owner::Machine { index, state, transition };
     e.line(&format!("// {} — {}:{}", m.name, m.source, m.line), m.line, owner(None, None));
     e.line(&format!("machine {} {{", m.ident), m.line, owner(None, None));
@@ -220,65 +244,39 @@ fn emit_machine(e: &mut Emitter, m: &Machine, index: usize) {
             .unwrap_or(m.line);
         e.line(&format!("reachable Reach_{} {{ status == {} }}", s.ident, s.ident), line, owner(Some(si), None));
     }
-    // Group transitions by event; split an event into one action per row when
-    // a state has several targets for it (guarded nondeterminism).
-    let mut events: Vec<&str> = Vec::new();
-    for t in &m.transitions {
-        if !events.contains(&t.event_ident.as_str()) {
-            events.push(&t.event_ident);
-        }
-    }
-    for ev in events {
-        let rows: Vec<(usize, &Transition)> = m.transitions.iter().enumerate().filter(|(_, t)| t.event_ident == ev).collect();
-        let mut froms: Vec<&str> = Vec::new();
-        let mut nondet = false;
-        for (_, t) in &rows {
-            if froms.contains(&t.from.as_str()) {
-                nondet = true;
-            }
-            froms.push(&t.from);
-        }
-        let groups: Vec<Vec<(usize, &Transition)>> = if nondet {
-            rows.iter().map(|r| vec![*r]).collect()
+    for (name, rows) in machine_actions(m) {
+        let g: Vec<&Transition> = rows.iter().map(|&i| &m.transitions[i]).collect();
+        let (ti, t0) = (rows[0], g[0]);
+        let line = t0.line;
+        let fs: Vec<&str> = g.iter().map(|t| t.from.as_str()).collect();
+        let guard = if fs.len() == 1 {
+            format!("status == {}", fs[0])
         } else {
-            vec![rows.clone()]
+            format!("status in [{}]", fs.join(", "))
         };
-        for (gi, g) in groups.iter().enumerate() {
-            let name = if groups.len() == 1 { ev.to_string() } else { format!("{ev}_{}", gi + 1) };
-            let (ti, t0) = g[0];
-            let line = t0.line;
-            let mut fs: Vec<&str> = Vec::new();
-            for (_, t) in g {
-                if !fs.contains(&t.from.as_str()) {
-                    fs.push(&t.from);
-                }
-            }
-            let guard = if fs.len() == 1 {
-                format!("status == {}", fs[0])
-            } else {
-                format!("status in [{}]", fs.join(", "))
-            };
-            let targets: HashSet<&str> = g.iter().map(|(_, t)| t.to.as_str()).collect();
-            let step = if targets.len() == 1 {
-                format!("status = {}", t0.to)
-            } else {
-                let arms: Vec<String> = g.iter().map(|(_, t)| format!("{} => {}", t.from, t.to)).collect();
-                format!("status = match status {{ {}, _ => status }}", arms.join(", "))
-            };
-            let comment = match &t0.guard {
-                Some(gd) if g.len() == 1 => format!("  // {}: {gd}", t0.event),
-                _ => format!("  // {}", t0.event),
-            };
-            e.line(&format!("fair action {name}() {{{comment}"), line, owner(None, Some(ti)));
-            e.indent += 1;
-            e.line(&format!("require {guard}"), line, owner(None, Some(ti)));
-            e.line(&format!("step {{ {step} }}"), line, owner(None, Some(ti)));
-            e.indent -= 1;
-            e.line("}", line, owner(None, Some(ti)));
-        }
+        let targets: HashSet<&str> = g.iter().map(|t| t.to.as_str()).collect();
+        let step = if targets.len() == 1 {
+            format!("status = {}", t0.to)
+        } else {
+            let arms: Vec<String> = g.iter().map(|t| format!("{} => {}", t.from, t.to)).collect();
+            format!("status = match status {{ {}, _ => status }}", arms.join(", "))
+        };
+        let comment = match &t0.guard {
+            Some(gd) if g.len() == 1 => format!("  // {}: {gd}", t0.event),
+            _ => format!("  // {}", t0.event),
+        };
+        e.line(&format!("fair action {name}() {{{comment}"), line, owner(None, Some(ti)));
+        e.indent += 1;
+        e.line(&format!("require {guard}"), line, owner(None, Some(ti)));
+        e.line(&format!("step {{ {step} }}"), line, owner(None, Some(ti)));
+        e.indent -= 1;
+        e.line("}", line, owner(None, Some(ti)));
     }
     let depth = m.states.len() + 2;
     e.line(&format!("verify {{ depth {depth}  deadlocks true }}"), m.line, owner(None, None));
+    for b in binds {
+        e.line(&format!("bind {b}"), m.line, owner(None, None));
+    }
     e.indent -= 1;
     e.line("}", m.line, owner(None, None));
 }
@@ -518,12 +516,15 @@ pub fn generate(spec: &Spec) -> Generated {
                 }
             }
         }
+        // `Bind:` answers for the requirement's table, or for its state machine
+        // when there is no table it could answer for.
+        let bound_table = ds.iter().any(|&i| spec.decisions[i].outputs.len() == 1);
         for i in ds {
             emit_decision(&mut e, &spec.decisions[i], i, &r.binds);
             placed_d.insert(i);
         }
         for i in ms {
-            emit_machine(&mut e, &spec.machines[i], i);
+            emit_machine(&mut e, &spec.machines[i], i, if bound_table { &[] } else { &r.binds });
             placed_m.insert(i);
         }
         e.indent -= 1;
@@ -538,7 +539,25 @@ pub fn generate(spec: &Spec) -> Generated {
     for (i, m) in spec.machines.iter().enumerate() {
         if !placed_m.contains(&i) && machine_emittable(m) {
             e.blank();
-            emit_machine(&mut e, m, i);
+            emit_machine(&mut e, m, i, &[]);
+        }
+    }
+    // Decided by `rubicon check` against a model above; there is nothing to run.
+    let (decided, unverified): (Vec<&Requirement>, Vec<&Requirement>) = unverified.into_iter().partition(|r| r.verification == Verification::Proved);
+    if !decided.is_empty() {
+        e.blank();
+        e.line("// Requirements proved against the models in this spec:", 0, Owner::Header);
+        for r in decided {
+            e.line(
+                &format!(
+                    "//   {} [{}] {}",
+                    r.id,
+                    crate::extract::strength_label(r.strength),
+                    first_sentence(if r.text.is_empty() { r.title.as_deref().unwrap_or("") } else { &r.text }, 60)
+                ),
+                r.line,
+                Owner::Requirement(spec.requirements.iter().position(|x| x.id == r.id).unwrap_or(0)),
+            );
         }
     }
     if !unverified.is_empty() {
@@ -724,6 +743,7 @@ pub struct FormalResult {
     pub generated: Generated,
     pub diags: Vec<Diagnostic>,
     pub compiled: bool,
+    pub gate: Option<meta_lang::ir::Gate>,
 }
 
 /// Compile the generated meta-lang in-process and map every diagnostic back.
@@ -1001,18 +1021,49 @@ pub fn verify(spec: &mut Spec, base_dir: &Path, lang: Lang) -> FormalResult {
         generated,
         diags: out,
         compiled: !compiled.has_errors(),
+        gate: compiled.gate,
     }
 }
 
-/// Verification level of each requirement, from what the gate will run.
-pub fn assign_verification(spec: &mut Spec) {
+/// Whether the models of the document prove everything the requirement says.
+///
+/// A proof shows that a table is complete or that a machine has no dead end. It
+/// says nothing about an unrelated sentence that happens to stand above the
+/// table, so every normative sentence has to be a proved claim, point at the
+/// attached model, or be the plain statement the model is nested under.
+fn proved_by_models(spec: &Spec, r: &Requirement, sentences: &[Sentence]) -> bool {
+    let ds: Vec<&Decision> = r.decisions.iter().map(|&i| &spec.decisions[i]).filter(|d| decision_emittable(d)).collect();
+    let ms: Vec<&Machine> = r.machines.iter().map(|&i| &spec.machines[i]).filter(|m| machine_emittable(m)).collect();
+    let modeled = !ds.is_empty() || !ms.is_empty();
+    let nested = ds.iter().any(|d| d.nested) || ms.iter().any(|m| m.nested);
+    let own: Vec<&Sentence> = sentences.iter().filter(|s| s.requirement.as_deref() == Some(&r.id)).collect();
+    let claims = |s: &Sentence| -> Vec<&Claim> {
+        spec.claims
+            .iter()
+            .filter(|c| c.requirement == s.requirement && c.line == s.line && c.text == s.text)
+            .collect()
+    };
+    let relevant: Vec<&&Sentence> = own.iter().filter(|s| s.strength.is_some() || !claims(s).is_empty()).collect();
+    if relevant.is_empty() {
+        return modeled && (nested || refers_to_model(r));
+    }
+    relevant.iter().all(|s| {
+        let cs = claims(s);
+        if !cs.is_empty() {
+            return cs.iter().all(|c| c.status == ClaimStatus::Proved);
+        }
+        modeled && (mentions_model(&s.text) || (nested && !s.strength.is_some_and(Strength::is_negative)))
+    })
+}
+
+/// Verification level of each requirement, from what the gate will run and
+/// what was decided against the models.
+pub fn assign_verification(spec: &mut Spec, sentences: &[Sentence]) {
     let default_trace = !spec.meta.trace.is_empty();
     for ri in 0..spec.requirements.len() {
         let r = &spec.requirements[ri];
-        let formal_models =
-            r.decisions.iter().any(|&i| decision_emittable(&spec.decisions[i])) || r.machines.iter().any(|&i| machine_emittable(&spec.machines[i]));
         let checks: Vec<&Embedded> = spec.embedded.iter().filter(|e| e.requirement.as_deref() == Some(&r.id)).collect();
-        let level = if formal_models || checks.iter().any(|e| e.formal) || !r.proofs.is_empty() {
+        let level = if checks.iter().any(|e| e.formal) || !r.proofs.is_empty() || proved_by_models(spec, r, sentences) {
             Verification::Proved
         } else if !checks.is_empty() || !r.properties.is_empty() {
             Verification::Checked

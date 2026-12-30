@@ -66,6 +66,17 @@ Decision table: exit
 - **COMPAT-001** `rubicon compat` MUST detect breaking contract changes and accept additive backward-compatible changes.
   - Verify: `run "cargo test --quiet --test cli compat_detects_breaking_and_non_breaking_changes" timeout 10m`
 
+## Requirements against models
+
+- **CLAIM-001** A requirement that forbids a state or bounds an output MUST be decided against the state machine or decision table, with a counterexample on violation.
+  - Verify: `run "cargo test --quiet --test cli requirements_are_decided_against" timeout 10m`
+- **CLAIM-002** A requirement whose sentence rubicon does not recognize MUST NOT count as proved.
+  - Verify: `run "cargo test --quiet --test cli requirements_are_decided_against" timeout 10m`
+- **EVENT-001** State and event combinations with no transition MUST be listed until an `Otherwise:` declaration closes them.
+  - Verify: `run "cargo test --quiet --test cli undefined_events_are_listed_until_otherwise_closes_them" timeout 10m`
+- **MUT-001** `rubicon mutate` MUST report every change to a table or state machine that no check notices.
+  - Verify: `run "cargo test --quiet --test cli mutate_" timeout 10m`
+
 ## Worker loop, contract locks, and verification spectrum
 
 - **LOOP-001** The worker-loop orchestrator MUST move only along these state transitions, with absorbing terminal states and no skipped verification.

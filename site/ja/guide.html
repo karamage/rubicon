@@ -57,7 +57,7 @@
     <nav class="nav-links" aria-label="メインナビゲーション">
       <a href="./">概要</a>
       <a href="guide.html" aria-current="page">仕様の書き方</a>
-      <a href="../rules.html">60ルール検索</a>
+      <a href="../rules.html">63ルール検索</a>
       <a href="./#compare">比較</a>
       <a href="./#ai-agents">AIエージェント</a>
     </nav>
@@ -202,6 +202,18 @@ rubicon emit spec.md --to gherkin --synthesize</code></pre>
     </div>
   </section>
 
+  <section id="mutate">
+    <div class="container">
+      <h2>検査は間違いに気づくか（<code>rubicon mutate</code>）</h2>
+      <p class="section-intro">境界値を1ずらす、出力を変える、遷移を消すという変更を1つずつ加え、<code>照合:</code>のベクタ、具体例、他の要件、証明のどれも気づかなかったものを一覧にします。コマンドを実行するのは最初の1回だけです。</p>
+      <div class="code-wrap">
+        <pre><code>rubicon mutate spec.md
+rubicon mutate spec.md --only FEE-001</code></pre>
+        <button class="copy-btn" type="button" data-copied-label="コピー済">コピー</button>
+      </div>
+    </div>
+  </section>
+
   <section id="compat">
     <div class="container">
       <h2>後方互換性チェック（<code>rubicon compat</code>）</h2>
@@ -236,7 +248,7 @@ rubicon compat spec.md --base main --format markdown   # PRコメント向け</c
     <div><strong>rubicon</strong> · MIT OR Apache-2.0 · Rust &amp; <a href="https://github.com/karamage/meta-lang">meta-lang</a></div>
     <nav class="footer-links" aria-label="フッター">
       <a href="./">概要</a>
-      <a href="../rules.html">60ルール検索</a>
+      <a href="../rules.html">63ルール検索</a>
       <a href="../guide.html">English Guide</a>
       <a href="https://github.com/karamage/rubicon">GitHub</a>
       <a href="../llms.txt">llms.txt</a>

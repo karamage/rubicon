@@ -5,6 +5,25 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). The IR schema `rubicon.spec/v1` and
 the rule codes are part of the public interface.
 
+## [Unreleased]
+
+### Added
+
+- **Requirements are decided against the models in the same spec.** `A Cancelled order MUST NOT become Shipped` (`取消の注文は出荷済みになってはならない`) is proved or refuted against the state machine with the shortest path (`RB0605`), and `The fee MUST be at most 40` against the rows of the decision table (`RB0508`). Conditional sentences and exceptions are left undecided. The IR gains `claims`.
+- **Undefined events** (`RB0608`, note): state and event combinations with no transition are listed until `Otherwise: reject` or `Otherwise: ignore` (`それ以外: 拒否` / `無視`) closes them. The IR gains `machines[].otherwise`, and negative test vectors expect the declared behavior.
+- **Mutation testing (`rubicon mutate`)**: moves boundaries, changes outputs and deletes transitions, and lists the changes that no `Bind:` vector, example, requirement or proof notices. `Bind:` commands run once per invocation, not once per change.
+- `Bind:` on a requirement with a state machine tests the machine against the implementation. It was silently ignored before.
+- The catalogue now has **63 rules**.
+
+### Changed
+
+- **A requirement is `proved` only when its own sentences are.** Any requirement with a table or state machine attached used to count, whatever its text said. A sentence that neither points at the model (`MUST follow this table`) nor was decided against it now counts as unverified, so formalization coverage can drop for specs that relied on this. `RB0209` names the affected requirements.
+- A table below a list of requirements belongs to the requirement that points at it, not always to the last one.
+
+### Fixed
+
+- `between 0 and 50` without a unit was not recognized as a numeric constraint.
+
 ## [0.2.0] - 2026-12-17
 
 ### Added

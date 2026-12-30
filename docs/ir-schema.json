@@ -213,6 +213,12 @@
         "$ref": "#/$defs/constraint"
       }
     },
+    "claims": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/claim"
+      }
+    },
     "backgrounds": {
       "type": "array",
       "items": {
@@ -937,6 +943,13 @@
             "mermaid"
           ]
         },
+        "otherwise": {
+          "enum": [
+            "reject",
+            "ignore"
+          ],
+          "description": "what happens to an event the state has no transition for; absent when the spec does not say"
+        },
         "verdict": {
           "$ref": "#/$defs/verdict"
         }
@@ -952,6 +965,171 @@
         "source"
       ],
       "additionalProperties": false
+    },
+    "claim": {
+      "description": "A requirement sentence decided against a model in the same document.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "requirement": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            },
+            "line": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "1-based line in the Markdown source"
+            },
+            "strength": {
+              "enum": [
+                "must",
+                "must_not",
+                "should",
+                "should_not",
+                "may"
+              ]
+            },
+            "kind": {
+              "const": "never_becomes"
+            },
+            "machine": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "index into `machines`"
+            },
+            "from": {
+              "type": "string",
+              "description": "state ident"
+            },
+            "to": {
+              "type": "string",
+              "description": "state ident"
+            },
+            "direct": {
+              "type": "boolean",
+              "description": "only a single transition is forbidden, not a longer path"
+            },
+            "status": {
+              "enum": [
+                "proved",
+                "violated",
+                "undecided"
+              ]
+            },
+            "detail": {
+              "type": "string",
+              "description": "the counterexample, or why the claim is undecided"
+            }
+          },
+          "required": [
+            "text",
+            "line",
+            "kind",
+            "machine",
+            "from",
+            "to",
+            "direct",
+            "status"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "requirement": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            },
+            "line": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "1-based line in the Markdown source"
+            },
+            "strength": {
+              "enum": [
+                "must",
+                "must_not",
+                "should",
+                "should_not",
+                "may"
+              ]
+            },
+            "kind": {
+              "const": "output_bound"
+            },
+            "decision": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "index into `decisions`"
+            },
+            "output": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "index into the decision's `outputs`"
+            },
+            "lower": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number"
+                },
+                "inclusive": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "value",
+                "inclusive"
+              ],
+              "additionalProperties": false
+            },
+            "upper": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number"
+                },
+                "inclusive": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "value",
+                "inclusive"
+              ],
+              "additionalProperties": false
+            },
+            "unit": {
+              "type": "string"
+            },
+            "status": {
+              "enum": [
+                "proved",
+                "violated",
+                "undecided"
+              ]
+            },
+            "detail": {
+              "type": "string",
+              "description": "the counterexample, or why the claim is undecided"
+            }
+          },
+          "required": [
+            "text",
+            "line",
+            "kind",
+            "decision",
+            "output",
+            "status"
+          ],
+          "additionalProperties": false
+        }
+      ]
     },
     "constraint": {
       "type": "object",

@@ -34,6 +34,8 @@ pub enum ClauseKind {
     Initial,
     Terminal,
     Policy,
+    /// What a state machine does with an event no transition handles.
+    Otherwise,
 }
 
 const LABELS: &[(ClauseKind, &[&str])] = &[
@@ -132,6 +134,10 @@ const LABELS: &[(ClauseKind, &[&str])] = &[
         ],
     ),
     (ClauseKind::Policy, &["評価順", "優先順位", "policy"]),
+    (
+        ClauseKind::Otherwise,
+        &["それ以外", "上記以外", "その他のイベント", "otherwise", "other events"],
+    ),
 ];
 
 /// Split `Label: value` (half- or full-width colon). Gherkin steps may also
@@ -145,7 +151,13 @@ pub fn parse_clause(text: &str) -> Option<(ClauseKind, String)> {
         if label.chars().count() <= 24 {
             for (kind, words) in LABELS {
                 if words.contains(&label.as_str()) {
-                    return Some((*kind, t[i + w..].trim().to_string()));
+                    let value = t[i + w..].trim().to_string();
+                    // `Otherwise: retry twice` is prose; only the closed set of
+                    // values is a declaration.
+                    if *kind == ClauseKind::Otherwise && otherwise_value(&value).is_none() {
+                        return None;
+                    }
+                    return Some((*kind, value));
                 }
             }
         }
@@ -181,6 +193,16 @@ pub fn parse_clause(text: &str) -> Option<(ClauseKind, String)> {
     None
 }
 
+/// `reject` or `ignore` for the value of an `Otherwise:` declaration.
+pub fn otherwise_value(s: &str) -> Option<&'static str> {
+    let v = s.trim().trim_matches('`').trim_end_matches(['。', '.']).trim().to_lowercase();
+    match v.as_str() {
+        "reject" | "rejected" | "error" | "拒否" | "拒否する" | "エラー" | "エラーにする" => Some("reject"),
+        "ignore" | "ignored" | "無視" | "無視する" => Some("ignore"),
+        _ => None,
+    }
+}
+
 /// Split a comma/space separated list of identifiers or globs.
 pub fn split_list(s: &str) -> Vec<String> {
     s.split(|c: char| c == ',' || c == '、' || c == '，' || c.is_whitespace())
@@ -204,5 +226,8 @@ mod tests {
         assert_eq!(parse_clause("終了状態: 出荷済み, 取消"), Some((ClauseKind::Terminal, "出荷済み, 取消".into())));
         assert_eq!(parse_clause("金額は整数とする: 例外なし"), None);
         assert_eq!(parse_clause("Whenever possible"), None);
+        assert_eq!(parse_clause("Otherwise: `reject`").map(|x| x.0), Some(ClauseKind::Otherwise));
+        assert_eq!(parse_clause("それ以外: 無視する").map(|x| x.0), Some(ClauseKind::Otherwise));
+        assert_eq!(parse_clause("Otherwise: return 404 and log it"), None);
     }
 }

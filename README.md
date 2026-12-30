@@ -21,7 +21,7 @@
 
 <p align="center">
   <a href="https://karamage.github.io/rubicon/">Docs &amp; Guide</a> ·
-  <a href="https://karamage.github.io/rubicon/rules.html">60 Rules</a> ·
+  <a href="https://karamage.github.io/rubicon/rules.html">63 Rules</a> ·
   <a href="#60-seconds">Quick Start</a> ·
   <a href="#what-you-write">Spec Syntax</a> ·
   <a href="#worker-loop-orchestration-rubicon-loop">Worker Loop</a> ·
@@ -37,7 +37,7 @@
 
 **Cross from prose to proof.** `rubicon` is a fast, deterministic **Markdown specification linter**, **formal verifier**, **contract-locked Quality Gate compiler**, and **formally verified AI worker-loop orchestrator** built in Rust for **Spec-Driven Development (SDD)** and AI-assisted engineering. It reads the plain Markdown specs you already write (in English or Japanese), checks 60 structural, linguistic, and logical rules, formally proves your **decision tables** and **state machines** (including Mermaid `stateDiagram`), validates **Gherkin / MDG** examples, checks **backward compatibility** across git refs, locks specs/tests/Lean 4 theorem statements into `rubicon.lock`, and drives coding agents (Claude Code, Cursor, Codex, Gemini CLI) inside a bounded, tamper-proof verification loop.
 
-[Documentation Site](https://karamage.github.io/rubicon/) · [日本語版 README](README.ja.md) · [Rule Catalogue (60 rules)](docs/rules.md) · [Writing Specs Guide](docs/writing-specs.md) · [IR JSON Schema](docs/ir-schema.json)
+[Documentation Site](https://karamage.github.io/rubicon/) · [日本語版 README](README.ja.md) · [Rule Catalogue (63 rules)](docs/rules.md) · [Writing Specs Guide](docs/writing-specs.md) · [IR JSON Schema](docs/ir-schema.json)
 
 ![rubicon finding a missing case, an overlapping row, a numeric contradiction and a dead-end state in a plain Markdown spec](docs/demo.svg)
 
@@ -100,6 +100,7 @@ rubicon gate spec.md          # runs the gate against your code
 | `rubicon promote <spec>` | Strip temporary worker front matter keys to promote a task spec into a permanent CI gate | `-o <path>`, `--in-place`, `--archive`, `--format human\|json` |
 | `rubicon emit <spec>` | Render structured views ("scenes") from the spec | `--to ir\|meta\|gherkin\|pickles\|vectors\|trace`, `--tags`, `--synthesize` |
 | `rubicon compat <old> <new>` | Detect breaking contract changes between spec versions or git refs | `--base <git-ref>`, `--format human\|agent\|json\|github\|markdown`, `--strict` |
+| `rubicon mutate <spec>` | Break tables and state machines a little and list the changes no check notices | `--only <ID>`, `--format human\|agent\|json` |
 | `rubicon explain [CODE]` | Show documentation, bad/good examples, and fixes for any rule | `--lang en\|ja`, `--markdown` |
 
 ## What you write
@@ -143,6 +144,8 @@ Decision table: fee
 ## Order lifecycle
 - **ORD-001** An Order MUST move only along these transitions.
 
+Otherwise: reject
+
 ```mermaid
 stateDiagram-v2
     [*] --> Draft
@@ -162,9 +165,11 @@ stateDiagram-v2
 | `Trace:` / `テスト:` + `` `tests/**` `` | a link from the requirement to its tests | meta-lang (test files must mention the id) |
 | A table with a `→` column, or a caption `Decision table:` / `判定表:` | decision table | **proved** complete, consistent, no dead rows |
 | A `From / Event / To` table (`現在の状態 / イベント / 次の状態`) or Mermaid `stateDiagram` | state machine | **proved** reachable, deadlock-free, deterministic |
-| "at most 8 characters", "500ms以内" | numeric constraint | contradictions found across the whole document |
+| "at most 8 characters", "500ms以内" | numeric constraint | contradictions found across the whole document, and with the outputs of decision tables |
+| "A Cancelled order MUST NOT become Shipped" | forbidden state | **proved** against the state machine, or refuted with the shortest path |
+| `Otherwise: reject` / `それ以外: 拒否` | behavior of every event the state machine does not mention | undefined state and event combinations are listed until it is declared |
 | `Given / When / Then` (`前提 / もし / ならば`), MDG (`Rule`, `Background`, `Scenario Outline`, `Examples`), ```` ```gherkin ````, `.feature` | BDD scenarios & pickles | completeness, placeholder match, **validated against tables/machines**, tag-filtered `.feature` & Pickles JSON |
-| `Bind:` + `` `cli "…"` `` | the command that implements a decision table | every test vector run against your code |
+| `Bind:` + `` `cli "…"` `` | the command that implements a decision table or state machine | every test vector run against your code |
 | `Property:` / `Proof:` / `Review:` / `Human:` | typed verification spectrum criteria | command, Lean 4 (`lake build` + transitive `sorry`), external reviewer JSON verdict, interactive `[y/n]` |
 | `Schedule:` / `Skip:` / `Lock:` | CI filtering (`always`/`heavy`/`manual`), documented skips, SHA-256 contract locks | `--auto`/`--extended`/`--full`, `[SKIP]`, `rubicon.lock` |
 | ```` ```meta ```` blocks | raw meta-lang (laws, `run`, `json`, …) | meta-lang |
@@ -173,7 +178,7 @@ See [docs/writing-specs.md](docs/writing-specs.md) or the [online guide](https:/
 
 ## What it checks
 
-60 rules in nine families, each with a stable code, an explanation (`rubicon explain RB0501`) and a fix ([searchable online catalogue](https://karamage.github.io/rubicon/rules.html)):
+63 rules in nine families, each with a stable code, an explanation (`rubicon explain RB0501`) and a fix ([searchable online catalogue](https://karamage.github.io/rubicon/rules.html)):
 
 | Family | Examples |
 |---|---|
@@ -181,8 +186,8 @@ See [docs/writing-specs.md](docs/writing-specs.md) or the [online guide](https:/
 | Requirements `RB02` | duplicate ids, references to ids that do not exist, compound requirements, MUSTs that no check backs, **contradictory requirements** |
 | Language `RB03` | vague (`appropriately`, `適切に`), escape clauses (`where possible`, `原則として`), open lists (`etc.`, `など`), `TBD`, ambiguous `it` / `それ`, subjective, speculative, double negatives |
 | Terms `RB04` | terms defined twice, defined terms never used, **表記ゆれ** (`ユーザー` / `ユーザ`) |
-| Decision tables `RB05` | **incomplete**, **overlapping**, dead rows, invalid cells, mixed column types |
-| State machines `RB06` | **unreachable states**, **dead ends**, nondeterministic transitions, undeclared initial state |
+| Decision tables `RB05` | **incomplete**, **overlapping**, dead rows, invalid cells, mixed column types, **outputs that break a stated bound** |
+| State machines `RB06` | **unreachable states**, **dead ends**, nondeterministic transitions, undeclared initial state, **forbidden states that can be reached**, events with no defined behavior |
 | Constraints `RB07` | **contradictory numeric bounds**, incompatible units for the same subject |
 | Scenarios `RB08` | missing `Then`/`When`, `Scenario Outline` without `Examples`, placeholder mismatch, duplicate scenario, **example contradicts decision table or state machine**, out-of-domain example, Gherkin syntax errors |
 | Formal `RB09`–`RB10` | embedded meta-lang errors, coverage below the minimum, generated gate out of date |
@@ -248,11 +253,29 @@ breaking[BC0401]: numeric constraint tightened: `checkout API` (<= 500 ms → <=
 
 Additive changes (adding an input enum variant, widening an input range, adding a new transition or requirement) pass as compatible. Outputs are covariant, inputs are contravariant, and every old decision-table partition is evaluated against the new table.
 
+## Requirements against models
+
+A table can be complete and a state machine free of dead ends while the prose next to them says the opposite. rubicon reads the fixed sentence forms and decides them against the model:
+
+```markdown
+- **ORD-001** An Order MUST move only along these transitions.
+- **ORD-002** A Cancelled order MUST NOT become Shipped.
+```
+
+```
+error[RB0605]: ORD-002 contradicts the state machine `Orders`
+   = note: Cancelled --reopen--> Waiting --pay--> Paid --ship--> Shipped
+```
+
+- `A … MUST NOT become B` forbids every path from A to B. Write `MUST NOT directly become B` to forbid only the single step.
+- `X MUST be at most N` (`at least`, `less than`, `between`, …) has to hold for every row of the table that outputs X (`RB0508`).
+- A sentence with a condition or an exception is not guessed at. It stays unverified and does not count as proved.
+
 ## Formalization coverage
 
 Not every sentence needs to be formal on day one. rubicon measures how much of the spec a machine can enforce:
 
-- **proved**: a decision table or state machine verified by meta-lang;
+- **proved**: the requirement points at a verified decision table or state machine (`MUST follow this table`), or its own sentence was decided against one;
 - **checked**: a `Verify:` snippet that runs in the gate;
 - **traced**: linked to tests that must mention the id;
 - **none**: prose only.
@@ -272,6 +295,21 @@ A proof shows that the table is right. `Bind:` shows that the code agrees with i
 ✗ decision exit conformance via cli "sh scripts/exit-code.sh {errors} {warnings} {strict}" (8 vectors)
   `exit` row 3: (errors: false, warnings: true, strict: false) expected `1`, got `0`
 ```
+
+### Does the gate notice a mistake? (`rubicon mutate`)
+
+Coverage says that a check is attached. `rubicon mutate` says whether it would catch anything. It moves each boundary by one, changes each output and deletes each transition, and lists the changes that nothing notices:
+
+```
+survived: FEE-001 row 2  50 → 51   no check fails
+  --> spec.md:43
+  = untested input: (plan: Free, amount: 1000)
+  = help: no `Bind:` tests this table against the implementation
+
+✗ 9 mutants · 4 caught (proof 4) · 5 survived
+```
+
+Your `Bind:` commands run once, not once per change, so it costs about as much as one gate run.
 
 rubicon is held to its own [SPEC.md](SPEC.md) this way. CI runs `rubicon gate SPEC.md` and nothing else. That gate proves both the exit-code table and the worker-loop state machine, binds the table to the real binary, runs rustfmt, clippy and the tests, and checks that every rule has a fixture that triggers it.
 
@@ -354,9 +392,10 @@ rubicon gate spec.md --pin --lock     # reject uncommitted spec edits AND locked
 |---|---|---|---|---|---|---|
 | Author in plain Markdown (EN & JA) | Yes | No (TOML/JSON) | Yes | Yes | Partial (`.feature`) | No (dedicated DSL) |
 | Deterministic, offline, millisecond CI | Yes | Yes | No (probabilistic) | Yes | Yes | Yes |
-| Ambiguity, RFC 2119 & terminology linting | Yes (60 rules) | No | Unreliable | Style only | No | No |
+| Ambiguity, RFC 2119 & terminology linting | Yes (63 rules) | No | Unreliable | Style only | No | No |
 | Formal proofs (tables, state machines, Lean 4) | Yes (meta-lang + Lean 4) | Lean 4 only | No | No | No | Yes |
 | Cross-validate BDD examples vs. models | Yes (`RB0806`/`RB0807`) | No | No | No | Runtime only | No |
+| Mutation testing of the spec (`mutate`) | Yes | No | No | No | No | No |
 | Spec backward-compatibility diff (`compat`) | Yes (offline git diff) | No | No | No | No | No |
 | Contract lock (`rubicon.lock`) & `--pin` | Yes (specs, globs, theorems) | Yes | No | No | No | No |
 | Formally verified AI worker loop (`loop`) | Yes (stuck + max-iter + tamper) | Yes | No | No | No | No |

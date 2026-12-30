@@ -883,6 +883,7 @@ pub fn build_decision(
                 detail: Some("the table has cell errors".to_string()),
             })
         },
+        nested: rt.nested,
     })
 }
 
@@ -910,6 +911,7 @@ fn finish_machine(
     section: Option<usize>,
     req: Option<String>,
     source: &str,
+    nested: bool,
     decls: &BTreeMap<usize, SectionDecl>,
     ids: &mut Idents,
     types: &mut Vec<TypeDef>,
@@ -1107,9 +1109,11 @@ fn finish_machine(
         terminal,
         transitions,
         source: source.to_string(),
+        otherwise: decl.otherwise.clone(),
         verdict: None,
         initial_line,
         initial_assumed,
+        nested,
     })
 }
 
@@ -1180,7 +1184,21 @@ pub fn build_machine_table(
         }
     }
     let name = rt.caption.clone().or(rt.heading.clone()).unwrap_or_else(|| "Machine".into());
-    finish_machine(b, &name, t.line, rt.section, rt.req.clone(), "table", decls, ids, types, taken, lang, diags)
+    finish_machine(
+        b,
+        &name,
+        t.line,
+        rt.section,
+        rt.req.clone(),
+        "table",
+        rt.nested,
+        decls,
+        ids,
+        types,
+        taken,
+        lang,
+        diags,
+    )
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1268,6 +1286,7 @@ pub fn build_machine_mermaid(
         rm.section,
         rm.req.clone(),
         "mermaid",
+        rm.nested,
         decls,
         ids,
         types,

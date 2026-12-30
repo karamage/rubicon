@@ -2,6 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::claims;
 use crate::diag::{Diagnostic, Lang, Severity};
 use crate::extract;
 use crate::formal::{self, Generated};
@@ -96,7 +97,10 @@ pub fn analyze_source(src: SourceFile, base_dir: &Path, opts: &Options) -> Analy
     let ex = extract::extract(&src, fm.as_ref(), &doc, lang);
     let mut spec = ex.spec;
     let mut diags = ex.diags;
-    formal::assign_verification(&mut spec);
+    spec.claims = claims::decide(&spec, &ex.sentences, lang);
+    diags.extend(claims::diagnostics(&spec, lang));
+    diags.extend(claims::undefined_events(&spec, lang));
+    formal::assign_verification(&mut spec, &ex.sentences);
     let generated = if opts.no_formal {
         formal::generate(&spec)
     } else {
@@ -194,6 +198,7 @@ fn analyze_feature(src: SourceFile, base_dir: &Path, opts: &Options) -> Analysis
         decisions: Vec::new(),
         machines: Vec::new(),
         constraints: Vec::new(),
+        claims: Vec::new(),
         backgrounds: parsed.backgrounds,
         scenarios: parsed.scenarios,
         references: Vec::new(),

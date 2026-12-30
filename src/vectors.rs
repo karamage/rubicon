@@ -453,7 +453,8 @@ pub fn machine_vectors(m: &Machine, include_negative: bool) -> MachineVectors {
     }
 
     // Negative: for each reachable state and declared event with no outgoing transition,
-    // verify the transition is rejected.
+    // verify the transition is rejected (or ignored, when the spec says so).
+    let ignored = m.otherwise.as_deref() == Some("ignore");
     if include_negative {
         let mut events: Vec<(&str, &str)> = Vec::new();
         for t in &m.transitions {
@@ -474,8 +475,10 @@ pub fn machine_vectors(m: &Machine, include_negative: bool) -> MachineVectors {
                         start: state_label(init),
                         steps: prefix.clone(),
                         invalid_event: Some((*ev_label).to_string()),
-                        expect: "reject",
-                        reason: Some(if is_term {
+                        expect: if ignored { "ignore" } else { "reject" },
+                        reason: Some(if ignored {
+                            format!("`{ev_label}` must be ignored in `{}`", s.label)
+                        } else if is_term {
                             format!("`{}` is a terminal state; `{ev_label}` must be rejected", s.label)
                         } else {
                             format!("`{ev_label}` is not allowed from `{}`", s.label)

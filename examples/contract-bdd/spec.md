@@ -75,6 +75,8 @@ Decision table: fee
 
 - **SUB-001** An Account subscription MUST follow these state transitions.
 
+Otherwise: reject
+
 ```mermaid
 stateDiagram-v2
     [*] --> Trial

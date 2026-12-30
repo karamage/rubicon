@@ -440,6 +440,17 @@ pub const RULES: &[Rule] = &[
         good: "## Types\n- Plan: Free | Pro | Team",
     },
     Rule {
+        code: "RB0508",
+        severity: Error,
+        title: ("Requirement contradicts the decision table", "要件と判定表の矛盾"),
+        why: (
+            "A requirement bounds a value (`fee MUST be at most 40`) and a row of the table outputs one outside the bound. Reported as a note when the row computes its output or only one side states a unit, so that nothing can be decided.",
+            "要件が値の範囲を定めているのに（「手数料は最大40とする」）、範囲外の値を出力する行があります。出力が式の場合や、単位が片方にしか書かれていない場合は判定できないため、note として報告します。",
+        ),
+        bad: "fee MUST be at most 40. / | Free | >= 1000 | → | 50 |",
+        good: "correct the row or the bound",
+    },
+    Rule {
         code: "RB0509",
         severity: Warning,
         title: ("Units disagree in a column", "列内の単位の不一致"),
@@ -495,6 +506,17 @@ pub const RULES: &[Rule] = &[
         good: "初期状態: 下書き",
     },
     Rule {
+        code: "RB0605",
+        severity: Error,
+        title: ("Requirement contradicts the state machine", "要件と状態遷移の矛盾"),
+        why: (
+            "A requirement says that one state must not become another, and the transitions lead there. Every path counts, not only a single step; write `directly` to forbid only the single step. Reported as a note when the only path depends on conditions.",
+            "ある状態から別の状態になってはならないと書かれているのに、遷移をたどると到達できます。1回の遷移だけでなく、途中の状態を経由する経路も対象です。1回の遷移だけを禁じる場合は「直接」と書いてください。条件つきの遷移を通らないと到達できない場合は、note として報告します。",
+        ),
+        bad: "A Cancelled order MUST NOT become Shipped. / Cancelled --reopen--> Waiting --pay--> Paid --ship--> Shipped",
+        good: "remove a transition on the path, or: A Cancelled order MUST NOT directly become Shipped.",
+    },
+    Rule {
         code: "RB0606",
         severity: Warning,
         title: ("Terminal state with outgoing transition", "終了状態からの遷移"),
@@ -515,6 +537,17 @@ pub const RULES: &[Rule] = &[
         ),
         bad: "終了状態: 完了済",
         good: "終了状態: 完了",
+    },
+    Rule {
+        code: "RB0608",
+        severity: Note,
+        title: ("Event with no defined behavior", "動作が未定義のイベント"),
+        why: (
+            "An event can arrive in a state that has no transition for it, and the spec does not say what happens then. Terminal states are not listed.",
+            "ある状態で起こりうるイベントに対する遷移がなく、そのときの動作が書かれていません。終了状態は対象外です。",
+        ),
+        bad: "`pay` arrives while the order is still a Draft",
+        good: "Otherwise: reject",
     },
     Rule {
         code: "RB0701",

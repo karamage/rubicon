@@ -35,7 +35,7 @@ pub fn unit_family(u: &str) -> (String, f64) {
 }
 
 const NUM: &str = r"(-?\d+(?:\.\d+)?)";
-const UNIT: &str = r"\s*(ms|ミリ秒|秒間|秒|分間|分|時間|日間|日|[kKmMgG]i?[bB]|バイト|文字|回|件|個|人|円|%|パーセント|桁|行|ヶ月|か月|カ月|年|歳|点|枚|ページ|tokens?|req/s|rps|ms\b|s\b|sec(?:onds?)?\b|min(?:utes?)?\b|hours?\b|h\b|days?\b|bytes?\b|characters?\b|chars?\b|times\b|items?\b|requests?\b|users?\b|digits?\b|lines?\b)?";
+const UNIT: &str = r"(?:\s*(ms|ミリ秒|秒間|秒|分間|分|時間|日間|日|[kKmMgG]i?[bB]|バイト|文字|回|件|個|人|円|%|パーセント|桁|行|ヶ月|か月|カ月|年|歳|点|枚|ページ|tokens?|req/s|rps|ms\b|s\b|sec(?:onds?)?\b|min(?:utes?)?\b|hours?\b|h\b|days?\b|bytes?\b|characters?\b|chars?\b|times\b|items?\b|requests?\b|users?\b|digits?\b|lines?\b))?";
 
 struct Pat {
     re: Regex,
@@ -337,6 +337,8 @@ mod tests {
         assert_eq!(describe(&c), "≥ 8 characters");
         let c = one("The timeout MUST NOT exceed 30 s.", true);
         assert_eq!(describe(&c), "≤ 30s");
+        let c = one("The fee MUST be between 0 and 50.", false);
+        assert_eq!(describe(&c), "≥0 .. ≤50");
     }
 
     #[test]

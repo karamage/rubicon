@@ -44,13 +44,16 @@ Every finding has a stable code. `rubicon explain <CODE>` prints the same text i
 | [RB0505](#rb0505) | error | Invalid table cell | 不正なセル |
 | [RB0506](#rb0506) | error | Column type mismatch | 列の型の不一致 |
 | [RB0507](#rb0507) | note | Domain inferred from the table | 表から推定した定義域 |
+| [RB0508](#rb0508) | error | Requirement contradicts the decision table | 要件と判定表の矛盾 |
 | [RB0509](#rb0509) | warning | Units disagree in a column | 列内の単位の不一致 |
 | [RB0601](#rb0601) | error | Nondeterministic transition | 遷移の非決定性 |
 | [RB0602](#rb0602) | error | Unreachable state | 到達不能な状態 |
 | [RB0603](#rb0603) | error | Dead-end state | 行き止まりの状態 |
 | [RB0604](#rb0604) | warning | Initial state | 初期状態 |
+| [RB0605](#rb0605) | error | Requirement contradicts the state machine | 要件と状態遷移の矛盾 |
 | [RB0606](#rb0606) | warning | Terminal state with outgoing transition | 終了状態からの遷移 |
 | [RB0607](#rb0607) | error | Unknown terminal state | 不明な終了状態 |
+| [RB0608](#rb0608) | note | Event with no defined behavior | 動作が未定義のイベント |
 | [RB0701](#rb0701) | error | Contradictory numeric constraints | 数値制約の矛盾 |
 | [RB0702](#rb0702) | warning | Incompatible units | 単位系の不一致 |
 | [RB0801](#rb0801) | error | Scenario without outcome | 期待結果のないシナリオ |
@@ -851,6 +854,26 @@ Instead:
 - Plan: Free | Pro | Team
 ```
 
+## RB0508
+
+**Requirement contradicts the decision table** · 要件と判定表の矛盾 · error
+
+A requirement bounds a value (`fee MUST be at most 40`) and a row of the table outputs one outside the bound. Reported as a note when the row computes its output or only one side states a unit, so that nothing can be decided.
+
+要件が値の範囲を定めているのに（「手数料は最大40とする」）、範囲外の値を出力する行があります。出力が式の場合や、単位が片方にしか書かれていない場合は判定できないため、note として報告します。
+
+Flagged:
+
+```markdown
+fee MUST be at most 40. / | Free | >= 1000 | → | 50 |
+```
+
+Instead:
+
+```markdown
+correct the row or the bound
+```
+
 ## RB0509
 
 **Units disagree in a column** · 列内の単位の不一致 · warning
@@ -952,6 +975,26 @@ Instead:
 初期状態: 下書き
 ```
 
+## RB0605
+
+**Requirement contradicts the state machine** · 要件と状態遷移の矛盾 · error
+
+A requirement says that one state must not become another, and the transitions lead there. Every path counts, not only a single step; write `directly` to forbid only the single step. Reported as a note when the only path depends on conditions.
+
+ある状態から別の状態になってはならないと書かれているのに、遷移をたどると到達できます。1回の遷移だけでなく、途中の状態を経由する経路も対象です。1回の遷移だけを禁じる場合は「直接」と書いてください。条件つきの遷移を通らないと到達できない場合は、note として報告します。
+
+Flagged:
+
+```markdown
+A Cancelled order MUST NOT become Shipped. / Cancelled --reopen--> Waiting --pay--> Paid --ship--> Shipped
+```
+
+Instead:
+
+```markdown
+remove a transition on the path, or: A Cancelled order MUST NOT directly become Shipped.
+```
+
 ## RB0606
 
 **Terminal state with outgoing transition** · 終了状態からの遷移 · warning
@@ -990,6 +1033,26 @@ Instead:
 
 ```markdown
 終了状態: 完了
+```
+
+## RB0608
+
+**Event with no defined behavior** · 動作が未定義のイベント · note
+
+An event can arrive in a state that has no transition for it, and the spec does not say what happens then. Terminal states are not listed.
+
+ある状態で起こりうるイベントに対する遷移がなく、そのときの動作が書かれていません。終了状態は対象外です。
+
+Flagged:
+
+```markdown
+`pay` arrives while the order is still a Draft
+```
+
+Instead:
+
+```markdown
+Otherwise: reject
 ```
 
 ## RB0701

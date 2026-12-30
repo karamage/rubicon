@@ -27,6 +27,9 @@ pub struct Spec {
     pub decisions: Vec<Decision>,
     pub machines: Vec<Machine>,
     pub constraints: Vec<Constraint>,
+    /// Requirement sentences decided against the tables and state machines.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub claims: Vec<Claim>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub backgrounds: Vec<Background>,
     pub scenarios: Vec<Scenario>,
@@ -390,6 +393,10 @@ pub struct Decision {
     pub policy: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub verdict: Option<Verdict>,
+    /// Nested under its requirement (list item or heading) rather than
+    /// attached to the nearest one above it.
+    #[serde(skip)]
+    pub nested: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -421,6 +428,10 @@ pub struct Machine {
     pub transitions: Vec<Transition>,
     /// `table` or `mermaid`.
     pub source: String,
+    /// What happens to an event the state has no transition for (`Otherwise:`):
+    /// `reject` or `ignore`. Absent when the spec does not say.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub otherwise: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub verdict: Option<Verdict>,
     /// Line declaring the initial state (if any) and whether it was assumed.
@@ -428,6 +439,64 @@ pub struct Machine {
     pub initial_line: Option<usize>,
     #[serde(skip)]
     pub initial_assumed: bool,
+    /// See [`Decision::nested`].
+    #[serde(skip)]
+    pub nested: bool,
+}
+
+/// A requirement sentence whose wording rubicon can decide against a model in
+/// the same document.
+#[derive(Clone, Debug, Serialize)]
+pub struct Claim {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub requirement: Option<String>,
+    pub text: String,
+    pub line: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub strength: Option<Strength>,
+    #[serde(flatten)]
+    pub kind: ClaimKind,
+    pub status: ClaimStatus,
+    /// The counterexample, or why the claim is undecided.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
+}
+
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ClaimKind {
+    /// `A … MUST NOT become B`: no path (or no single transition when
+    /// `direct`) leads from one state to the other.
+    NeverBecomes {
+        /// Index into `machines`.
+        machine: usize,
+        from: String,
+        to: String,
+        direct: bool,
+    },
+    /// `X MUST be at most N`: no row outputs a value outside the bounds.
+    OutputBound {
+        /// Index into `decisions`.
+        decision: usize,
+        /// Index into the table's outputs.
+        output: usize,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        lower: Option<Bound>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        upper: Option<Bound>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        unit: Option<String>,
+    },
+}
+
+#[derive(Clone, Copy, Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ClaimStatus {
+    Proved,
+    Violated,
+    /// Recognized, but it depends on something the model does not decide
+    /// (a guard, an expression, an unstated unit).
+    Undecided,
 }
 
 #[derive(Clone, Debug, Serialize, PartialEq)]

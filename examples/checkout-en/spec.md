@@ -48,6 +48,8 @@ Decision table: fee
 
 - **ORD-001** An Order MUST move only along these transitions.
 
+Otherwise: reject
+
 ```mermaid
 stateDiagram-v2
     [*] --> Draft

@@ -13,7 +13,7 @@
 <text x="18.0" y="86" fill="#c9d1d9" textLength="16.8" lengthAdjust="spacingAndGlyphs">  </text>
 <text x="34.8" y="86" fill="#3fb950" font-weight="bold" textLength="8.4" lengthAdjust="spacingAndGlyphs">✓</text>
 <text x="43.2" y="86" fill="#c9d1d9" textLength="226.8" lengthAdjust="spacingAndGlyphs"> machine `Order lifecycle` </text>
-<text x="270.0" y="86" fill="#c9d1d9" opacity="0.6" textLength="924.0" lengthAdjust="spacingAndGlyphs">:51 5 states, 4 transitions, deadlock freedom proved over the full state space; 4 reachability goals witnessed</text>
+<text x="270.0" y="86" fill="#c9d1d9" opacity="0.6" textLength="924.0" lengthAdjust="spacingAndGlyphs">:53 5 states, 4 transitions, deadlock freedom proved over the full state space; 4 reachability goals witnessed</text>
 <text x="18.0" y="105" fill="#c9d1d9" textLength="445.2" lengthAdjust="spacingAndGlyphs">  formalization ████████████████████ 100% / min 80%  </text>
 <text x="463.2" y="105" fill="#c9d1d9" opacity="0.6" textLength="613.2" lengthAdjust="spacingAndGlyphs">4/4 normative statements gated · proved 2 · checked 1 · traced 1 · none 0</text>
 <text x="18.0" y="124" fill="#3fb950" font-weight="bold" textLength="92.4" lengthAdjust="spacingAndGlyphs">✓ no errors</text>

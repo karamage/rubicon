@@ -12,6 +12,7 @@ use rubicon::gherkin::TagExpr;
 use rubicon::ignore;
 use rubicon::integrity::{self, PinnedSpec};
 use rubicon::lock::{self, DEFAULT_LOCK_FILE};
+use rubicon::mutate;
 use rubicon::promote;
 use rubicon::report::{self, Format, Style};
 use rubicon::source::SourceFile;
@@ -212,6 +213,19 @@ enum Cmd {
         schedule: ScheduleFlags,
         #[command(flatten)]
         common: Common,
+    },
+    /// Break the spec's tables and state machines a little and report the changes no check notices
+    Mutate {
+        path: PathBuf,
+        /// Mutate only the models of this requirement (repeatable)
+        #[arg(long, value_name = "ID")]
+        only: Vec<String>,
+        /// Output format: human, agent or json
+        #[arg(short, long, default_value = "human")]
+        format: String,
+        /// Message language (en or ja)
+        #[arg(long)]
+        lang: Option<String>,
     },
     /// Run a formally verified worker loop: invoke an AI agent or script, verify gate + criteria, feed failures back, terminate deterministically
     Loop {
@@ -476,6 +490,33 @@ fn run(cli: Cli, out_tty: bool, err_tty: bool) -> Result<u8, String> {
             let errors: usize = all.iter().map(|a| a.errors()).sum();
             let warnings: usize = all.iter().map(|a| a.warnings()).sum();
             Ok(if errors > 0 || (strict && warnings > 0) { EXIT_FAIL } else { EXIT_OK })
+        }
+        Cmd::Mutate { path, only, format, lang } => {
+            if !matches!(format.as_str(), "human" | "agent" | "json") {
+                return Err(format!("unknown format `{format}` (human, agent, json)"));
+            }
+            let opts = Options {
+                lang: parse_lang(&lang)?,
+                ..Options::default()
+            };
+            let a = analyze::analyze_file(&path, &opts)?;
+            if a.errors() > 0 {
+                return Err(format!(
+                    "the spec has {} error(s); fix them first (`rubicon check {}`)",
+                    a.errors(),
+                    path.display()
+                ));
+            }
+            // Commands run where the gate runs them: next to the generated gate.
+            let target = gate_path(&a, &path, None);
+            let dir = target.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
+            let root = dir.canonicalize().map_err(|e| format!("cannot resolve `{}`: {e}", dir.display()))?;
+            let rep = mutate::run(&a.spec, &a.base_dir, &root, &only, a.lang)?;
+            match format.as_str() {
+                "json" => println!("{}", serde_json::to_string_pretty(&mutate::render_json(&rep)).unwrap()),
+                f => print!("{}", mutate::render_text(&rep, f == "human" && color_for(cli.color, out_tty), a.lang)),
+            }
+            Ok(if rep.passed() { EXIT_OK } else { EXIT_FAIL })
         }
         Cmd::Build { path, output, check, common } => {
             let opts = options(&common)?;

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>rubicon Rules Reference (All 60 Rules: RB0101–RB1002) — EN &amp; JA</title>
-<meta name="description" content="Complete searchable reference of all 60 rubicon specification lint &amp; formal verification rules (RB0101–RB1002) in English and Japanese, with flagged examples and fixes.">
+<title>rubicon Rules Reference (All 63 Rules: RB0101–RB1002) — EN &amp; JA</title>
+<meta name="description" content="Complete searchable reference of all 63 rubicon specification lint &amp; formal verification rules (RB0101–RB1002) in English and Japanese, with flagged examples and fixes.">
 <meta name="keywords" content="rubicon rules, RB0101, RB0301, RB0403, RB0501, RB0502, RB0603, RB0701, RB0806, RB0807, markdown spec lint rules, decision table verification, state machine deadlock, 表記ゆれ, 判定表">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#9e2a2b">
@@ -14,7 +14,7 @@
 
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="rubicon">
-<meta property="og:title" content="rubicon Rules Reference — All 60 Rules (RB0101–RB1002)">
+<meta property="og:title" content="rubicon Rules Reference — All 63 Rules (RB0101–RB1002)">
 <meta property="og:description" content="Search and filter every rubicon rule across structure, requirements, language, terminology, decision tables, state machines, constraints, Gherkin scenarios, and gates.">
 <meta property="og:url" content="https://karamage.github.io/rubicon/rules.html">
 <meta property="og:image" content="https://karamage.github.io/rubicon/og-image.png">
@@ -25,7 +25,7 @@
 {
   "@context": "https://schema.org",
   "@type": "TechArticle",
-  "headline": "rubicon Rules Reference — All 60 Rules (RB0101–RB1002)",
+  "headline": "rubicon Rules Reference — All 63 Rules (RB0101–RB1002)",
   "url": "https://karamage.github.io/rubicon/rules.html",
   "about": {
     "@type": "SoftwareApplication",
@@ -52,7 +52,7 @@
     <nav class="nav-links" aria-label="Primary">
       <a href="./">Overview</a>
       <a href="guide.html">Writing Specs</a>
-      <a href="rules.html" aria-current="page">60 Rules</a>
+      <a href="rules.html" aria-current="page">63 Rules</a>
       <a href="./#compare">Compare</a>
       <a href="./#ai-agents">AI Agents</a>
     </nav>
@@ -68,7 +68,7 @@
   <section class="hero" style="padding:44px 0 28px;">
     <div class="container">
       <div class="eyebrow">Rule Catalogue · EN &amp; JA · RB0101–RB1002</div>
-      <h1>All 60 rubicon rules</h1>
+      <h1>All 63 rubicon rules</h1>
       <p class="hero-lead">
         Every finding has a stable code, a terminal explanation (<code>rubicon explain RB0501</code> / <code>--lang ja</code>), and a deterministic fix. Silence one line with <code>&lt;!-- rubicon-disable-next-line CODE --&gt;</code> or a file with <code>disable: [CODE]</code>.
       </p>
@@ -467,6 +467,15 @@
   <p style="margin:0;color:var(--muted);font-size:0.93rem;">網羅性は定義域しだいです。型を宣言しない限り、どの行にも書かれていない値の漏れは検出できません。</p>
   <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>plan column with only Free and Pro rows</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>## Types
 - Plan: Free | Pro | Team</code></pre></div></div>
+</article><article class="rule-card" id="rb0508" data-code="RB0508" data-family="RB05" data-severity="error" data-search="RB0508 Requirement contradicts the decision table 要件と判定表の矛盾 A requirement bounds a value (`fee MUST be at most 40`) and a row of the table outputs one outside the bound. Reported as a note when the row computes its output or only one side states a unit, so that nothing can be decided. 要件が値の範囲を定めているのに（「手数料は最大40とする」）、範囲外の値を出力する行があります。出力が式の場合や、単位が片方にしか書かれていない場合は判定できないため、note として報告します。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0508">RB0508</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Requirement contradicts the decision table · 要件と判定表の矛盾</span>
+  </div>
+  <p style="margin:6px 0 4px;">A requirement bounds a value (<code>fee MUST be at most 40</code>) and a row of the table outputs one outside the bound. Reported as a note when the row computes its output or only one side states a unit, so that nothing can be decided.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">要件が値の範囲を定めているのに（「手数料は最大40とする」）、範囲外の値を出力する行があります。出力が式の場合や、単位が片方にしか書かれていない場合は判定できないため、note として報告します。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>fee MUST be at most 40. / | Free | &gt;= 1000 | → | 50 |</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>correct the row or the bound</code></pre></div></div>
 </article><article class="rule-card" id="rb0509" data-code="RB0509" data-family="RB05" data-severity="warning" data-search="RB0509 Units disagree in a column 列内の単位の不一致 `1000円` next to `10万` or `ms` next to `s` compares numbers in different units. 単位の異なる数値を比較することになります。 warning">
   <div class="rule-head">
     <a class="rule-code mono" href="#rb0509">RB0509</a>
@@ -513,6 +522,15 @@
   <p style="margin:6px 0 4px;">The initial state is unknown or not one of the states.</p>
   <p style="margin:0;color:var(--muted);font-size:0.93rem;">初期状態が不明か、状態の一覧にありません。</p>
   <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>初期状態: 下書</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>初期状態: 下書き</code></pre></div></div>
+</article><article class="rule-card" id="rb0605" data-code="RB0605" data-family="RB06" data-severity="error" data-search="RB0605 Requirement contradicts the state machine 要件と状態遷移の矛盾 A requirement says that one state must not become another, and the transitions lead there. Every path counts, not only a single step; write `directly` to forbid only the single step. Reported as a note when the only path depends on conditions. ある状態から別の状態になってはならないと書かれているのに、遷移をたどると到達できます。1回の遷移だけでなく、途中の状態を経由する経路も対象です。1回の遷移だけを禁じる場合は「直接」と書いてください。条件つきの遷移を通らないと到達できない場合は、note として報告します。 error">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0605">RB0605</a>
+    <span class="sev sev-error">error</span>
+    <span class="rule-titles">Requirement contradicts the state machine · 要件と状態遷移の矛盾</span>
+  </div>
+  <p style="margin:6px 0 4px;">A requirement says that one state must not become another, and the transitions lead there. Every path counts, not only a single step; write <code>directly</code> to forbid only the single step. Reported as a note when the only path depends on conditions.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">ある状態から別の状態になってはならないと書かれているのに、遷移をたどると到達できます。1回の遷移だけでなく、途中の状態を経由する経路も対象です。1回の遷移だけを禁じる場合は「直接」と書いてください。条件つきの遷移を通らないと到達できない場合は、note として報告します。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>A Cancelled order MUST NOT become Shipped. / Cancelled --reopen--&gt; Waiting --pay--&gt; Paid --ship--&gt; Shipped</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>remove a transition on the path, or: A Cancelled order MUST NOT directly become Shipped.</code></pre></div></div>
 </article><article class="rule-card" id="rb0606" data-code="RB0606" data-family="RB06" data-severity="warning" data-search="RB0606 Terminal state with outgoing transition 終了状態からの遷移 A state declared terminal should not be left. 終了状態として宣言した状態から遷移が出ています。 warning">
   <div class="rule-head">
     <a class="rule-code mono" href="#rb0606">RB0606</a>
@@ -531,6 +549,15 @@
   <p style="margin:6px 0 4px;">The declared terminal state does not appear in any transition.</p>
   <p style="margin:0;color:var(--muted);font-size:0.93rem;">宣言した終了状態がどの遷移にも出てきません。</p>
   <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>終了状態: 完了済</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>終了状態: 完了</code></pre></div></div>
+</article><article class="rule-card" id="rb0608" data-code="RB0608" data-family="RB06" data-severity="note" data-search="RB0608 Event with no defined behavior 動作が未定義のイベント An event can arrive in a state that has no transition for it, and the spec does not say what happens then. Terminal states are not listed. ある状態で起こりうるイベントに対する遷移がなく、そのときの動作が書かれていません。終了状態は対象外です。 note">
+  <div class="rule-head">
+    <a class="rule-code mono" href="#rb0608">RB0608</a>
+    <span class="sev sev-note">note</span>
+    <span class="rule-titles">Event with no defined behavior · 動作が未定義のイベント</span>
+  </div>
+  <p style="margin:6px 0 4px;">An event can arrive in a state that has no transition for it, and the spec does not say what happens then. Terminal states are not listed.</p>
+  <p style="margin:0;color:var(--muted);font-size:0.93rem;">ある状態で起こりうるイベントに対する遷移がなく、そのときの動作が書かれていません。終了状態は対象外です。</p>
+  <div class="rule-examples"><div><div class="rule-ex-label bad">Flagged / 検出例</div><pre><code>`pay` arrives while the order is still a Draft</code></pre></div><div><div class="rule-ex-label good">Instead / 直し方</div><pre><code>Otherwise: reject</code></pre></div></div>
 </article><article class="rule-card" id="rb0701" data-code="RB0701" data-family="RB07" data-severity="error" data-search="RB0701 Contradictory numeric constraints 数値制約の矛盾 No value satisfies all bounds stated for the subject. 対象に対して述べられた範囲をすべて満たす値がありません。 error">
   <div class="rule-head">
     <a class="rule-code mono" href="#rb0701">RB0701</a>

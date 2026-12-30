@@ -13,7 +13,7 @@ pub mod constraint;
 pub mod tables;
 
 use regex::Regex;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::OnceLock;
 
 use crate::diag::{Diagnostic, Lang};
@@ -39,6 +39,7 @@ pub struct RawTable {
     pub heading: Option<String>,
     pub section: Option<usize>,
     pub req: Option<String>,
+    pub nested: bool,
     pub machine: bool,
 }
 
@@ -49,6 +50,17 @@ pub struct RawMermaid {
     pub heading: Option<String>,
     pub section: Option<usize>,
     pub req: Option<String>,
+    pub nested: bool,
+}
+
+/// One sentence of a requirement or of a normative statement, with its code
+/// marks removed and soft line breaks joined.
+#[derive(Clone, Debug)]
+pub struct Sentence {
+    pub text: String,
+    pub line: usize,
+    pub requirement: Option<String>,
+    pub strength: Option<Strength>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -56,6 +68,7 @@ pub struct SectionDecl {
     pub initial: Option<(String, usize)>,
     pub terminal: Vec<(String, usize)>,
     pub first_match: bool,
+    pub otherwise: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -87,6 +100,9 @@ pub struct Walk<'a> {
     pub raw_tables: Vec<RawTable>,
     pub raw_mermaid: Vec<RawMermaid>,
     pub decls: BTreeMap<usize, SectionDecl>,
+    pub sentences: Vec<Sentence>,
+    /// Requirements a table or state machine has been attached to.
+    modeled: HashSet<usize>,
     heading_req: Option<(usize, u8)>,
     last_req: Option<usize>,
     pending_target: Option<usize>,
@@ -260,6 +276,8 @@ impl<'a> Walk<'a> {
             raw_tables: Vec::new(),
             raw_mermaid: Vec::new(),
             decls: BTreeMap::new(),
+            sentences: Vec::new(),
+            modeled: HashSet::new(),
             heading_req: None,
             last_req: None,
             pending_target: None,
@@ -295,6 +313,67 @@ impl<'a> Walk<'a> {
     /// The requirement a table or code block belongs to.
     fn scope(&self, parent: Option<usize>) -> Option<usize> {
         parent.or(self.heading_req.map(|(i, _)| i)).or(self.last_req)
+    }
+
+    /// The requirement a table or state machine defines, and whether it is
+    /// nested under it. Below a list of requirements the one that points at the
+    /// model (`these transitions`, `次の判定表`) owns it, not merely the last.
+    fn model_scope(&mut self, parent: Option<usize>) -> (Option<usize>, bool) {
+        let owner = match parent.or(self.heading_req.map(|(i, _)| i)) {
+            Some(r) => (Some(r), true),
+            None => {
+                let mut found = None;
+                if let Some(last) = self.last_req {
+                    let section = self.requirements[last].section;
+                    for i in (0..=last).rev() {
+                        let r = &self.requirements[i];
+                        if r.section != section || (i != last && self.modeled.contains(&i)) {
+                            break;
+                        }
+                        // `Bind:` tests a model, so its requirement has one.
+                        if refers_to_model(r) || !r.binds.is_empty() {
+                            found = Some(i);
+                            break;
+                        }
+                    }
+                }
+                (found.or(self.last_req), false)
+            }
+        };
+        self.modeled.extend(owner.0);
+        owner
+    }
+
+    fn collect_sentences(&mut self, display: &str, line: usize, req: Option<usize>) {
+        let requirement = self.req_id(req);
+        // Join soft breaks: a space, except between two Japanese characters.
+        let mut chars: Vec<(char, usize)> = Vec::new();
+        let mut at = line;
+        let src: Vec<char> = display.chars().collect();
+        for (i, &c) in src.iter().enumerate() {
+            if c != '\n' {
+                chars.push((c, at));
+                continue;
+            }
+            let cjk = |c: Option<&char>| c.is_some_and(|c| text::is_cjk(*c));
+            if !(cjk(i.checked_sub(1).and_then(|j| src.get(j))) && cjk(src.get(i + 1))) {
+                chars.push((' ', at));
+            }
+            at += 1;
+        }
+        let joined: String = chars.iter().map(|x| x.0).collect();
+        // `prose` keeps one char per char, so char offsets carry over.
+        let masked = prose(&joined);
+        for (off, s) in text::sentences(&masked) {
+            let from = masked[..off].chars().count();
+            let original: String = chars[from..from + s.chars().count()].iter().map(|x| x.0).filter(|c| *c != '`').collect();
+            self.sentences.push(Sentence {
+                text: text::squash(&original),
+                line: chars[from].1,
+                requirement: requirement.clone(),
+                strength: lexicon::find_modals(s).first().map(|m| m.strength),
+            });
+        }
     }
 
     /// Detect a requirement id at the start of an inline run.
@@ -394,6 +473,7 @@ impl<'a> Walk<'a> {
         self.current_scenario = None;
         self.collect_refs(rest, line, Some(idx));
         self.collect_constraints(rest, line, Some(idx));
+        self.collect_sentences(rest, line, Some(idx));
         idx
     }
 
@@ -422,6 +502,7 @@ impl<'a> Walk<'a> {
         self.req_lines.entry(idx).or_default().push(line);
         self.collect_refs(display, line, Some(idx));
         self.collect_constraints(display, line, Some(idx));
+        self.collect_sentences(display, line, Some(idx));
     }
 
     fn collect_refs(&mut self, display: &str, line: usize, from: Option<usize>) {
@@ -1074,7 +1155,7 @@ impl<'a> Walk<'a> {
                 self.step(Some(target), kind, val, line);
                 self.attach_step_args(children);
             }
-            ClauseKind::Initial | ClauseKind::Terminal | ClauseKind::Policy => self.decl(kind, val, line),
+            ClauseKind::Initial | ClauseKind::Terminal | ClauseKind::Policy | ClauseKind::Otherwise => self.decl(kind, val, line),
             ClauseKind::Note => {}
         }
     }
@@ -1201,6 +1282,7 @@ impl<'a> Walk<'a> {
                     }
                 }
             }
+            ClauseKind::Otherwise => d.otherwise = clauses::otherwise_value(val).map(str::to_string),
             _ => {
                 let l = val.to_lowercase();
                 d.first_match = l.contains("first") || l.contains("上から") || l.contains("先勝ち") || l.contains("上の行");
@@ -1315,7 +1397,7 @@ impl<'a> Walk<'a> {
         }
         let decl_clause = matches!(
             clauses::parse_clause(&display),
-            Some((ClauseKind::Initial | ClauseKind::Terminal | ClauseKind::Policy, _))
+            Some((ClauseKind::Initial | ClauseKind::Terminal | ClauseKind::Policy | ClauseKind::Otherwise, _))
         );
         if parent.is_none() && kind == SectionKind::Types && !decl_clause {
             let mut any = false;
@@ -1356,7 +1438,7 @@ impl<'a> Walk<'a> {
             return;
         }
         if let Some((k, v)) = clauses::parse_clause(&display) {
-            if matches!(k, ClauseKind::Initial | ClauseKind::Terminal | ClauseKind::Policy) {
+            if matches!(k, ClauseKind::Initial | ClauseKind::Terminal | ClauseKind::Policy | ClauseKind::Otherwise) {
                 self.decl(k, &v, line);
                 return;
             }
@@ -1407,6 +1489,7 @@ impl<'a> Walk<'a> {
         }
         self.collect_refs(&display, line, None);
         self.statements_in(&display, line);
+        self.collect_sentences(&display, line, None);
     }
 
     fn item(&mut self, it: &Item, parent: Option<usize>) {
@@ -1422,7 +1505,7 @@ impl<'a> Walk<'a> {
         self.inline_definitions(&display, line);
         self.collect_links(&it.text, parent);
         if let Some((k, v)) = clauses::parse_clause(&display) {
-            if matches!(k, ClauseKind::Initial | ClauseKind::Terminal | ClauseKind::Policy) {
+            if matches!(k, ClauseKind::Initial | ClauseKind::Terminal | ClauseKind::Policy | ClauseKind::Otherwise) {
                 self.decl(k, &v, line);
                 return;
             }
@@ -1481,6 +1564,7 @@ impl<'a> Walk<'a> {
         }
         self.collect_refs(&display, line, None);
         self.statements_in(&display, line);
+        self.collect_sentences(&display, line, None);
         self.walk(&it.children, None);
     }
 
@@ -1539,16 +1623,18 @@ impl<'a> Walk<'a> {
         }
         let caption = self.caption.take().filter(|(_, l)| t.line.saturating_sub(*l) <= 3).map(|(c, _)| c);
         let heading = self.heading_text();
-        let req = self.req_id(self.scope(parent));
         let is_machine = tables::is_transition_header(&t.header);
         let is_decision = !is_machine && (tables::has_arrow(&t.header) || caption.as_deref().is_some_and(tables::is_decision_caption));
         if is_machine || is_decision {
+            let (owner, nested) = self.model_scope(parent);
+            let req = self.req_id(owner);
             self.raw_tables.push(RawTable {
                 table: t.clone(),
                 caption,
                 heading,
                 section: self.section(),
                 req,
+                nested,
                 machine: is_machine,
             });
         }
@@ -1574,13 +1660,15 @@ impl<'a> Walk<'a> {
             let scope = self.scope(parent);
             self.meta_block(text, body_line, scope);
         } else if l == "mermaid" && text.trim_start().starts_with("stateDiagram") {
-            let req = self.req_id(self.scope(parent));
+            let (owner, nested) = self.model_scope(parent);
+            let req = self.req_id(owner);
             self.raw_mermaid.push(RawMermaid {
                 text: text.to_string(),
                 body_line,
                 heading: self.heading_text(),
                 section: self.section(),
                 req,
+                nested,
             });
         } else if matches!(l.as_str(), "gherkin" | "feature" | "cucumber") {
             let target = self.scope(parent);
@@ -1813,6 +1901,29 @@ pub struct Extracted {
     pub diags: Vec<Diagnostic>,
     pub req_lines: HashMap<usize, Vec<usize>>,
     pub decl_sections: BTreeMap<usize, SectionDecl>,
+    pub sentences: Vec<Sentence>,
+}
+
+/// Whether a requirement points at a model (`this decision table`, `these
+/// transitions`, `次の遷移表`), so that proving the model proves it.
+pub fn refers_to_model(r: &Requirement) -> bool {
+    r.title.as_deref().is_some_and(mentions_model) || r.text.lines().any(mentions_model)
+}
+
+pub fn mentions_model(text: &str) -> bool {
+    static R: OnceLock<Regex> = OnceLock::new();
+    let re = R.get_or_init(|| {
+        Regex::new(concat!(
+            r"(?i)\b(?:this|these|the following|following|the)\s+(?:[a-z-]+\s+){0,3}(?:tables?|transitions|rules|diagram|state machine|state chart|matrix)\b",
+            r"|(?i)\b(?:decision|transition|state) (?:table|diagram)\b",
+            r"|(?i)\b(?:as follows|the following)\s*[:.]?\s*$",
+            r"|判定表|決定表|デシジョンテーブル|決定テーブル|判定テーブル|遷移表|遷移図|状態図",
+            r"|(?:次|以下|下記)に(?:示す|示した|定める|従)",
+            r"|(?:次|以下|下記|この|下|上)の?[^。、]{0,12}(?:表|図|遷移|規則|ルール|とおり|通り)",
+        ))
+        .unwrap()
+    });
+    re.is_match(text)
 }
 
 pub fn detect_lang(fm: Option<&FrontMatter>, src: &SourceFile) -> Lang {
@@ -1932,6 +2043,7 @@ pub fn extract(src: &SourceFile, fm: Option<&FrontMatter>, doc: &Document, lang:
         decisions,
         machines,
         constraints: w.constraints,
+        claims: Vec::new(),
         backgrounds: w.backgrounds,
         scenarios: w.scenarios,
         references,
@@ -1943,6 +2055,7 @@ pub fn extract(src: &SourceFile, fm: Option<&FrontMatter>, doc: &Document, lang:
         diags,
         req_lines: w.req_lines,
         decl_sections: w.decls,
+        sentences: w.sentences,
     }
 }
 

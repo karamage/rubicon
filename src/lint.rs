@@ -543,6 +543,22 @@ pub fn run(ctx: &Ctx) -> Vec<Diagnostic> {
             "`検証: `<meta-lang の検査>``、判定表、状態遷移、`テスト: `tests/**`` のいずれかを付けるとゲートで落とせるようになります",
         ));
         diag.notes.push(ids.join(", "));
+        // A model below an unrelated sentence proves nothing about it.
+        let unrelated: Vec<&str> = ungated
+            .iter()
+            .filter(|r| !(r.decisions.is_empty() && r.machines.is_empty()) && !spec.claims.iter().any(|c| c.requirement.as_ref() == Some(&r.id)))
+            .map(|r| r.id.as_str())
+            .collect();
+        if !unrelated.is_empty() {
+            diag.notes.push(format!(
+                "{} {}",
+                unrelated.join(", "),
+                lang.t(
+                    "has a table or state machine, but the text does not say that it defines the requirement; write `… MUST follow this table`",
+                    "には表や状態遷移が付いていますが、本文がそれを参照していません。「次の表に従わなければならない」のように書いてください"
+                )
+            ));
+        }
         d.push(diag);
     }
     // Contradictions: the same core with opposite polarity.

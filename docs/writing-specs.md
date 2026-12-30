@@ -14,6 +14,8 @@ Run `rubicon init --lang en` (or `--lang ja`) for a starter file that uses every
 - [Numeric constraints](#numeric-constraints)
 - [Scenarios and Markdown with Gherkin (MDG)](#scenarios-and-markdown-with-gherkin-mdg)
 - [Generative test vectors](#generative-test-vectors)
+- [Which requirements count as proved](#which-requirements-count-as-proved)
+- [Mutation testing (`rubicon mutate`)](#mutation-testing-rubicon-mutate)
 - [Backward compatibility (`rubicon compat`)](#backward-compatibility-rubicon-compat)
 - [Worker loop, contract locks, and verification spectrum](#worker-loop-contract-locks-and-verification-spectrum)
 - [`.rubiconignore`](#rubiconignore)
@@ -92,7 +94,7 @@ Write clauses as nested list items (or paragraphs right after the requirement) i
 | Trace | `Trace`, `Test`, `Tests` · `テスト`, `トレース` | `` `tests/**` `` globs. A test there must mention the id (**traced**) |
 | Depends | `Depends`, `See`, `Related` · `依存`, `関連`, `参照` | references, checked for existence |
 | Priority | `Priority`, `MoSCoW` · `優先度`, `重要度` | kept in the IR |
-| Bind | `Bind`, `Conformance` · `照合`, `実装照合` | tests the requirement's decision table against the implementation (see [Decision tables](#decision-tables)) |
+| Bind | `Bind`, `Conformance` · `照合`, `実装照合` | tests the requirement's decision table or state machine against the implementation (see [Decision tables](#decision-tables) and [State machines](#state-machines)) |
 | Schedule | `Schedule` · `スケジュール`, `実行条件` | `always`, `heavy`, or `manual` (`RB0214` on invalid values) |
 | Skip | `Skip` · `スキップ`, `除外` | explicitly skips verification with a documented reason (shown as `[SKIP]`, never silent) |
 | Lock | `Lock`, `Locks` · `ロック`, `固定` | file globs hashed into `rubicon.lock` (`RB0216` on unsafe globs) |
@@ -230,6 +232,51 @@ In Mermaid, `[*] --> X` sets the initial state and `X --> [*]` marks X as termin
 
 rubicon finds unreachable states (`RB0602`), and dead ends with the path that reaches them (`RB0603`). It also finds the same event leading to two states from one state (`RB0601`), terminal states with outgoing transitions (`RB0606`), and initial or terminal states that are not in the table (`RB0604`, `RB0607`). meta-lang proves deadlock freedom over the full state space and finds a witness that reaches each state.
 
+### Events the table does not mention
+
+A state machine rarely says what happens when `pay` arrives while the order is still a Draft. rubicon lists such combinations as a note (`RB0608`), leaving out terminal states. Add the missing transitions, or close all remaining blanks at once, next to the table:
+
+```markdown
+Otherwise: reject
+```
+
+The value is `reject` or `ignore` (`それ以外: 拒否` / `無視`). It is kept in the IR, and the negative test vectors expect it.
+
+### Forbidden states
+
+A requirement that forbids a state is decided against the machine:
+
+```markdown
+- **ORD-002** A Cancelled order MUST NOT become Shipped.
+- **ORD-003** A Cancelled order MUST NOT directly become Paid.
+- **ORD-004** 取消の注文は出荷済みになってはならない。
+```
+
+By default every path counts, however many states lie between. `directly` (`直接`) forbids only the single transition. If a path exists, rubicon reports the shortest one (`RB0605`). If every path depends on a guard, it cannot decide and says so in a note.
+
+The sentence has to fit the form: a state, at most one word for the thing that has it, `MUST NOT become` (`move to`, `return to`, `move from A to B`, …) and another state. With a condition (`unless an admin approves`) or an exception in the next sentence (`However, …`) it is an ordinary requirement, which stays unverified until you give it a check.
+
+### Testing the implementation against the machine
+
+`Bind:` works here too, when the requirement has no decision table with a single output. meta-lang sends each trace as JSON on stdin and compares every step:
+
+```markdown
+- **ORD-001** An Order MUST move only along these transitions.
+  - Bind: `json "python3 order.py"`
+```
+
+```json
+{"protocol": "meta-machine/v1", "machine": "Orders", "steps": [{"action": "submit", "args": {}}, {"action": "ship", "args": {}}]}
+```
+
+Start from the initial state and answer with one entry per step. A step the machine does not allow is `"ok": false` and leaves the state unchanged:
+
+```json
+{"steps": [{"ok": true, "state": {"status": "Waiting"}}, {"ok": false, "state": {"status": "Waiting"}}]}
+```
+
+`rubicon emit spec.md --to meta` shows the names of the machine, its states and its actions.
+
 ## Numeric constraints
 
 Bounds in normative sentences are extracted and compared across the whole document:
@@ -242,6 +289,14 @@ Bounds in normative sentences are extracted and compared across the whole docume
 ```
 
 rubicon recognizes `at least / at most / within / up to / no more than / exceed / between … and …` and `以上 / 以下 / 未満 / 超 / 以内 / 〜 / 最大 / 最小`, with units in the families time (ms, s, min, h, 日), size (B, KB, MB, GB), characters, times, yen and percent. A negation flips the bound (`MUST NOT exceed 30 s` means `≤ 30 s`).
+
+A bound on a value that a decision table outputs is also compared with every row of that table:
+
+```markdown
+- **FEE-002** The fee MUST be at most 40.      ← RB0508 if a row outputs 50
+```
+
+The subject has to be the name of the output column or of the table. `The fee MUST be at most 40 for Pro users` is conditional, so it is not decided. Nor is a row that computes its output, or a bound in seconds against a column with no unit; those are reported as notes.
 
 Integer constraints also become meta-lang refinement types, so the gate rejects a spec whose bounds admit no value.
 
@@ -314,7 +369,7 @@ rubicon emit spec.md --to pickles --tags "@smoke and not @wip"
 From every decision table, state machine and numeric constraint, rubicon synthesizes deterministic **positive**, **boundary (BVA)** and **negative** test vectors:
 
 - **Decision tables**: exact boundaries (`min`, `min+1`, `max-1`, `max`) for every range, every enum variant and boolean branch, plus out-of-domain negative inputs (`min-1`, `max+1`, `__INVALID__`).
-- **State machines**: shortest paths from the initial state achieving 100% transition coverage and terminal reachability, plus negative vectors for every disallowed `(state, event)` pair (including terminal states).
+- **State machines**: shortest paths from the initial state achieving 100% transition coverage and terminal reachability, plus negative vectors for every disallowed `(state, event)` pair (including terminal states), expecting `reject`, or `ignore` when the spec says `Otherwise: ignore`.
 - **Numeric constraints**: boundary values at `lo-1`, `lo`, `hi`, `hi+1`.
 
 ```sh
@@ -322,6 +377,34 @@ rubicon emit spec.md --to vectors                    # JSON (rubicon.vectors/v1)
 rubicon emit spec.md --to vectors --only-positive    # positive & boundary only
 rubicon emit spec.md --to gherkin --synthesize       # materialized Scenario Outlines + Examples
 ```
+
+## Which requirements count as proved
+
+A proof shows that a table is complete or that a machine has no dead end. It says nothing about an unrelated sentence above the table. A requirement is **proved** when each of its normative sentences
+
+- points at the table or state machine attached to it (`MUST follow this decision table`, `次の遷移表に従わなければならない`), or is the positive statement that the model is nested under;
+- or was itself decided against a model, as in [Forbidden states](#forbidden-states).
+
+When a table follows a list of requirements, it belongs to the one that points at it. Without such a requirement it belongs to the last one.
+
+## Mutation testing (`rubicon mutate`)
+
+Coverage says that a check is attached to a requirement. It does not say that the check would notice a mistake. `rubicon mutate` changes the models one step at a time and lists the changes that nothing notices:
+
+| Change | Example |
+|---|---|
+| move a boundary by one | `>= 1000` → `>= 1001` (and `0..=999` → `0..=1000`) |
+| change an output | `50` → `51`, `true` → `false`, `Approved` → `Rejected` |
+| delete a transition | `Waiting --cancel--> Cancelled` |
+
+```sh
+rubicon mutate spec.md
+rubicon mutate spec.md --only FEE-001 --format json   # rubicon.mutate/v1
+```
+
+A change is caught by a `Bind:` vector, a concrete `Examples:` row, another requirement (`RB0508`, `RB0605`) or the proof itself (deleting the only way out of a state is a dead end). The exit code is 1 when a change survives.
+
+The `Bind:` commands run once, against the unmodified spec. Once they pass, the implementation is known to agree with the spec on every vector, so a change is caught exactly when it alters the answer to one of them, and no command has to run again. `Verify:` commands are not run, because their outcome does not depend on the tables. A test suite that pins the same values is therefore not credited; `Bind:` is what connects a table to the code.
 
 ## Backward compatibility (`rubicon compat`)
 

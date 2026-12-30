@@ -4,4 +4,4 @@
 | PAY-001 | MUST NOT | checked |  |  | 1 |  | 0 | 29 |
 | FEE-001 | MUST | proved | 手数料 |  | 0 |  | 0 | 36 |
 | ORD-001 | MUST | proved |  | 注文の状態遷移 | 0 |  | 0 | 49 |
-| PERF-001 | MUST | traced |  |  | 0 | tests/perf/** | 1 | 63 |
+| PERF-001 | MUST | traced |  |  | 0 | tests/perf/** | 1 | 64 |

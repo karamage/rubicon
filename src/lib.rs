@@ -12,6 +12,7 @@
 #![allow(clippy::type_complexity)]
 
 pub mod analyze;
+pub mod claims;
 pub mod compat;
 pub mod contract;
 pub mod diag;
@@ -28,6 +29,7 @@ pub mod lexicon;
 pub mod lint;
 pub mod lock;
 pub mod markdown;
+pub mod mutate;
 pub mod promote;
 pub mod report;
 pub mod rules;

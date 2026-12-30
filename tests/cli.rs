@@ -1059,3 +1059,318 @@ fn rubiconignore_excludes_and_negates_specs_during_discovery() {
     assert!(lines.iter().any(|l| l["type"] == "spec_start"));
     assert!(lines.iter().any(|l| l["type"] == "spec_done"));
 }
+
+// ---- Requirements against models, undefined events, mutation -------------
+
+const ORDERS: &str = "
+Initial: Draft
+Terminal: Shipped
+
+| From | Event | To |
+|---|---|---|
+| Draft | submit | Waiting |
+| Waiting | pay | Paid |
+| Waiting | cancel | Cancelled |
+| Cancelled | reopen | Waiting |
+| Paid | ship | Shipped |
+";
+
+const FEES: &str = "
+| plan | amount (0..=10000) | → | fee |
+|---|---|---|---|
+| Free | 0..=999 | → | 0 |
+| Free | >= 1000 | → | 50 |
+| Pro | - | → | 0 |
+";
+
+/// `(verification of A-002, codes at error or warning level)` for a spec whose
+/// second requirement is `sentence`.
+fn decide(dir: &Path, sentence: &str, model: &str) -> (String, Vec<String>) {
+    let spec = format!("# Spec\n\n- **A-001** The value MUST follow this table.\n- **A-002** {sentence}\n{model}");
+    std::fs::write(dir.join("spec.md"), spec).unwrap();
+    let ir: serde_json::Value = serde_json::from_str(&stdout(&rubicon_in(dir, &["emit", "spec.md", "--to", "ir"]))).unwrap();
+    assert_eq!(ir["requirements"][0]["verification"], "proved", "the table belongs to A-001: {sentence}");
+    let rep: serde_json::Value = serde_json::from_str(&stdout(&rubicon_in(dir, &["check", "spec.md", "--format", "json"]))).unwrap();
+    let codes = rep["files"][0]["diagnostics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|d| d["severity"] != "note")
+        .map(|d| d["code"].as_str().unwrap().to_string())
+        .collect();
+    (ir["requirements"][1]["verification"].as_str().unwrap().to_string(), codes)
+}
+
+#[test]
+fn requirements_are_decided_against_state_machines() {
+    let d = temp_dir("claims-machine");
+    for violated in [
+        "A Cancelled order MUST NOT become Shipped.",
+        "An order MUST NOT move from `Cancelled` to `Shipped`.",
+        "Once Cancelled, an order MUST NOT become Shipped.",
+        "Cancelled の注文は Shipped になってはならない。",
+        "注文は Cancelled から Shipped へ遷移してはならない。",
+    ] {
+        assert_eq!(decide(&d, violated, ORDERS), ("none".into(), vec!["RB0605".into()]), "{violated}");
+    }
+    let o = stdout(&rubicon_in(&d, &["check", "spec.md"]));
+    assert!(o.contains("Cancelled --reopen--> Waiting --pay--> Paid --ship--> Shipped"), "{o}");
+    for proved in [
+        "A Shipped order MUST NOT return to Draft.",
+        "A Cancelled order MUST NOT directly become Shipped.",
+        "Cancelled の注文は直接 Shipped になってはならない。",
+        "Paid になった注文は、Draft に戻ってはならない。",
+    ] {
+        assert_eq!(decide(&d, proved, ORDERS), ("proved".into(), vec![]), "{proved}");
+    }
+    // Anything that does not fit the form is neither proved nor reported.
+    for unknown in [
+        "A Cancelled order MUST NOT be refunded twice.",
+        "A Cancelled order MUST NOT become Shipped unless an admin approves.",
+        "A Cancelled order MUST NOT become Shipped. However, an admin may ship it.",
+        "A Cancelled VIP order MUST NOT become Shipped.",
+        "管理者が承認しない限り、Cancelled の注文は Shipped になってはならない。",
+        "An order MUST be archived after a year.",
+    ] {
+        assert_eq!(decide(&d, unknown, ORDERS), ("none".into(), vec![]), "{unknown}");
+    }
+}
+
+#[test]
+fn a_path_through_a_guard_is_undecided() {
+    let d = temp_dir("claims-guard");
+    let model = "
+Initial: Open
+Terminal: Closed
+Otherwise: reject
+
+| From | Event | To | Guard |
+|---|---|---|---|
+| Open | close | Closed | paid |
+| Open | hold | Held | |
+| Held | release | Open | |
+";
+    assert_eq!(decide(&d, "A Held case MUST NOT become Closed.", model), ("none".into(), vec![]));
+    let o = stdout(&rubicon_in(&d, &["check", "spec.md"]));
+    assert!(
+        o.contains("note[RB0605]") && o.contains("Held --release--> Open --close [paid]--> Closed"),
+        "{o}"
+    );
+}
+
+#[test]
+fn requirements_are_decided_against_decision_tables() {
+    let d = temp_dir("claims-table");
+    for violated in [
+        "The fee MUST be at most 40.",
+        "The fee MUST be less than 50.",
+        "fee は最大 40 とする。",
+        "fee は 40 円を超えてはならない。",
+    ] {
+        assert_eq!(decide(&d, violated, FEES), ("none".into(), vec!["RB0508".into()]), "{violated}");
+    }
+    let o = stdout(&rubicon_in(&d, &["check", "spec.md"]));
+    assert!(o.contains("(plan: Free, amount: >= 1000) → fee 50"), "{o}");
+    // The gate cannot be built from a spec that contradicts itself.
+    assert_eq!(code(&rubicon_in(&d, &["build", "spec.md"])), 2);
+    for proved in [
+        "The fee MUST NOT exceed 50.",
+        "The fee MUST be between 0 and 50.",
+        "fee は 0 以上でなければならない。",
+    ] {
+        assert_eq!(decide(&d, proved, FEES), ("proved".into(), vec![]), "{proved}");
+    }
+    for unknown in [
+        "The fee MUST be at most 40 for Pro users.",
+        "Pro の fee は最大 40 とする。",
+        "The fee MUST be charged within 3 days.",
+    ] {
+        assert_eq!(decide(&d, unknown, FEES), ("none".into(), vec![]), "{unknown}");
+    }
+}
+
+#[test]
+fn undefined_events_are_listed_until_otherwise_closes_them() {
+    let d = temp_dir("otherwise");
+    let spec = |decl: &str| format!("# Spec\n\n- **A-001** An Order MUST move only along these transitions.\n\n{decl}\n{ORDERS}");
+    std::fs::write(d.join("spec.md"), spec("")).unwrap();
+    let o = rubicon_in(&d, &["check", "spec.md", "--strict"]);
+    assert_eq!(code(&o), 0, "a note never fails: {}", stdout(&o));
+    assert!(stdout(&o).contains("note[RB0608]: 15 state and event combinations") && stdout(&o).contains("Draft × pay"));
+    assert!(!stdout(&o).contains("Shipped ×"), "terminal states are complete");
+    for (decl, expect) in [("Otherwise: reject", "reject"), ("それ以外: 無視", "ignore")] {
+        std::fs::write(d.join("spec.md"), spec(decl)).unwrap();
+        assert!(!stdout(&rubicon_in(&d, &["check", "spec.md"])).contains("RB0608"), "{decl}");
+        let v: serde_json::Value = serde_json::from_str(&stdout(&rubicon_in(&d, &["emit", "spec.md", "--to", "vectors"]))).unwrap();
+        let negative = v["machines"][0]["vectors"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|x| x["kind"] == "negative")
+            .collect::<Vec<_>>();
+        assert!(!negative.is_empty() && negative.iter().all(|x| x["expect"] == expect), "{decl}");
+    }
+}
+
+const SHOP: &str = "# Shop
+
+- **FEE-001** The fee MUST follow this decision table.
+  - Bind: `cli \"sh fee.sh {plan} {amount}\"`
+
+| plan | amount (0..=10000) | → | fee |
+|---|---|---|---|
+| Free | 0..=999 | → | 0 |
+| Free | >= 1000 | → | 50 |
+| Pro | - | → | 0 |
+
+## Tier
+
+- **TIER-001** The tier MUST follow this decision table.
+- **TIER-002** The tier MUST be at most 2.
+
+| points (0..=10000) | → | tier |
+|---|---|---|
+| 0..=99 | → | 1 |
+| >= 100 | → | 2 |
+
+## Orders
+
+- **ORD-001** An Order MUST move only along these transitions.
+  - Bind: `json \"sh order.sh\"`
+
+Initial: Draft
+Terminal: Shipped, Cancelled
+Otherwise: reject
+
+| From | Event | To |
+|---|---|---|
+| Draft | submit | Waiting |
+| Draft | cancel | Cancelled |
+| Waiting | cancel | Cancelled |
+| Waiting | ship | Shipped |
+";
+
+const FEE_SH: &str = "[ \"$1\" = Free ] && [ \"$2\" -ge 1000 ] && echo 50 || echo 0\n";
+
+const ORDER_SH: &str = r#"s=Draft
+out=""
+for a in $(grep -o '"action":"[a-z]*"' | cut -d'"' -f4); do
+  ok=true
+  case "$s/$a" in
+    Draft/submit) s=Waiting ;;
+    Draft/cancel | Waiting/cancel) s=Cancelled ;;
+    Waiting/ship) s=Shipped ;;
+    *) ok=false ;;
+  esac
+  out="$out${out:+,}{\"ok\":$ok,\"state\":{\"status\":\"$s\"}}"
+done
+echo "{\"steps\":[$out]}"
+"#;
+
+fn mutate_json(dir: &Path, args: &[&str]) -> (i32, serde_json::Value) {
+    let mut all = vec!["mutate", "spec.md", "--format", "json"];
+    all.extend(args);
+    let o = rubicon_in(dir, &all);
+    (code(&o), serde_json::from_str(&stdout(&o)).unwrap())
+}
+
+#[test]
+fn mutate_reports_the_changes_no_check_notices() {
+    let d = temp_dir("mutate");
+    for (f, text) in [("spec.md", SHOP), ("fee.sh", FEE_SH), ("order.sh", ORDER_SH)] {
+        std::fs::write(d.join(f), text).unwrap();
+    }
+    let (exit, v) = mutate_json(&d, &[]);
+    assert_eq!(exit, 1);
+    assert_eq!(v["schema"], "rubicon.mutate/v1");
+    let of = |id: &str| {
+        v["mutants"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|m| m["requirement"] == id)
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    // Both bound models are fully tested: 1 boundary + 3 outputs, 4 transitions.
+    for id in ["FEE-001", "ORD-001"] {
+        assert_eq!(of(id).len(), 4, "{id}: {v:#}");
+        assert!(of(id).iter().all(|m| m["caught_by"] == "bind"), "{id}: {v:#}");
+    }
+    // The unbound table: TIER-002 notices the tier 3, nothing notices the rest.
+    let tier = of("TIER-001");
+    let survived: Vec<&serde_json::Value> = tier.iter().filter(|m| m["survived"] == true).collect();
+    assert_eq!((tier.len(), survived.len()), (3, 2), "{v:#}");
+    assert!(tier.iter().any(|m| m["caught_by"] == "claim" && m["claim"] == "TIER-002"));
+    let boundary = survived.iter().find(|m| m["kind"] == "boundary").unwrap();
+    assert_eq!((&boundary["before"], &boundary["after"]), (&"points >= 100".into(), &"points >= 101".into()));
+    assert_eq!(boundary["witness"], "(points: 100)");
+
+    let text = stdout(&rubicon_in(&d, &["mutate", "spec.md"]));
+    assert!(text.contains("survived: TIER-001 row 1  1 → 2   no check fails"), "{text}");
+    assert_eq!(text, stdout(&rubicon_in(&d, &["mutate", "spec.md"])), "deterministic");
+    assert_eq!(std::fs::read_to_string(d.join("spec.md")).unwrap(), SHOP, "the spec is not touched");
+    assert!(!d.join("spec.meta").exists(), "no gate is written");
+
+    let (exit, v) = mutate_json(&d, &["--only", "FEE-001"]);
+    assert_eq!((exit, v["summary"]["mutants"].as_u64()), (0, Some(4)));
+    assert_eq!(code(&rubicon_in(&d, &["mutate", "spec.md", "--only", "NOPE-1"])), 2);
+}
+
+/// The verdict on a mutant is computed, not run. Check it against the real
+/// thing: an implementation that behaves like the mutant has to fail the gate.
+#[test]
+fn mutate_verdicts_agree_with_the_real_gate() {
+    let d = temp_dir("mutate-truth");
+    for (f, text) in [("spec.md", SHOP), ("fee.sh", FEE_SH), ("order.sh", ORDER_SH)] {
+        std::fs::write(d.join(f), text).unwrap();
+    }
+    let gate = || code(&rubicon_in(&d, &["gate", "spec.md", "--allow-ruler-changes"]));
+    git(&d, &["init", "-q"]);
+    git(&d, &["add", "."]);
+    git(&d, &["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "init"]);
+    assert_eq!(gate(), 0, "the unmodified implementation passes");
+    for (file, from, to) in [
+        ("fee.sh", "-ge 1000", "-ge 1001"),
+        ("fee.sh", "echo 50", "echo 51"),
+        ("order.sh", "Draft/cancel | Waiting/cancel", "Waiting/cancel"),
+        ("order.sh", "Waiting/ship", "Nowhere/ship"),
+    ] {
+        let good = std::fs::read_to_string(d.join(file)).unwrap();
+        std::fs::write(d.join(file), good.replace(from, to)).unwrap();
+        assert_eq!(gate(), 1, "{from} → {to}");
+        let (exit, v) = mutate_json(&d, &[]);
+        assert_eq!(exit, 1);
+        assert!(
+            !v["baseline_failures"].as_array().unwrap().is_empty(),
+            "mutate stops when the implementation is wrong"
+        );
+        std::fs::write(d.join(file), good).unwrap();
+    }
+}
+
+#[test]
+fn mutate_handles_first_match_tables_and_computed_outputs() {
+    let d = temp_dir("mutate-first-match");
+    let spec = "# Shop
+
+- **FEE-001** The fee MUST follow this decision table.
+  - Bind: `cli \"sh fee.sh {amount} {vip}\"`
+
+Policy: first match
+
+| amount (0..=10000) | vip | → | fee |
+|---|---|---|---|
+| >= 5000 | - | → | 0 |
+| >= 1000 | true | → | `amount / 100` |
+| - | - | → | 50 |
+";
+    std::fs::write(d.join("spec.md"), spec).unwrap();
+    let sh = "if [ $1 -ge 5000 ]; then echo 0; elif [ $1 -ge 1000 ] && [ $2 = true ]; then echo $(($1 / 100)); else echo 50; fi\n";
+    std::fs::write(d.join("fee.sh"), sh).unwrap();
+    let (exit, v) = mutate_json(&d, &[]);
+    let kinds: Vec<&str> = v["mutants"].as_array().unwrap().iter().map(|m| m["kind"].as_str().unwrap()).collect();
+    assert_eq!(kinds.iter().filter(|k| **k == "boundary").count(), 2, "{v:#}");
+    assert_eq!(kinds.iter().filter(|k| **k == "output").count(), 3, "{v:#}");
+    assert_eq!((exit, v["summary"]["caught_by"]["bind"].as_u64()), (0, Some(5)), "{v:#}");
+}
