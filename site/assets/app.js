@@ -16,33 +16,16 @@
       localStorage.setItem("rubicon-theme", next);
       return;
     }
+  });
 
-    const tabBtn = e.target.closest(".tab-btn");
-    if (tabBtn) {
-      const group = tabBtn.closest("[data-tabs]");
-      const targetId = tabBtn.getAttribute("data-tab");
-      if (!group || !targetId) return;
-      group.querySelectorAll(".tab-btn").forEach((b) => {
-        b.setAttribute("aria-selected", b === tabBtn ? "true" : "false");
-      });
-      group.querySelectorAll(".tab-panel").forEach((p) => {
-        p.classList.toggle("active", p.id === targetId);
-      });
-      return;
-    }
-
-    const copyBtn = e.target.closest("[data-copy]");
-    if (copyBtn) {
-      const text = copyBtn.getAttribute("data-copy") ||
-        copyBtn.closest(".code-wrap")?.querySelector("code")?.textContent || "";
-      if (!text) return;
-      navigator.clipboard?.writeText(text.trim()).then(() => {
-        const orig = copyBtn.textContent;
-        copyBtn.textContent = copyBtn.getAttribute("data-copied-label") || "Copied";
-        setTimeout(() => { copyBtn.textContent = orig; }, 1400);
-      });
+  // Make overflowing code samples and tables reachable from the keyboard.
+  const overflow = new ResizeObserver(entries => {
+    for (const { target } of entries) {
+      if (target.scrollWidth > target.clientWidth) target.tabIndex = 0;
+      else target.removeAttribute("tabindex");
     }
   });
+  document.querySelectorAll("pre, .table-wrap").forEach(el => overflow.observe(el));
 
   // Rules search & filter (on rules.html)
   const searchInput = document.getElementById("rule-search");

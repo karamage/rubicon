@@ -21,6 +21,7 @@
 
 <p align="center">
   <a href="https://karamage.github.io/rubicon/ja/">日本語ガイド</a> ·
+  <a href="https://karamage.github.io/rubicon/ja/#showcase">ブラウザで試す</a> ·
   <a href="https://karamage.github.io/rubicon/rules.html">63ルール検索</a> ·
   <a href="#1分で試す">1分で試す</a> ·
   <a href="#仕様書の書き方">仕様の書き方</a> ·

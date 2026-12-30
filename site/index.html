@@ -7,7 +7,7 @@
 <meta name="description" content="Lint plain Markdown specs, formally prove decision tables and Mermaid state machines, validate Gherkin/MDG examples, check backward compatibility, and enforce deterministic meta-lang Quality Gates for CI and AI coding agents.">
 <meta name="keywords" content="rubicon, markdown specification linter, spec-driven development, formal verification, decision table verification, state machine deadlock checker, mermaid stateDiagram, markdown with gherkin, MDG, cucumber pickles, backward compatibility checker, boundary value analysis, quality gate, meta-lang, Claude Code, Cursor, Codex, AI coding agents, Rust CLI, SARIF">
 <meta name="robots" content="index, follow">
-<meta name="theme-color" content="#9e2a2b">
+<meta name="theme-color" content="#fcf9f3">
 
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="canonical" href="https://karamage.github.io/rubicon/">
@@ -34,523 +34,239 @@
 
 <script type="application/ld+json">
 {
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "SoftwareApplication",
-      "name": "rubicon",
-      "applicationCategory": "DeveloperApplication",
-      "operatingSystem": "macOS, Linux, Windows",
-      "softwareVersion": "0.2.0",
-      "license": "https://opensource.org/licenses/MIT",
-      "url": "https://karamage.github.io/rubicon/",
-      "codeRepository": "https://github.com/karamage/rubicon",
-      "programmingLanguage": "Rust",
-      "description": "Deterministic Markdown specification linter, formal verifier for decision tables and state machines, Gherkin/MDG validator, backward-compatibility checker, and meta-lang Quality Gate compiler for Spec-Driven Development and AI coding agents.",
-      "keywords": "markdown specification linter, spec-driven development, formal verification, decision tables, state machines, mermaid, gherkin, MDG, quality gate, meta-lang, Claude Code, Cursor, Codex"
-    },
-    {
-      "@type": "FAQPage",
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "Does rubicon use an LLM or require network access?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "No. rubicon is 100% deterministic, offline, and runs in milliseconds with zero network calls or language models. The same Markdown input produces byte-identical JSON IR, diagnostics, and Quality Gates on every machine."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Do I need to learn a new specification language to use rubicon?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "No. You write ordinary Markdown using conventions teams already use: requirement IDs with RFC 2119 or Japanese normative keywords, decision tables with an arrow column, transition tables or Mermaid stateDiagram-v2 blocks, and Markdown with Gherkin (MDG)."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "How does rubicon formally prove decision tables and state machines?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "rubicon embeds the meta-lang compiler in-process. It lifts Markdown tables and Mermaid diagrams into meta-lang models, proves completeness, consistency, reachability, and deadlock freedom, and maps every counterexample back to your exact Markdown lines and labels."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "How does rubicon work with Claude Code, Cursor, and Codex?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "rubicon emits --format agent diagnostics with numbered fixes and hints, protects the Markdown spec and generated gate from unauthorized edits via RULER tamper checks, and ships a ready-to-use Claude Code skill."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Can rubicon check backward compatibility when a spec changes?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Yes. Run `rubicon compat spec.md --base main` to detect breaking changes offline against git history, including removed enum variants, narrowed input ranges, changed decision-table outputs, removed state transitions, and tightened numeric constraints."
-          }
-        }
-      ]
-    }
-  ]
+  "@type": "SoftwareApplication",
+  "name": "rubicon",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "macOS, Linux, Windows",
+  "softwareVersion": "0.2.0",
+  "license": ["https://opensource.org/licenses/MIT", "https://www.apache.org/licenses/LICENSE-2.0"],
+  "url": "https://karamage.github.io/rubicon/",
+  "codeRepository": "https://github.com/karamage/rubicon",
+  "programmingLanguage": "Rust",
+  "description": "Deterministic Markdown specification linter, formal verifier for decision tables and state machines, Gherkin/MDG validator, backward-compatibility checker, and meta-lang Quality Gate compiler for Spec-Driven Development and AI coding agents.",
+  "keywords": "markdown specification linter, spec-driven development, formal verification, decision tables, state machines, mermaid, gherkin, MDG, quality gate, meta-lang, Claude Code, Cursor, Codex",
+  "@context": "https://schema.org"
 }
 </script>
-
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css">
-<script src="assets/app.js" defer></script>
+<link rel="preload" href="assets/crossing.webp" as="image">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/landing.css">
+<script defer src="assets/landing.js"></script>
+<script defer src="assets/copy.js"></script>
 </head>
-<body>
-
-<header class="site-header">
-  <div class="container nav-inner">
-    <a class="brand" href="./">
-      <img src="favicon.svg" alt="" width="28" height="28">
-      <span>rubicon</span>
-    </a>
-    <nav class="nav-links" aria-label="Primary">
-      <a href="./" aria-current="page">Overview</a>
-      <a href="guide.html">Writing Specs</a>
-      <a href="rules.html">63 Rules</a>
-      <a href="#compare">Compare</a>
-      <a href="#ai-agents">AI Agents</a>
-      <a href="#editor">Editor</a>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <div class="wrap mast">
+    <a class="wordmark" href="./"><img src="favicon.svg" width="40" height="40" alt="">rubicon</a>
+    <nav id="nav" aria-label="Main">
+      <a href="#showcase">Playground</a>
+      <a href="guide.html">Writing specs</a>
+      <a href="rules.html">Rules</a>
+      <a href="#faq">FAQ</a>
     </nav>
-    <div class="nav-actions">
-      <a class="pill-btn" href="ja/" lang="ja" hreflang="ja">日本語</a>
-      <a class="pill-btn" href="https://github.com/karamage/rubicon" rel="noopener">GitHub</a>
-      <button class="pill-btn" type="button" data-toggle-theme aria-label="Toggle color theme">Theme</button>
+    <div class="links">
+      <a class="language" href="ja/" hreflang="ja" lang="ja"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19"/></svg>日本語</a>
+      <a class="repo" href="https://github.com/karamage/rubicon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" fill="currentColor" d="M12 .5a11.8 11.8 0 0 0-3.73 23c.6.1.81-.26.81-.57v-2.2c-3.29.71-3.98-1.39-3.98-1.39-.54-1.37-1.32-1.73-1.32-1.73-1.08-.74.08-.72.08-.72 1.19.08 1.82 1.22 1.82 1.22 1.06 1.81 2.77 1.29 3.45.99.11-.76.42-1.29.76-1.58-2.63-.3-5.39-1.31-5.39-5.84 0-1.29.46-2.35 1.22-3.18-.12-.3-.53-1.5.12-3.14 0 0 .99-.32 3.25 1.21a11.45 11.45 0 0 1 5.92 0c2.26-1.53 3.25-1.21 3.25-1.21.65 1.64.24 2.84.12 3.14a4.56 4.56 0 0 1 1.22 3.18c0 4.54-2.77 5.54-5.41 5.83.43.37.81 1.09.81 2.2v3.22c0 .32.22.68.82.57A11.8 11.8 0 0 0 12 .5Z"/></svg> GitHub <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      <button class="menu" aria-expanded="false" aria-controls="nav" aria-label="Menu"><span></span><span></span></button>
     </div>
   </div>
 </header>
-
-<main>
-  <section class="hero">
-    <div class="container">
-      <div class="eyebrow">Spec-Driven Development · Rust CLI · Zero LLM</div>
-      <h1>Cross from prose to proof.</h1>
-      <p class="hero-lead">
-        <strong>rubicon</strong> is a deterministic <strong>Markdown specification linter</strong>, <strong>formal verifier</strong>, <strong>SHA-256 contract lock</strong>, and <strong>formally verified AI worker-loop orchestrator</strong>. It checks 63 structural, linguistic, and logical rules in plain English or Japanese Markdown, proves your <strong>decision tables</strong> and <strong>state machines</strong> before code is written, validates <strong>Gherkin / MDG</strong> examples, detects <strong>breaking spec changes</strong> offline, locks specs/tests/Lean 4 theorems into <code>rubicon.lock</code>, and compiles a tamper-proof <a href="https://github.com/karamage/meta-lang">meta-lang</a> <strong>Quality Gate</strong> for CI and AI coding agents.
-      </p>
-
-      <div class="cta-row">
-        <a class="btn-primary" href="#quickstart">Get Started in 60s</a>
-        <a class="btn-secondary" href="guide.html">Writing Specs Guide</a>
-        <a class="btn-secondary" href="rules.html">Browse All 63 Rules</a>
-      </div>
-
-      <div class="install-bar mono">
-        <span class="prompt">$</span>
-        <span>cargo install --git https://github.com/karamage/rubicon</span>
-        <button type="button" data-copy="cargo install --git https://github.com/karamage/rubicon">Copy</button>
-      </div>
-
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-num">63 Rules</div>
-          <div class="stat-label">9 rule families (`RB01`–`RB10`), EN &amp; JA</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num">0 LLM Calls</div>
-          <div class="stat-label">100% deterministic, offline, millisecond runs</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num">6 Scenes</div>
-          <div class="stat-label">JSON IR, `.meta`, Gherkin, Pickles, BVA, Trace</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num">1 Binary</div>
-          <div class="stat-label">Embeds meta-lang; Linux, macOS &amp; Windows</div>
-        </div>
+<main id="main">
+  <section class="cover" aria-labelledby="title">
+    <img class="landscape" src="assets/crossing.webp" width="1881" height="836" alt="" fetchpriority="high">
+    <div class="wrap intro">
+      <a class="edition" href="https://github.com/karamage/rubicon/releases"><span>v0.2.0</span> Open source · Rust CLI</a>
+      <h1 id="title">Cross from<br>prose to <em>proof.</em></h1>
+      <p>Find contradictions in Markdown specs, prove decision tables and state machines, and enforce your rules in CI.</p>
+      <div class="actions">
+        <a class="button primary" href="#quickstart">Get started <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+        <a class="button" href="#showcase"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 6 6-6 6m9 0h7" stroke-width="2"/></svg> Try it live</a>
       </div>
     </div>
   </section>
+  <div class="facts">
+    <ul class="wrap">
+      <li><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h14l6 6v22H6zM20 2v7h6M11 14h10M11 19h10M11 24h5"/></svg> 63 lint rules</li>
+      <li><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M16 2c3 3 7 4 12 5 0 11-1 17-12 23C5 24 4 18 4 7c5-1 9-2 12-5Z"/><path d="m10 15 4 4 8-8"/></svg> Formal verification</li>
+      <li><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3l28 26M8 9a12 12 0 0 0-1 5 6 6 0 0 0 1 12h16M12 6a10 10 0 0 1 14 8 6.4 6.4 0 0 1 3 9"/></svg> Fully offline</li>
+      <li><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M16 2v26m-7 1h14M2 8l6-1 8-2 8 2 6 1M7 8 1 20h12L7 8Zm18 0-6 12h12L25 8ZM1 20q6 8 12 0m6 0q6 8 12 0"/></svg> MIT / Apache 2.0</li>
+    </ul>
+  </div>
 
-  <section id="showcase">
-    <div class="container" data-tabs>
-      <h2>See what rubicon catches in ordinary Markdown</h2>
-      <p class="section-intro">
-        No bespoke DSL required. Switch between real outputs: formal proofs on flawed specs, clean 100% formalization, BDD contract validation, offline backward-compatibility checks, and agent-ready fix lists.
-      </p>
-
-      <div class="tabs-bar" role="tablist" aria-label="rubicon examples">
-        <button class="tab-btn" role="tab" aria-selected="true" data-tab="tab-broken">Flawed Spec (4 Bugs)</button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="tab-pass">Clean Proof (100%)</button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="tab-bdd">Gherkin / MDG Contract</button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="tab-compat">rubicon compat</button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="tab-agent">--format agent</button>
+  <section id="showcase" class="wrap chapter">
+    <div class="lead">
+      <div>
+        <p class="tag">Interactive playground</p>
+        <h2>Spot the <em>flaw.</em></h2>
       </div>
-
-      <div class="tab-panel active" id="tab-broken" role="tabpanel">
-        <figure class="demo-figure">
-          <img src="assets/demo.svg" alt="rubicon check output showing RB0501 missing decision table case, RB0502 overlapping rows, RB0701 numeric contradiction, and RB0603 dead-end state" loading="eager">
-          <figcaption class="demo-caption">
-            From ordinary Markdown bullets and tables, rubicon proved: missing plan <code>Team</code> (<code>RB0501</code>), conflicting discount at <code>months = 12</code> (<code>RB0502</code>), impossible password length bounds (<code>RB0701</code>), and a subscription dead-end in <code>Suspended</code> with the exact witness path (<code>RB0603</code>).
-          </figcaption>
-        </figure>
+      <p>Edit the Markdown and watch rubicon check it in your browser. Your text stays on this device.</p>
+    </div>
+    <div class="lab">
+      <div class="switcher" role="group" aria-label="Example">
+        <button aria-pressed="true">Overlap</button>
+        <button aria-pressed="false">Dead end</button>
+        <button aria-pressed="false">Missing case</button>
       </div>
+      <div class="panes">
+        <div class="editor">
+          <div class="bar">
+            <label for="source">spec.md</label>
+            <button id="reset"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 8 0 1 1 1 6M4 5v6h6"/></svg> Reset</button>
+          </div>
+          <div class="input">
+            <div class="lines" aria-hidden="true"></div>
+            <textarea id="source" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="12000"># Discounts
 
-      <div class="tab-panel" id="tab-pass" role="tabpanel">
-        <figure class="demo-figure">
-          <img src="assets/demo-pass.svg" alt="rubicon check passing with both formal models proved and 100% formalization coverage" loading="lazy">
-          <figcaption class="demo-caption">
-            When every requirement is unambiguous and backed by a proof, check, or test trace, rubicon verifies all models and reports <strong>100% formalization coverage</strong>.
-          </figcaption>
-        </figure>
-      </div>
+- **DISC-01** Discounts MUST match the table.
 
-      <div class="tab-panel" id="tab-bdd" role="tabpanel">
-        <div class="code-wrap">
-          <pre><code>$ rubicon check specs/checkout.md
-
-error[RB0806]: example contradicts decision table `fee` (plan=Free, amount=1000): table produces `50`, example expects `0`
-  --&gt; specs/checkout.md:30
-   |
-30 | | Free | 1000 | 0 |
-   |
-17 | | Free | &gt;= 1000 | → | 50 |
-   | - matching decision table row
-
-# Synthesize runnable positive, boundary (BVA), and @negative vectors directly from proved models:
-$ rubicon emit specs/checkout.md --to vectors
-$ rubicon emit specs/checkout.md --to gherkin --synthesize --tags "@smoke and not @wip"</code></pre>
-          <button class="copy-btn" type="button" data-copy="rubicon emit specs/checkout.md --to gherkin --synthesize">Copy</button>
+| months (0..=24) | → | discount |
+|-----------------|---|----------|
+| 0..=12          | → | 0        |
+| 12..=24         | → | 10       |</textarea>
+          </div>
         </div>
+        <section class="console" aria-label="Check results">
+          <div class="bar"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 6 6-6 6m9 0h7" stroke-width="2"/></svg> rubicon check spec.md</div>
+          <div class="output" role="status"></div>
+          <button id="fix" hidden>Apply example fix <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+          <noscript>Enable JavaScript to edit and check these examples.</noscript>
+        </section>
       </div>
+    </div>
+    <template># Orders
 
-      <div class="tab-panel" id="tab-compat" role="tabpanel">
-        <div class="code-wrap">
-          <pre><code>$ rubicon compat specs/checkout.md --base main --format markdown
+- **ORD-01** Orders MUST follow this table.
 
-breaking[BC0103]: enum variant removed from `Plan` (`Team`) (L24 → L24)
-breaking[BC0203]: previously handled input is no longer covered in `fee` (plan=Team, amount=0) (L45 → L40)
-breaking[BC0203]: decision table behavior changed: `fee` (plan=Free, amount=1000): `50` → `100` (L43 → L43)
-breaking[BC0304]: transition removed from `Order lifecycle` (`AwaitingPayment` --`cancel`--&gt; `Cancelled`) (L56 → L50)
-breaking[BC0401]: numeric constraint tightened: `checkout API` (&lt;= 500 ms → &lt;= 200 ms) (L64 → L62)
+Initial: Draft
+Terminal: Paid
+Otherwise: reject
 
-✗ BREAKING CHANGES (5 breaking) · 0 warnings · 0 compatible additions</code></pre>
-          <button class="copy-btn" type="button" data-copy="rubicon compat specs/checkout.md --base main --format markdown">Copy</button>
-        </div>
-      </div>
+| From  | Event  | To    |
+|-------|--------|-------|
+| Draft | submit | Ready |
+| Draft | pay    | Paid  |</template>
+    <template># Plans
 
-      <div class="tab-panel" id="tab-agent" role="tabpanel">
-        <div class="code-wrap">
-          <pre><code>$ rubicon gate SPEC.md --format agent
+## Types
 
-GATE FAILED — fix the implementation, NOT the spec or generated gate.
-1. [PAY-001] src/payments/calc.ts:42 — matched forbidden pattern /parseFloat|toFixed/
-   Hint: keep integer yen and format only for display
-2. [EXIT-001] decision `exit` row 3: (errors: false, warnings: true, strict: false)
-   Expected `1`, got `0` via cli "sh scripts/exit-code.sh {errors} {warnings} {strict}"</code></pre>
-          <button class="copy-btn" type="button" data-copy="rubicon gate SPEC.md --format agent">Copy</button>
-        </div>
-      </div>
+- Plan: Free | Pro | Team
+
+## Pricing
+
+- **FEE-01** Fees MUST follow this table.
+
+| Plan | → | fee |
+|------|---|-----|
+| Free | → | 0   |
+| Pro  | → | 10  |</template>
+    <div class="under">
+      <a href="guide.html">How to write a spec <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+      <a href="rules.html">Browse all 63 rules <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
     </div>
   </section>
 
-  <section id="capabilities">
-    <div class="container">
-      <h2>Everything between natural language and verified code</h2>
-      <p class="section-intro">
-        AI-assisted coding chains probabilistic steps: if five steps are each 90% accurate, end-to-end reliability drops to 59%. rubicon breaks that chain at the very first link—the specification—and closes the loop with a deterministic Quality Gate.
-      </p>
-
-      <div class="cards-grid">
-        <article class="card">
-          <span class="card-tag">RB01–RB04 · RB07</span>
-          <h3>Logic, Language &amp; Contradiction Linting</h3>
-          <p>Flags vague words (<code>appropriately</code>, <code>適切に</code>), escape clauses, unresolved <code>TBD</code>s, duplicate IDs, terminology drift (<code>ユーザー</code>/<code>ユーザ</code>), contradictory requirements, and incompatible numeric bounds across the whole spec.</p>
-        </article>
-
-        <article class="card">
-          <span class="card-tag">RB05 · meta-lang</span>
-          <h3>Formal Decision Table Proofs</h3>
-          <p>Proves every Markdown table with a <code>→</code> column is <strong>exhaustive</strong>, <strong>conflict-free</strong>, and free of dead rows. Counterexamples name exact missing or overlapping inputs in your original labels.</p>
-        </article>
-
-        <article class="card">
-          <span class="card-tag">RB06 · Mermaid</span>
-          <h3>State Machine Verification</h3>
-          <p>Verifies transition tables and Mermaid <code>stateDiagram-v2</code> blocks for unreachable states, dead ends (with witness paths), and nondeterministic events before implementation starts.</p>
-        </article>
-
-        <article class="card">
-          <span class="card-tag">RB08 · MDG &amp; BVA</span>
-          <h3>Executable Gherkin &amp; Test Synthesis</h3>
-          <p>Supports Markdown with Gherkin (MDG) and <code>.feature</code> files in 11 dialects, validates <code>Examples:</code> rows against formal tables/machines, compiles Cucumber Pickles JSON, and synthesizes BVA + negative test vectors.</p>
-        </article>
-
-        <article class="card">
-          <span class="card-tag">BC01–BC05</span>
-          <h3>Offline Backward Compatibility</h3>
-          <p><code>rubicon compat --base main</code> evaluates every partition of your old decision tables, types, state machines, and bounds against the new spec using contravariant-input / covariant-output contract rules.</p>
-        </article>
-
-        <article class="card">
-          <span class="card-tag">RB09–RB10 · RULER</span>
-          <h3>Tamper-Proof Quality Gate &amp; Conformance</h3>
-          <p>Compiles your spec to <code>.meta</code>, binds decision tables to real CLI/JSON implementations via <code>Bind:</code>, outputs SARIF/GitHub/Agent reports, and blocks agents from silently weakening the spec or gate.</p>
-        </article>
-      </div>
+  <section id="capabilities" class="wrap chapter split">
+    <img src="assets/temple.webp" width="1254" height="1254" alt="" loading="lazy">
+    <div>
+      <p class="tag">Workflow</p>
+      <h2>Beyond <em>linting.</em></h2>
+      <details id="proofs" name="steps" open>
+        <summary><span>01</span>Prove the model</summary>
+        <p>A decision table should cover every input and return one answer. A subscription should have a way out of every nonterminal state. When a proof fails, rubicon shows the input or path that breaks it.</p>
+        <code>rubicon check spec.md</code>
+      </details>
+      <details id="compat" name="steps">
+        <summary><span>02</span>Catch breaking changes</summary>
+        <p>Run the old inputs against the new spec before merging. See which prices changed, which transitions disappeared, and which values are now out of range.</p>
+        <code>rubicon compat spec.md --base main</code>
+      </details>
+      <details id="gate" name="steps">
+        <summary><span>03</span>Enforce the spec in CI</summary>
+        <p>Attach checks to requirements with <code>Verify:</code>. The gate runs them against your code and reports failures on the pull request, alongside the requirement ID.</p>
+        <code>rubicon gate spec.md --format github</code>
+      </details>
+      <details id="ai-agents" name="steps">
+        <summary><span>04</span>Guide coding agents</summary>
+        <p>Give a coding agent the failed checks as feedback. The worker loop retries up to a limit and stops if the agent tampers with locked specifications or tests.</p>
+        <code>rubicon loop spec.md --max-iterations 5</code>
+      </details>
     </div>
   </section>
 
   <section id="quickstart">
-    <div class="container">
-      <h2>60-second quick start</h2>
-      <p class="section-intro">
-        Install via Cargo (Rust 1.88+) or download a prebuilt binary with SHA-256 checksums from <a href="https://github.com/karamage/rubicon/releases">GitHub Releases</a>.
-      </p>
-
-      <div class="split-grid">
+    <div class="wrap chapter split">
+      <div>
+        <p class="tag">Quick start</p>
+        <h2>Run your<br><em>first check.</em></h2>
+        <p>Install with Rust 1.88 or later, then create and check a sample spec in an empty directory.</p>
+        <a class="textlink" href="https://github.com/karamage/rubicon/releases">Download for macOS, Windows or Linux <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      </div>
+      <div class="commands">
         <div>
-          <h3>1. Initialize, check, build, and gate</h3>
-          <div class="code-wrap">
-            <pre><code>rubicon init --lang en        # generate starter spec.md
-rubicon check spec.md         # lint + formal proofs + coverage
-rubicon build spec.md         # emit deterministic spec.meta gate
-rubicon gate spec.md          # run the gate against your code</code></pre>
-            <button class="copy-btn" type="button" data-copy="rubicon init --lang en&#10;rubicon check spec.md&#10;rubicon build spec.md&#10;rubicon gate spec.md">Copy</button>
-          </div>
-
-          <h3>2. Emit structured primary data ("scenes")</h3>
-          <div class="code-wrap">
-            <pre><code>rubicon emit spec.md --to ir        # rubicon.spec/v1 JSON IR
-rubicon emit spec.md --to meta      # meta-lang Quality Gate
-rubicon emit spec.md --to gherkin   # .feature (supports --tags &amp; --synthesize)
-rubicon emit spec.md --to pickles   # executable Cucumber Pickles JSON
-rubicon emit spec.md --to vectors   # positive, BVA &amp; negative vectors JSON
-rubicon emit spec.md --to trace     # requirement → check → test matrix</code></pre>
-            <button class="copy-btn" type="button" data-copy="rubicon emit spec.md --to ir">Copy</button>
-          </div>
+          <h3><span>01</span> Install</h3>
+          <code>cargo install --git https://github.com/karamage/rubicon</code>
+          <button aria-label="Copy cargo install --git https://github.com/karamage/rubicon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg></button>
         </div>
-
         <div>
-          <h3>3. Add to GitHub Actions CI</h3>
-          <div class="code-wrap">
-            <pre><code># .github/workflows/spec.yml
-on: [push, pull_request]
-jobs:
-  spec:
-    runs-on: ubuntu-latest
-    permissions: { contents: read, security-events: write }
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - uses: karamage/rubicon@v0.2.0
-        with:
-          args: check specs/ --format github --strict
-      - uses: karamage/rubicon@v0.2.0
-        with:
-          args: build specs/checkout.md --check
-      - uses: karamage/rubicon@v0.2.0
-        if: github.event_name == 'pull_request'
-        with:
-          args: compat specs/checkout.md --base origin/${{ github.base_ref }} --format github</code></pre>
-            <button class="copy-btn" type="button" data-copy="- uses: karamage/rubicon@v0.2.0&#10;  with:&#10;    args: check specs/ --format github --strict">Copy</button>
-          </div>
+          <h3><span>02</span> Create a sample</h3>
+          <code>rubicon init --lang en</code>
+          <button aria-label="Copy rubicon init --lang en"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg></button>
+        </div>
+        <div>
+          <h3><span>03</span> Check the spec</h3>
+          <code>rubicon check spec.md</code>
+          <button aria-label="Copy rubicon check spec.md"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg></button>
         </div>
       </div>
     </div>
   </section>
 
-  <section id="ai-agents">
-    <div class="container">
-      <h2>Built for AI coding agents &amp; Spec-Driven Development</h2>
-      <p class="section-intro">
-        Pair rubicon with <strong>Claude Code</strong>, <strong>Cursor</strong>, <strong>Codex</strong>, or <strong>Gemini CLI</strong> so agents iterate against a deterministic, tamper-proof judge instead of drifting on prose prompts.
-      </p>
-
-      <div class="cards-grid">
-        <div class="card">
-          <span class="card-tag">Principle 1</span>
-          <h3>Scale the gate to the damage</h3>
-          <p>Set <code>tier: prototype | standard | critical</code> and <code>coverage: 80</code> in front matter. Critical specs enforce test traceability on every mandatory requirement.</p>
-        </div>
-        <div class="card">
-          <span class="card-tag">Principle 2</span>
-          <h3>The implementer never touches the judge</h3>
-          <p>Generated gates embed a SHA-256 lock and <code>protect</code> directive. If an agent edits your Markdown spec or <code>.meta</code> gate to make tests pass, <code>rubicon gate</code> fails immediately with <code>RULER</code>.</p>
-        </div>
-        <div class="card">
-          <span class="card-tag">Principle 3</span>
-          <h3>Actionable, deterministic rejections &amp; worker loop</h3>
-          <p><code>--format agent</code> prints numbered fixes with hints, <code>rubicon lock</code> pins specs, tests &amp; Lean 4 theorems with SHA-256, and <code>rubicon loop</code> drives any coding agent inside a formally verified state machine with stuck detection and <code>--pin</code> tamper aborts.</p>
-        </div>
-      </div>
+  <section class="wrap chapter split" id="faq">
+    <div>
+      <p class="tag">FAQ</p>
+      <h2>Common questions.</h2>
     </div>
-  </section>
-
-  <section id="editor">
-    <div class="container">
-      <h2>Prefer an editor? rubicon runs inside CC Harness Studio</h2>
-      <p class="section-intro">
-        The CLI is what CI and agents run. While you write, <strong>Prose Studio</strong> in <a href="https://github.com/karamage/cc-harness-studio">CC Harness Studio</a> runs the same rubicon engine in-process on every keystroke. It works offline and calls no LLM, and every finding points at the line that caused it.
-      </p>
-
-      <figure class="demo-figure studio-figure">
-        <img src="assets/prose-studio.webp" alt="Prose Studio in CC Harness Studio: a Japanese Markdown spec whose discount table misses the input (Team, -) and has two rows that disagree on (Pro, 12), with an Add rows button and an evaluator" width="1440" height="693" loading="lazy">
-        <figcaption class="demo-caption">
-          The discount table from the CLI demo above, written in Japanese and opened in Prose Studio. The missing <code>(Team, -)</code> case and the overlap on <code>(Pro, 12)</code> are marked in the editor. <strong>Add rows</strong> inserts the missing case as <code>TBD</code>, and rubicon keeps reporting it until someone decides the value.
-        </figcaption>
-      </figure>
-
-      <div class="cards-grid">
-        <div class="card">
-          <span class="card-tag">63 rules · quick fixes</span>
-          <h3>Findings in the editor</h3>
-          <p>Each finding shows its code and the reason. When a fix is safe, one click applies it: insert the policy line, unify a term everywhere, uppercase a modal, or silence one line.</p>
-        </div>
-        <div class="card">
-          <span class="card-tag">RB05 · RB06</span>
-          <h3>Tables and machines you can inspect</h3>
-          <p>An evaluator answers “what does the table say for <code>(Pro, 12)</code>?”. State machines are drawn as diagrams with unreachable states and dead ends marked, and a simulator steps through the transitions.</p>
-        </div>
-        <div class="card">
-          <span class="card-tag">Coverage · compat · gate</span>
-          <h3>From the draft to the gate</h3>
-          <p>A coverage ring, a traceability matrix and a logic graph show which MUSTs are unchecked. Compare the buffer with <code>HEAD</code> or any revision, compile the gate, or generate a Claude Code <code>Stop</code> hook and a GitHub Actions workflow.</p>
-        </div>
-      </div>
-
-      <div class="cta-row studio-cta">
-        <a class="btn-primary" href="https://github.com/karamage/cc-harness-studio/releases/latest" rel="noopener">Download CC Harness Studio for macOS</a>
-        <a class="btn-secondary" href="https://github.com/karamage/cc-harness-studio#8-prose-studio--a-logic-checker-for-the-markdown-specs-you-already-write" rel="noopener">Read about Prose Studio</a>
-      </div>
-      <p class="studio-note">CC Harness Studio is free and MIT-licensed. It needs macOS 13 or later (Apple silicon or Intel), and Prose Studio is included from v0.3.0.</p>
-    </div>
-  </section>
-
-  <section id="compare">
-    <div class="container">
-      <h2>How rubicon compares</h2>
-      <p class="section-intro">
-        rubicon bridges the gap between lightweight prose linters and heavyweight formal methods—without leaving Markdown.
-      </p>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Capability</th>
-              <th>rubicon</th>
-              <th>Markdown + LLM Review</th>
-              <th>Vale / markdownlint</th>
-              <th>Cucumber / Gherkin</th>
-              <th>TLA+ / Alloy</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Plain Markdown authoring (EN &amp; JA)</td>
-              <td class="badge-ok">Yes</td>
-              <td>Yes</td>
-              <td>Yes</td>
-              <td>Partial (<code>.feature</code>)</td>
-              <td class="badge-ng">No (dedicated DSL)</td>
-            </tr>
-            <tr>
-              <td>Deterministic, offline, millisecond CI</td>
-              <td class="badge-ok">Yes</td>
-              <td class="badge-ng">No (probabilistic)</td>
-              <td>Yes</td>
-              <td>Yes</td>
-              <td>Yes</td>
-            </tr>
-            <tr>
-              <td>Ambiguity, RFC 2119 &amp; terminology checks</td>
-              <td class="badge-ok">63 rules</td>
-              <td>Inconsistent</td>
-              <td>Style only</td>
-              <td class="badge-ng">No</td>
-              <td class="badge-ng">No</td>
-            </tr>
-            <tr>
-              <td>Formal proofs (completeness, deadlocks)</td>
-              <td class="badge-ok">Yes (meta-lang)</td>
-              <td class="badge-ng">No</td>
-              <td class="badge-ng">No</td>
-              <td class="badge-ng">No</td>
-              <td class="badge-ok">Yes</td>
-            </tr>
-            <tr>
-              <td>Cross-validate BDD examples vs. models</td>
-              <td class="badge-ok">Yes (<code>RB0806</code>/<code>RB0807</code>)</td>
-              <td class="badge-ng">No</td>
-              <td class="badge-ng">No</td>
-              <td>Runtime only</td>
-              <td class="badge-ng">No</td>
-            </tr>
-            <tr>
-              <td>Offline spec backward-compatibility check</td>
-              <td class="badge-ok">Yes (<code>rubicon compat</code>)</td>
-              <td class="badge-ng">No</td>
-              <td class="badge-ng">No</td>
-              <td class="badge-ng">No</td>
-              <td class="badge-ng">No</td>
-            </tr>
-            <tr>
-              <td>Tamper-proof AI agent Quality Gate</td>
-              <td class="badge-ok">Yes (<code>RULER</code> + <code>agent</code>)</td>
-              <td class="badge-ng">No</td>
-              <td class="badge-ng">No</td>
-              <td class="badge-ng">No</td>
-              <td class="badge-ng">No</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <section id="faq">
-    <div class="container">
-      <h2>Frequently asked questions</h2>
-      <div class="faq-list">
-        <details class="faq-item" open>
-          <summary>Does rubicon use an LLM or require network access?</summary>
-          <p>No. rubicon is 100% deterministic, offline, and executes in milliseconds with no network connections or LLM API calls. The same Markdown spec yields byte-identical JSON IR, diagnostics, and <code>.meta</code> Quality Gates on every machine—enforced by rubicon's own <code>SPEC.md</code>.</p>
-        </details>
-        <details class="faq-item">
-          <summary>Do I have to rewrite existing Markdown specs into a new syntax?</summary>
-          <p>No. Start by running <code>rubicon check</code> on your existing Markdown files. Adopt constructs incrementally—add requirement IDs, mark decision tables with <code>→</code>, add Mermaid <code>stateDiagram-v2</code> blocks, or attach <code>Verify:</code> checks—and watch your formalization coverage climb from 0% to 100%.</p>
-        </details>
-        <details class="faq-item">
-          <summary>How do rubicon and meta-lang relate to each other?</summary>
-          <p><a href="https://github.com/karamage/meta-lang">meta-lang</a> is the formal specification language and Quality Gate engine embedded directly inside the rubicon binary. You write human-readable Markdown; rubicon compiles it into meta-lang, runs formal proofs and conformance checks in-process, and maps every diagnostic back to your Markdown line numbers and labels.</p>
-        </details>
-        <details class="faq-item">
-          <summary>Can I integrate rubicon into GitHub Code Scanning or custom tooling?</summary>
-          <p>Yes. Pass <code>--format sarif</code> to upload findings directly to GitHub Code Scanning, <code>--format github</code> for PR annotations, <code>--format json</code> for CI pipelines, or <code>rubicon emit --to ir</code> to consume the stable <code>rubicon.spec/v1</code> JSON IR.</p>
-        </details>
-        <details class="faq-item">
-          <summary>Does rubicon support Japanese and bilingual specifications?</summary>
-          <p>Yes. English and Japanese work side-by-side in the same Markdown file, including Japanese normative keywords (しなければならない / してはならない), Japanese decision-table ranges (0〜999, 1,000以上), 表記ゆれ detection (<code>RB0403</code>), and Japanese labels preserved in counterexamples.</p>
-        </details>
-      </div>
+    <div>
+      <details id="language">
+        <summary>Do I need to learn a new language?</summary>
+        <p>Start with ordinary Markdown in English or Japanese. Add IDs to requirements, use an arrow column (→) for a decision table, or include a Mermaid state diagram. You can introduce each convention independently.</p>
+      </details>
+      <details id="offline">
+        <summary>Does rubicon use an LLM?</summary>
+        <p>No. The checker runs offline and produces the same findings for the same input. You can opt into external tools, including coding agents, when running a gate or worker loop.</p>
+      </details>
+      <details id="limits">
+        <summary>What does a passing check guarantee?</summary>
+        <p>A proof covers the model and input domain declared in your spec. To test the implementation too, bind a command to the model with <code>Bind:</code>. The gate sends it test vectors and compares the results with the model.</p>
+      </details>
+      <details id="editor">
+        <summary>Can I see findings as I write?</summary>
+        <p>Yes. On macOS, <a href="https://github.com/karamage/cc-harness-studio">Prose Studio in CC Harness Studio</a> runs rubicon as you type and shows diagnostics next to the affected lines.</p>
+      </details>
+      <details id="compare">
+        <summary>How does rubicon compare with other tools?</summary>
+        <p>Alongside language checks, rubicon builds models from your Markdown tables and diagrams to verify coverage and reachability. <a href="https://github.com/karamage/rubicon#how-rubicon-compares">Compare it with prose linters, BDD tools and model checkers.</a></p>
+      </details>
+      <details id="ci">
+        <summary>How do I use it with GitHub Actions?</summary>
+        <p>Use the <a href="https://github.com/karamage/rubicon/blob/main/action.yml">rubicon action</a> to run checks on pull requests. The CLI also supports GitHub annotations, SARIF for code scanning and JSON for custom tooling.</p>
+      </details>
     </div>
   </section>
 </main>
-
-<footer class="site-footer">
-  <div class="container footer-inner">
-    <div>
-      <strong>rubicon</strong> · MIT OR Apache-2.0 · Built in Rust with <a href="https://github.com/karamage/meta-lang">meta-lang</a>
-    </div>
-    <nav class="footer-links" aria-label="Footer">
-      <a href="guide.html">Writing Specs</a>
-      <a href="rules.html">63 Rules</a>
-      <a href="ja/">日本語</a>
-      <a href="https://github.com/karamage/rubicon">GitHub</a>
-      <a href="https://github.com/karamage/rubicon/blob/main/docs/ir-schema.json">IR Schema</a>
-      <a href="https://github.com/karamage/cc-harness-studio">CC Harness Studio</a>
+<footer>
+  <div class="wrap">
+    <a class="wordmark" href="./"><img src="favicon.svg" width="40" height="40" alt="">rubicon</a>
+    <div class="resources">
+      <a href="guide.html">Writing specs</a>
+      <a href="rules.html">Rules</a>
+      <a href="https://github.com/karamage/rubicon/blob/main/docs/ir-schema.json">IR schema</a>
+      <a href="https://github.com/karamage/rubicon">GitHub <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
       <a href="llms.txt">llms.txt</a>
-    </nav>
+    </div>
+    <a href="#top" class="top">Back to top <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
   </div>
 </footer>
-
 </body>
 </html>

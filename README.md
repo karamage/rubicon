@@ -21,6 +21,7 @@
 
 <p align="center">
   <a href="https://karamage.github.io/rubicon/">Docs &amp; Guide</a> ·
+  <a href="https://karamage.github.io/rubicon/#showcase">Live playground</a> ·
   <a href="https://karamage.github.io/rubicon/rules.html">63 Rules</a> ·
   <a href="#60-seconds">Quick Start</a> ·
   <a href="#what-you-write">Spec Syntax</a> ·
@@ -35,7 +36,7 @@
 
 # rubicon
 
-**Cross from prose to proof.** `rubicon` is a fast, deterministic **Markdown specification linter**, **formal verifier**, **contract-locked Quality Gate compiler**, and **formally verified AI worker-loop orchestrator** built in Rust for **Spec-Driven Development (SDD)** and AI-assisted engineering. It reads the plain Markdown specs you already write (in English or Japanese), checks 60 structural, linguistic, and logical rules, formally proves your **decision tables** and **state machines** (including Mermaid `stateDiagram`), validates **Gherkin / MDG** examples, checks **backward compatibility** across git refs, locks specs/tests/Lean 4 theorem statements into `rubicon.lock`, and drives coding agents (Claude Code, Cursor, Codex, Gemini CLI) inside a bounded, tamper-proof verification loop.
+**Cross from prose to proof.** `rubicon` is a fast, deterministic **Markdown specification linter**, **formal verifier**, **contract-locked Quality Gate compiler**, and **formally verified AI worker-loop orchestrator** built in Rust for **Spec-Driven Development (SDD)** and AI-assisted engineering. It reads the plain Markdown specs you already write (in English or Japanese), checks 63 structural, linguistic, and logical rules, formally proves your **decision tables** and **state machines** (including Mermaid `stateDiagram`), validates **Gherkin / MDG** examples, checks **backward compatibility** across git refs, locks specs/tests/Lean 4 theorem statements into `rubicon.lock`, and drives coding agents (Claude Code, Cursor, Codex, Gemini CLI) inside a bounded, tamper-proof verification loop.
 
 [Documentation Site](https://karamage.github.io/rubicon/) · [日本語版 README](README.ja.md) · [Rule Catalogue (63 rules)](docs/rules.md) · [Writing Specs Guide](docs/writing-specs.md) · [IR JSON Schema](docs/ir-schema.json)
 

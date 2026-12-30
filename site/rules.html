@@ -7,7 +7,7 @@
 <meta name="description" content="Complete searchable reference of all 63 rubicon specification lint &amp; formal verification rules (RB0101–RB1002) in English and Japanese, with flagged examples and fixes.">
 <meta name="keywords" content="rubicon rules, RB0101, RB0301, RB0403, RB0501, RB0502, RB0603, RB0701, RB0806, RB0807, markdown spec lint rules, decision table verification, state machine deadlock, 表記ゆれ, 判定表">
 <meta name="robots" content="index, follow">
-<meta name="theme-color" content="#9e2a2b">
+<meta name="theme-color" content="#fcf9f3">
 
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="canonical" href="https://karamage.github.io/rubicon/rules.html">
@@ -35,9 +35,7 @@
 }
 </script>
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/style.css">
 <script src="assets/app.js" defer></script>
 </head>
@@ -53,7 +51,7 @@
       <a href="./">Overview</a>
       <a href="guide.html">Writing Specs</a>
       <a href="rules.html" aria-current="page">63 Rules</a>
-      <a href="./#compare">Compare</a>
+      <a href="./#showcase">Playground</a>
       <a href="./#ai-agents">AI Agents</a>
     </nav>
     <div class="nav-actions">
@@ -78,7 +76,7 @@
   <section style="padding-top:32px;">
     <div class="container">
       <div class="filter-bar">
-        <input id="rule-search" class="search-input" type="search" placeholder="Search by code, English or Japanese keyword (e.g. RB0501, deadlock, 曖昧, 表記ゆれ)..." aria-label="Search rules">
+        <input id="rule-search" aria-label="Search rules" class="search-input" type="search" placeholder="Search by code, English or Japanese keyword (e.g. RB0501, deadlock, 曖昧, 表記ゆれ)..." aria-label="Search rules">
         <select id="rule-family" class="filter-select" aria-label="Filter by family">
           <option value="">All families / 全系統</option>
           <option value="RB01">RB01 — Structure / 文書構造</option>
@@ -98,7 +96,7 @@
           <option value="warning">warning</option>
           <option value="note">note</option>
         </select>
-        <span style="color:var(--muted);font-size:0.88rem;font-weight:600;">Showing <span id="rule-count">60</span> / 60</span>
+        <span style="color:var(--muted);font-size:0.88rem;font-weight:600;">Showing <span id="rule-count" aria-live="polite">63</span> / 63</span>
       </div>
 
       <article class="rule-card" id="rb0101" data-code="RB0101" data-family="RB01" data-severity="warning" data-search="RB0101 Heading level skipped 見出しレベルの飛び Sections define scope: which requirement a table belongs to, which glossary applies. A skipped level makes the tree ambiguous. セクションは表や要件の所属範囲を決めます。レベルが飛ぶと構造が曖昧になります。 warning">

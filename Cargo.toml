@@ -34,3 +34,8 @@ unicode-normalization = "0.1"
 lto = true
 codegen-units = 1
 strip = true
+
+[[example]]
+name = "playground"
+path = "scripts/playground.rs"
+crate-type = ["cdylib"]

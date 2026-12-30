@@ -7,7 +7,7 @@
 <meta name="description" content="普段のMarkdown仕様書を63ルールで検査し、判定表やMermaid状態遷移を形式検証。Gherkin/MDG照合、後方互換チェック、SHA-256契約ロック、形式検証済みAIワーカーループを単一バイナリで提供。">
 <meta name="keywords" content="rubicon, Markdown 仕様書 リンター, 仕様駆動開発, Spec-Driven Development, 形式検証, 判定表 網羅性, デシジョンテーブル, 状態遷移 デッドロック, Mermaid stateDiagram, Gherkin, MDG, 後方互換性チェック, 境界値分析, 曖昧表現チェック, 表記ゆれ, Quality Gate, meta-lang, Claude Code, Cursor, Codex, AI駆動開発">
 <meta name="robots" content="index, follow">
-<meta name="theme-color" content="#9e2a2b">
+<meta name="theme-color" content="#fcf9f3">
 
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <link rel="canonical" href="https://karamage.github.io/rubicon/ja/">
@@ -34,524 +34,240 @@
 
 <script type="application/ld+json">
 {
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "SoftwareApplication",
-      "name": "rubicon",
-      "applicationCategory": "DeveloperApplication",
-      "operatingSystem": "macOS, Linux, Windows",
-      "softwareVersion": "0.2.0",
-      "license": "https://opensource.org/licenses/MIT",
-      "url": "https://karamage.github.io/rubicon/ja/",
-      "codeRepository": "https://github.com/karamage/rubicon",
-      "programmingLanguage": "Rust",
-      "inLanguage": "ja",
-      "description": "Markdown仕様書を63ルールで論理検査し、判定表と状態遷移を形式証明してmeta-lang Quality Gate・契約ロック・AIワーカーループへ接続する仕様駆動開発向けCLIツール。",
-      "keywords": "Markdown 仕様書 リンター, 仕様駆動開発, 形式検証, 判定表, 状態遷移, Gherkin, 後方互換性, Quality Gate, Claude Code, AI駆動開発"
-    },
-    {
-      "@type": "FAQPage",
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "rubiconはLLMやネットワーク通信を使いますか？",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "いいえ。rubiconは完全に決定的かつオフラインで動作し、LLMも外部通信も一切使いません。同じMarkdown入力からは、どのマシンでもバイト単位で同一のIRとQuality Gateが数ミリ秒で生成されます。"
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "専用の形式仕様言語を新しく覚える必要がありますか？",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "不要です。ID付き箇条書き、矢印列（→）のある判定表、遷移表やMermaidのstateDiagram、前提/もし/ならば（Gherkin/MDG）など、普段書いているMarkdownの規約をそのまま読み取ります。"
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "日本語の仕様書や状態名・表記ゆれにも対応していますか？",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "完全対応しています。「しなければならない」「0〜999」「1,000以上」などの日本語表現を認識し、表記ゆれ（RB0403）を検出します。証明で見つかった反例も元の日本語ラベルで表示します。"
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Claude CodeやCursorなどのコーディングエージェントとどう連携しますか？",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "--format agentでファイル・行・修正ヒント付きの決定的なエラーを返し、仕様書やゲート自体の改ざんをRULERで防ぎます。そのままコピーして使えるClaude Code用スキルも同梱しています。"
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "仕様変更による後方互換性の破壊を自動検出できますか？",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "はい。rubicon compat spec.md --base mainを実行すると、git履歴とオフラインで比較し、列挙値の削除、判定表の挙動変化、遷移の削除、数値制約の厳格化などを反例つきで検出します。"
-          }
-        }
-      ]
-    }
-  ]
+  "@type": "SoftwareApplication",
+  "name": "rubicon",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "macOS, Linux, Windows",
+  "softwareVersion": "0.2.0",
+  "license": ["https://opensource.org/licenses/MIT", "https://www.apache.org/licenses/LICENSE-2.0"],
+  "url": "https://karamage.github.io/rubicon/ja/",
+  "codeRepository": "https://github.com/karamage/rubicon",
+  "programmingLanguage": "Rust",
+  "inLanguage": "ja",
+  "description": "Markdown仕様書を63ルールで論理検査し、判定表と状態遷移を形式証明してmeta-lang Quality Gate・契約ロック・AIワーカーループへ接続する仕様駆動開発向けCLIツール。",
+  "keywords": "Markdown 仕様書 リンター, 仕様駆動開発, 形式検証, 判定表, 状態遷移, Gherkin, 後方互換性, Quality Gate, Claude Code, AI駆動開発",
+  "@context": "https://schema.org"
 }
 </script>
-
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/style.css">
-<script src="../assets/app.js" defer></script>
+<link rel="preload" href="../assets/crossing.webp" as="image">
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/landing.css">
+<script defer src="../assets/landing.js"></script>
+<script defer src="../assets/copy.js"></script>
 </head>
-<body>
-
-<header class="site-header">
-  <div class="container nav-inner">
-    <a class="brand" href="./">
-      <img src="../favicon.svg" alt="" width="28" height="28">
-      <span>rubicon</span>
-    </a>
-    <nav class="nav-links" aria-label="メインナビゲーション">
-      <a href="./" aria-current="page">概要</a>
+<body id="top">
+<a class="skip" href="#main">本文へ</a>
+<header>
+  <div class="wrap mast">
+    <a class="wordmark" href="./"><img src="../favicon.svg" width="40" height="40" alt="">rubicon</a>
+    <nav id="nav" aria-label="メイン">
+      <a href="#showcase">プレイグラウンド</a>
       <a href="guide.html">仕様の書き方</a>
-      <a href="../rules.html">63ルール検索</a>
-      <a href="#compare">比較</a>
-      <a href="#ai-agents">AIエージェント</a>
-      <a href="#editor">エディタ</a>
+      <a href="../rules.html">ルール一覧</a>
+      <a href="#faq">FAQ</a>
     </nav>
-    <div class="nav-actions">
-      <a class="pill-btn" href="../" lang="en" hreflang="en">English</a>
-      <a class="pill-btn" href="https://github.com/karamage/rubicon" rel="noopener">GitHub</a>
-      <button class="pill-btn" type="button" data-toggle-theme aria-label="テーマ切替">テーマ</button>
+    <div class="links">
+      <a class="language" href="../" hreflang="en" lang="en"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19"/></svg>English</a>
+      <a class="repo" href="https://github.com/karamage/rubicon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" fill="currentColor" d="M12 .5a11.8 11.8 0 0 0-3.73 23c.6.1.81-.26.81-.57v-2.2c-3.29.71-3.98-1.39-3.98-1.39-.54-1.37-1.32-1.73-1.32-1.73-1.08-.74.08-.72.08-.72 1.19.08 1.82 1.22 1.82 1.22 1.06 1.81 2.77 1.29 3.45.99.11-.76.42-1.29.76-1.58-2.63-.3-5.39-1.31-5.39-5.84 0-1.29.46-2.35 1.22-3.18-.12-.3-.53-1.5.12-3.14 0 0 .99-.32 3.25 1.21a11.45 11.45 0 0 1 5.92 0c2.26-1.53 3.25-1.21 3.25-1.21.65 1.64.24 2.84.12 3.14a4.56 4.56 0 0 1 1.22 3.18c0 4.54-2.77 5.54-5.41 5.83.43.37.81 1.09.81 2.2v3.22c0 .32.22.68.82.57A11.8 11.8 0 0 0 12 .5Z"/></svg> GitHub <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      <button class="menu" aria-expanded="false" aria-controls="nav" aria-label="メニュー"><span></span><span></span></button>
     </div>
   </div>
 </header>
-
-<main>
-  <section class="hero">
-    <div class="container">
-      <div class="eyebrow">仕様駆動開発 · Rust製単一バイナリ · LLM不要</div>
-      <h1>Markdown仕様書から、証明と品質ゲートへ。</h1>
-      <p class="hero-lead">
-        <strong>rubicon</strong>は、普段書いているMarkdownの仕様書を63ルールで検査し、構造化データ（JSON IR）へ変換する決定的なCLIです。<strong>判定表（デシジョンテーブル）</strong>や<strong>状態遷移（遷移表・Mermaid）</strong>をコードを書く前に形式検証し、<strong>Gherkin/MDG</strong>の具体例照合と<strong>後方互換性チェック</strong>を行い、改ざんできない<a href="https://github.com/karamage/meta-lang">meta-lang</a>の<strong>Quality Gate</strong>、<code>rubicon lock</code> 契約ロック、形式検証済み<strong>AIワーカーループ（<code>rubicon loop</code>）</strong>まで一気通貫で提供します。
-      </p>
-
-      <div class="cta-row">
-        <a class="btn-primary" href="#quickstart">1分で試す</a>
-        <a class="btn-secondary" href="guide.html">仕様の書き方ガイド</a>
-        <a class="btn-secondary" href="../rules.html">全63ルールを検索</a>
-      </div>
-
-      <div class="install-bar mono">
-        <span class="prompt">$</span>
-        <span>cargo install --git https://github.com/karamage/rubicon</span>
-        <button type="button" data-copy="cargo install --git https://github.com/karamage/rubicon" data-copied-label="コピー済">コピー</button>
-      </div>
-
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-num">63 ルール</div>
-          <div class="stat-label">9系統（<code>RB01</code>–<code>RB10</code>）、日本語・英語両対応</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num">LLM 0回</div>
-          <div class="stat-label">完全決定的・オフライン・数ミリ秒で実行</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num">6 シーン</div>
-          <div class="stat-label">JSON IR / .meta / Gherkin / Pickles / BVA / Trace</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num">単一バイナリ</div>
-          <div class="stat-label">meta-lang内蔵、Linux・macOS・Windows配布</div>
-        </div>
+<main id="main">
+  <section class="cover" aria-labelledby="title">
+    <img class="landscape" src="../assets/crossing.webp" width="1881" height="836" alt="" fetchpriority="high">
+    <div class="wrap intro">
+      <a class="edition" href="https://github.com/karamage/rubicon/releases"><span>v0.2.0</span> オープンソース · Rust CLI</a>
+      <h1 id="title">仕様書から、<br><em>証明</em>へ。</h1>
+      <p>Markdown 仕様書の判定表と状態遷移を形式検証。<span class="sentence">矛盾や抜け漏れを見つけ、CI で仕様違反を防ぎます。</span></p>
+      <div class="actions">
+        <a class="button primary" href="#quickstart">使い始める <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+        <a class="button" href="#showcase"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 6 6-6 6m9 0h7" stroke-width="2"/></svg> ブラウザで試す</a>
       </div>
     </div>
   </section>
+  <div class="facts">
+    <ul class="wrap">
+      <li><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h14l6 6v22H6zM20 2v7h6M11 14h10M11 19h10M11 24h5"/></svg> 63 の検査ルール</li>
+      <li><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M16 2c3 3 7 4 12 5 0 11-1 17-12 23C5 24 4 18 4 7c5-1 9-2 12-5Z"/><path d="m10 15 4 4 8-8"/></svg> 形式検証</li>
+      <li><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3l28 26M8 9a12 12 0 0 0-1 5 6 6 0 0 0 1 12h16M12 6a10 10 0 0 1 14 8 6.4 6.4 0 0 1 3 9"/></svg> オフライン対応</li>
+      <li><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M16 2v26m-7 1h14M2 8l6-1 8-2 8 2 6 1M7 8 1 20h12L7 8Zm18 0-6 12h12L25 8ZM1 20q6 8 12 0m6 0q6 8 12 0"/></svg> MIT / Apache 2.0</li>
+    </ul>
+  </div>
 
-  <section id="showcase">
-    <div class="container" data-tabs>
-      <h2>普通のMarkdownから見つかるバグ</h2>
-      <p class="section-intro">
-        テストは1行も書かず、LLMも使いません。ID付き箇条書きと表だけの仕様書から、漏れ・衝突・矛盾・行き止まりを検出します。
-      </p>
-
-      <div class="tabs-bar" role="tablist" aria-label="rubiconの動作例">
-        <button class="tab-btn" role="tab" aria-selected="true" data-tab="tab-ja-broken">欠陥のある仕様（4件検出）</button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="tab-ja-pass">証明完了（100%）</button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="tab-ja-bdd">Gherkin/MDG 照合</button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="tab-ja-compat">後方互換チェック</button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="tab-ja-agent">AIエージェント向け出力</button>
+  <section id="showcase" class="wrap chapter">
+    <div class="lead">
+      <div>
+        <p class="tag">プレイグラウンド</p>
+        <h2>矛盾を<em>見つける。</em></h2>
       </div>
-
-      <div class="tab-panel active" id="tab-ja-broken" role="tabpanel">
-        <figure class="demo-figure">
-          <img src="../assets/demo-ja.svg" alt="日本語Markdown仕様書から判定表の網羅漏れ、行の重なり、数値制約の矛盾、行き止まり状態を検出したrubiconの出力" loading="eager">
-          <figcaption class="demo-caption">
-            割引率の表に「チーム」プランの行がないこと（<code>RB0501</code>）、契約月数12での衝突（<code>RB0502</code>）、パスワード文字数の矛盾（<code>RB0701</code>）、「停止中」の行き止まり経路（<code>RB0603</code>）を日本語ラベルのまま報告します。
-          </figcaption>
-        </figure>
+      <p>Markdown を書き換えると、その場で rubicon が検査します。入力した内容はブラウザの外に送信されません。</p>
+    </div>
+    <div class="lab">
+      <div class="switcher" role="group" aria-label="サンプル">
+        <button aria-pressed="true">行の重複</button>
+        <button aria-pressed="false">行き止まり</button>
+        <button aria-pressed="false">網羅漏れ</button>
       </div>
+      <div class="panes">
+        <div class="editor">
+          <div class="bar">
+            <label for="source">spec.md</label>
+            <button id="reset"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 8 0 1 1 1 6M4 5v6h6"/></svg> 元に戻す</button>
+          </div>
+          <div class="input">
+            <div class="lines" aria-hidden="true"></div>
+            <textarea id="source" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="12000"># 割引率
 
-      <div class="tab-panel" id="tab-ja-pass" role="tabpanel">
-        <figure class="demo-figure">
-          <img src="../assets/demo-pass.svg" alt="判定表と状態遷移が証明され形式化カバレッジ100%になった出力" loading="lazy">
-          <figcaption class="demo-caption">
-            すべての判定表と状態遷移が証明され、規範文がゲートまたはテストで裏付けられると、形式化カバレッジ100%で通過します。
-          </figcaption>
-        </figure>
-      </div>
+- **DISC-01** 割引率は次の表に従うこと。
 
-      <div class="tab-panel" id="tab-ja-bdd" role="tabpanel">
-        <div class="code-wrap">
-          <pre><code>$ rubicon check specs/checkout.md
-
-error[RB0806]: example contradicts decision table `fee` (plan=Free, amount=1000): table produces `50`, example expects `0`
-  --&gt; specs/checkout.md:30
-   |
-30 | | Free | 1000 | 0 |
-   |
-17 | | Free | &gt;= 1000 | → | 50 |
-   | - matching decision table row
-
-# 証明済みの判定表・状態遷移から正常系・境界値（BVA）・異常系テストを自動合成:
-$ rubicon emit specs/checkout.md --to vectors
-$ rubicon emit specs/checkout.md --to gherkin --synthesize --tags "@smoke and not @wip"</code></pre>
-          <button class="copy-btn" type="button" data-copy="rubicon emit specs/checkout.md --to gherkin --synthesize" data-copied-label="コピー済">コピー</button>
+| 月数 (0..=24) | → | 割引率 |
+|--------------|---|--------|
+| 0..=12       | → | 0      |
+| 12..=24      | → | 10     |</textarea>
+          </div>
         </div>
+        <section class="console" aria-label="検査結果">
+          <div class="bar"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 6 6-6 6m9 0h7" stroke-width="2"/></svg> rubicon check spec.md</div>
+          <div class="output" role="status"></div>
+          <button id="fix" hidden>修正例を適用 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+          <noscript>検査を実行するには JavaScript を有効にしてください。</noscript>
+        </section>
       </div>
+    </div>
+    <template># 注文
 
-      <div class="tab-panel" id="tab-ja-compat" role="tabpanel">
-        <div class="code-wrap">
-          <pre><code>$ rubicon compat specs/checkout.md --base main --format markdown
+- **ORD-01** 注文は次の表に従うこと。
 
-breaking[BC0103]: enum variant removed from `Plan` (`Team`) (L24 → L24)
-breaking[BC0203]: previously handled input is no longer covered in `fee` (plan=Team, amount=0) (L45 → L40)
-breaking[BC0203]: decision table behavior changed: `fee` (plan=Free, amount=1000): `50` → `100` (L43 → L43)
-breaking[BC0304]: transition removed from `Order lifecycle` (`AwaitingPayment` --`cancel`--&gt; `Cancelled`) (L56 → L50)
-breaking[BC0401]: numeric constraint tightened: `checkout API` (&lt;= 500 ms → &lt;= 200 ms) (L64 → L62)
+初期状態: 下書き
+終了状態: 決済済
+それ以外: 拒否
 
-✗ BREAKING CHANGES (5 breaking) · 0 warnings · 0 compatible additions</code></pre>
-          <button class="copy-btn" type="button" data-copy="rubicon compat specs/checkout.md --base main --format markdown" data-copied-label="コピー済">コピー</button>
-        </div>
-      </div>
+| 現在の状態 | イベント | 次の状態 |
+|---|---|---|
+| 下書き | 確定 | 支払待ち |
+| 下書き | 決済 | 決済済 |</template>
+    <template># プラン
 
-      <div class="tab-panel" id="tab-ja-agent" role="tabpanel">
-        <div class="code-wrap">
-          <pre><code>$ rubicon gate SPEC.md --format agent
+## 型
 
-GATE FAILED — fix the implementation, NOT the spec or generated gate.
-1. [PAY-001] src/payments/calc.ts:42 — matched forbidden pattern /parseFloat|toFixed/
-   Hint: 金額は整数の円で扱い、表示するときだけ整形してください
-2. [EXIT-001] decision `exit` row 3: (errors: false, warnings: true, strict: false)
-   Expected `1`, got `0` via cli "sh scripts/exit-code.sh {errors} {warnings} {strict}"</code></pre>
-          <button class="copy-btn" type="button" data-copy="rubicon gate SPEC.md --format agent" data-copied-label="コピー済">コピー</button>
-        </div>
-      </div>
+- プラン: 無料 | プロ | チーム
+
+## 料金
+
+- **FEE-01** 料金は次の表に従うこと。
+
+| プラン | → | 料金 |
+|---|---|---|
+| 無料 | → | 0 |
+| プロ | → | 10 |</template>
+    <div class="under">
+      <a href="guide.html">仕様書の書き方 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+      <a href="../rules.html">全 63 ルールを見る <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
     </div>
   </section>
 
-  <section id="capabilities">
-    <div class="container">
-      <h2>散文の仕様を、機械が検証できる契約へ</h2>
-      <p class="section-intro">
-        AI駆動開発では非決定的な工程が掛け算で連なります。各工程が9割正しくても5工程で59%に落ちます。rubiconは最初の輪である仕様書を検査可能にし、出口を決定的なQuality Gateで閉じます（<a href="https://zenn.dev/karamage/articles/b43b54961559ea">背景記事を読む</a>）。
-      </p>
-
-      <div class="cards-grid">
-        <article class="card">
-          <span class="card-tag">RB01–RB04 · RB07</span>
-          <h3>曖昧語・表記ゆれ・数値矛盾の検査</h3>
-          <p>「適切に」「原則として」「など」「TBD」といった曖昧表現、ID重複、表記ゆれ（ユーザー／ユーザ）、文書全体での数値上下限の矛盾を静的に検出します。</p>
-        </article>
-
-        <article class="card">
-          <span class="card-tag">RB05 · meta-lang</span>
-          <h3>判定表（デシジョンテーブル）の形式証明</h3>
-          <p><code>→</code>列のある表から網羅漏れ・行の衝突・死に行を証明します。抜けている入力組み合わせを元の日本語ラベルのまま反例で示します。</p>
-        </article>
-
-        <article class="card">
-          <span class="card-tag">RB06 · Mermaid</span>
-          <h3>状態遷移の到達性・デッドロック検証</h3>
-          <p>遷移表やMermaidの<code>stateDiagram-v2</code>を解析し、到達不能な状態、行き止まり（そこへ至る操作経路つき）、非決定的な遷移をコード前に発見します。</p>
-        </article>
-
-        <article class="card">
-          <span class="card-tag">RB08 · MDG &amp; BVA</span>
-          <h3>Gherkin/MDG照合とテスト自動合成</h3>
-          <p>Markdown内の<code>Rule</code>/<code>Scenario Outline</code>/<code>Examples</code>や<code>.feature</code>を解析し、具体例と判定表・状態遷移の矛盾を検出。境界値（BVA）と異常系ベクタも自動生成します。</p>
-        </article>
-
-        <article class="card">
-          <span class="card-tag">BC01–BC05</span>
-          <h3>オフライン後方互換性チェック</h3>
-          <p><code>rubicon compat --base main</code>で旧仕様と新仕様をオフライン比較。入力は反変・出力は共変で判定し、判定表の挙動変化や遷移削除をPR段階で止めます。</p>
-        </article>
-
-        <article class="card">
-          <span class="card-tag">RB09–RB10 · RULER</span>
-          <h3>改ざん防止ゲートと実装照合</h3>
-          <p><code>照合:</code>（<code>Bind:</code>）で全テストベクタを実際の実装に流し、<code>RULER</code>保護でAIエージェントによる仕様書・ゲートの勝手な書き換えを防ぎます。</p>
-        </article>
-      </div>
+  <section id="capabilities" class="wrap chapter split">
+    <img src="../assets/temple.webp" width="1254" height="1254" alt="" loading="lazy">
+    <div>
+      <p class="tag">ワークフロー</p>
+      <h2>検査の<em>その先へ。</em></h2>
+      <details id="proofs" name="steps" open>
+        <summary><span>01</span>モデルを証明する</summary>
+        <p>判定表はどの入力にも答えを一つだけ返すか。契約が途中で行き止まりにならないか。証明に失敗したときは、反例となる入力や経路を表示します。</p>
+        <code>rubicon check spec.md</code>
+      </details>
+      <details id="compat" name="steps">
+        <summary><span>02</span>互換性を確認する</summary>
+        <p>マージ前に旧仕様の入力を新仕様に通して、料金の変更、消えた状態遷移、新たに範囲外になった値を特定します。</p>
+        <code>rubicon compat spec.md --base main</code>
+      </details>
+      <details id="gate" name="steps">
+        <summary><span>03</span>CI で仕様を守る</summary>
+        <p>要件に <code>検証:</code> でチェックを追加します。ゲートはコードに対して検査を実行し、違反した箇所と要件 ID をプルリクエストに表示します。</p>
+        <code>rubicon gate spec.md --format github</code>
+      </details>
+      <details id="ai-agents" name="steps">
+        <summary><span>04</span>AI エージェントに修正を任せる</summary>
+        <p>失敗した検査の結果をエージェントに返し、回数を制限して修正を繰り返します。ロックした仕様やテストの改変を検知すると停止します。</p>
+        <code>rubicon loop spec.md --max-iterations 5</code>
+      </details>
     </div>
   </section>
 
   <section id="quickstart">
-    <div class="container">
-      <h2>1分で試す</h2>
-      <p class="section-intro">
-        Rust 1.88以降があればCargoでインストールできます。Linux・macOS・Windows向けのビルド済みバイナリは<a href="https://github.com/karamage/rubicon/releases">GitHub Releases</a>にSHA-256チェックサム付きで配布しています。
-      </p>
-
-      <div class="split-grid">
+    <div class="wrap chapter split">
+      <div>
+        <p class="tag">クイックスタート</p>
+        <h2>最初の<em>検査。</em></h2>
+        <p>Rust 1.88 以降でインストールし、空のディレクトリでサンプルの仕様書を作成して検査します。</p>
+        <a class="textlink" href="https://github.com/karamage/rubicon/releases">macOS・Windows・Linux 版を入手 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      </div>
+      <div class="commands">
         <div>
-          <h3>1. 生成・検査・ビルド・ゲート実行</h3>
-          <div class="code-wrap">
-            <pre><code>rubicon init                 # 日本語サンプル spec.md を生成
-rubicon check spec.md        # 論理・言語・形式証明・カバレッジを検査
-rubicon build spec.md        # Quality Gate（spec.meta）を書き出す
-rubicon gate spec.md         # コードベースに対してゲートを実行</code></pre>
-            <button class="copy-btn" type="button" data-copy="rubicon init&#10;rubicon check spec.md&#10;rubicon build spec.md&#10;rubicon gate spec.md" data-copied-label="コピー済">コピー</button>
-          </div>
-
-          <h3>2. 構造化された1次データ（シーン）を出力</h3>
-          <div class="code-wrap">
-            <pre><code>rubicon emit spec.md --to ir        # JSON IR（rubicon.spec/v1）
-rubicon emit spec.md --to meta      # meta-lang Quality Gate
-rubicon emit spec.md --to gherkin   # .feature（--tags・--synthesize対応）
-rubicon emit spec.md --to pickles   # Cucumber Pickles JSON
-rubicon emit spec.md --to vectors   # 正常系・境界値（BVA）・異常系JSON
-rubicon emit spec.md --to trace     # 要件 → 検査 → テスト対応表</code></pre>
-            <button class="copy-btn" type="button" data-copy="rubicon emit spec.md --to ir" data-copied-label="コピー済">コピー</button>
-          </div>
+          <h3><span>01</span> インストール</h3>
+          <code>cargo install --git https://github.com/karamage/rubicon</code>
+          <button aria-label="コピー cargo install --git https://github.com/karamage/rubicon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg></button>
         </div>
-
         <div>
-          <h3>3. GitHub Actionsへの組み込み</h3>
-          <div class="code-wrap">
-            <pre><code># .github/workflows/spec.yml
-on: [push, pull_request]
-jobs:
-  spec:
-    runs-on: ubuntu-latest
-    permissions: { contents: read, security-events: write }
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - uses: karamage/rubicon@v0.2.0
-        with:
-          args: check specs/ --format github --strict
-      - uses: karamage/rubicon@v0.2.0
-        with:
-          args: build specs/checkout.md --check
-      - uses: karamage/rubicon@v0.2.0
-        if: github.event_name == 'pull_request'
-        with:
-          args: compat specs/checkout.md --base origin/${{ github.base_ref }} --format github</code></pre>
-            <button class="copy-btn" type="button" data-copy="- uses: karamage/rubicon@v0.2.0&#10;  with:&#10;    args: check specs/ --format github --strict" data-copied-label="コピー済">コピー</button>
-          </div>
+          <h3><span>02</span> サンプルを作成</h3>
+          <code>rubicon init --lang ja</code>
+          <button aria-label="コピー rubicon init --lang ja"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg></button>
+        </div>
+        <div>
+          <h3><span>03</span> 仕様を検査</h3>
+          <code>rubicon check spec.md</code>
+          <button aria-label="コピー rubicon check spec.md"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg></button>
         </div>
       </div>
     </div>
   </section>
 
-  <section id="ai-agents">
-    <div class="container">
-      <h2>AIコーディングエージェントと使う</h2>
-      <p class="section-intro">
-        <strong>Claude Code</strong>、<strong>Cursor</strong>、<strong>Codex</strong>、<strong>Gemini CLI</strong>と組み合わせ、曖昧なプロンプト調整ではなく決定的なゲートで品質を担保します。
-      </p>
-
-      <div class="cards-grid">
-        <div class="card">
-          <span class="card-tag">原則 1</span>
-          <h3>被害の大きさに応じてゲートを調整</h3>
-          <p>front matterで<code>tier: prototype | standard | critical</code>と<code>coverage: 80</code>を指定します。<code>critical</code>では全必須要件にテスト紐づけを求めます。</p>
-        </div>
-        <div class="card">
-          <span class="card-tag">原則 2</span>
-          <h3>実装するAIに審判を触らせない</h3>
-          <p>生成ゲートは元のMarkdown仕様書とゲート自身を保護します。エージェントがどちらかを書き換えると、<code>rubicon gate</code>が<code>RULER</code>違反で即座に停止します。</p>
-        </div>
-        <div class="card">
-          <span class="card-tag">原則 3</span>
-          <h3>直し方の分かるエラーと形式検証済みワーカーループ</h3>
-          <p><code>--format agent</code> の番号付き修正リストに加え、<code>rubicon lock</code> で仕様・テスト・Lean 4定理文を固定し、<code>rubicon loop</code> がスタック検知と改ざん遮断付きでコーディングエージェントを反復実行します。</p>
-        </div>
-      </div>
+  <section class="wrap chapter split" id="faq">
+    <div>
+      <p class="tag">FAQ</p>
+      <h2>よくある質問。</h2>
     </div>
-  </section>
-
-  <section id="editor">
-    <div class="container">
-      <h2>エディタで書くなら：CC Harness Studio の Prose Studio</h2>
-      <p class="section-intro">
-        CI やエージェントからは CLI を使います。仕様書を書いている最中は、<a href="https://github.com/karamage/cc-harness-studio">CC Harness Studio</a> の <strong>Prose Studio</strong> が同じ rubicon のエンジンをプロセス内で動かし、1文字入力するたびに検査します。オフラインで動き、LLM は呼びません。指摘はすべて原因の行に表示されます。
-      </p>
-
-      <figure class="demo-figure studio-figure">
-        <img src="../assets/prose-studio.webp" alt="CC Harness Studio の Prose Studio。日本語の Markdown 仕様書の割引率の判定表に、(チーム, -) の抜けと (プロ, 12) で食い違う2行が表示され、「行を追加」ボタンと評価器が並んでいる" width="1440" height="693" loading="lazy">
-        <figcaption class="demo-caption">
-          上の CLI デモと同じ割引率の判定表を、日本語で書いて Prose Studio で開いたところです。<code>(チーム, -)</code> の抜けと <code>(プロ, 12)</code> の重なりがエディタ上に表示されます。「行を追加」を押すと抜けていた入力が <code>未定</code> の行として挿入され、値が決まるまで rubicon が指摘を出し続けます。
-        </figcaption>
-      </figure>
-
-      <div class="cards-grid">
-        <div class="card">
-          <span class="card-tag">63ルール · クイックフィックス</span>
-          <h3>指摘をエディタ上に表示</h3>
-          <p>指摘ごとにルールのコードと理由を表示します。安全に直せるものはワンクリックで修正できます。方針の1行を挿入する、用語を全体で統一する、助動詞を大文字にする、その行だけ指摘を抑制する、といった修正です。</p>
-        </div>
-        <div class="card">
-          <span class="card-tag">RB05 · RB06</span>
-          <h3>判定表と状態機械を確かめる</h3>
-          <p>評価器に <code>(プロ, 12)</code> のような入力を入れると、判定表が返す値と該当する行がわかります。状態機械は図で表示され、到達不能な状態と行き止まりに印が付きます。シミュレータで遷移を1つずつ追うこともできます。</p>
-        </div>
-        <div class="card">
-          <span class="card-tag">カバレッジ · 互換性 · ゲート</span>
-          <h3>下書きからゲートまで</h3>
-          <p>カバレッジのリング、トレーサビリティ表、論理グラフで、検査のない MUST がどれかを確認できます。編集中の内容を <code>HEAD</code> や任意のリビジョンと比べたり、ゲートをコンパイルしたり、Claude Code の <code>Stop</code> フックや GitHub Actions のワークフローを生成したりできます。</p>
-        </div>
-      </div>
-
-      <div class="cta-row studio-cta">
-        <a class="btn-primary" href="https://github.com/karamage/cc-harness-studio/releases/latest" rel="noopener">CC Harness Studio をダウンロード（macOS）</a>
-        <a class="btn-secondary" href="https://github.com/karamage/cc-harness-studio/blob/main/README.ja.md#8-prose-studiomarkdown-仕様書の論理検査" rel="noopener">Prose Studio の紹介を読む</a>
-      </div>
-      <p class="studio-note">CC Harness Studio は MIT ライセンスで無料です。macOS 13 以降（Apple シリコン・Intel）で動き、Prose Studio は v0.3.0 から入っています。</p>
-    </div>
-  </section>
-
-  <section id="compare">
-    <div class="container">
-      <h2>他ツールとの比較</h2>
-      <p class="section-intro">
-        軽量な文章リンターと重量級の形式手法のあいだを、普段のMarkdownのまま埋めます。
-      </p>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>機能・特性</th>
-              <th>rubicon</th>
-              <th>Markdown + LLMレビュー</th>
-              <th>textlint / Vale</th>
-              <th>Cucumber / Gherkin</th>
-              <th>TLA+ / Alloy</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>普通のMarkdownで書ける（日英対応）</td>
-              <td class="badge-ok">対応</td>
-              <td>対応</td>
-              <td>対応</td>
-              <td>一部（<code>.feature</code>）</td>
-              <td class="badge-ng">非対応（専用言語）</td>
-            </tr>
-            <tr>
-              <td>決定的・オフライン・数ミリ秒で実行</td>
-              <td class="badge-ok">対応</td>
-              <td class="badge-ng">非対応（確率的）</td>
-              <td>対応</td>
-              <td>対応</td>
-              <td>対応</td>
-            </tr>
-            <tr>
-              <td>曖昧表現・RFC 2119・表記ゆれ検査</td>
-              <td class="badge-ok">63ルール</td>
-              <td>ばらつきあり</td>
-              <td>文体中心</td>
-              <td class="badge-ng">非対応</td>
-              <td class="badge-ng">非対応</td>
-            </tr>
-            <tr>
-              <td>判定表・状態遷移の形式証明</td>
-              <td class="badge-ok">対応（meta-lang）</td>
-              <td class="badge-ng">非対応</td>
-              <td class="badge-ng">非対応</td>
-              <td class="badge-ng">非対応</td>
-              <td class="badge-ok">対応</td>
-            </tr>
-            <tr>
-              <td>BDD具体例と形式モデルの矛盾検出</td>
-              <td class="badge-ok">対応（<code>RB0806</code>/<code>RB0807</code>）</td>
-              <td class="badge-ng">非対応</td>
-              <td class="badge-ng">非対応</td>
-              <td>実行時のみ</td>
-              <td class="badge-ng">非対応</td>
-            </tr>
-            <tr>
-              <td>仕様書の後方互換性チェック</td>
-              <td class="badge-ok">対応（<code>rubicon compat</code>）</td>
-              <td class="badge-ng">非対応</td>
-              <td class="badge-ng">非対応</td>
-              <td class="badge-ng">非対応</td>
-              <td class="badge-ng">非対応</td>
-            </tr>
-            <tr>
-              <td>AIエージェント改ざん防止ゲート</td>
-              <td class="badge-ok">対応（<code>RULER</code> + <code>agent</code>）</td>
-              <td class="badge-ng">非対応</td>
-              <td class="badge-ng">非対応</td>
-              <td class="badge-ng">非対応</td>
-              <td class="badge-ng">非対応</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <section id="faq">
-    <div class="container">
-      <h2>よくある質問</h2>
-      <div class="faq-list">
-        <details class="faq-item" open>
-          <summary>rubiconはLLMやネットワーク通信を使いますか？</summary>
-          <p>いいえ。LLMも外部通信も一切使いません。同じMarkdown仕様書からは、どの環境でもバイト単位で同一のIR・診断結果・Quality Gateが数ミリ秒で得られます。この性質自体はrubicon自身の<code>SPEC.md</code>でも自動検証されています。</p>
-        </details>
-        <details class="faq-item">
-          <summary>既存の仕様書を最初から書き直す必要がありますか？</summary>
-          <p>必要ありません。まずは既存のMarkdownに<code>rubicon check</code>を実行し、段階的に要件ID、判定表の<code>→</code>列、Mermaid状態遷移、<code>検証:</code>句を足していけます。形式化カバレッジで進捗を数値で追えます。</p>
-        </details>
-        <details class="faq-item">
-          <summary>meta-langとはどのような関係ですか？</summary>
-          <p><a href="https://github.com/karamage/meta-lang">meta-lang</a>はrubiconのバイナリ内部に組み込まれている形式仕様言語兼Quality Gateエンジンです。書き手はMarkdownを書くだけでよく、rubiconがmeta-langへの変換・証明・元のMarkdown行番号への逆写像を自動で行います。</p>
-        </details>
-        <details class="faq-item">
-          <summary>GitHub Code Scanningや独自ツールと連携できますか？</summary>
-          <p>はい。<code>--format sarif</code>でGitHub Code Scanningへ、<code>--format github</code>でPRアノテーションへ出力できます。<code>rubicon emit --to ir</code>を使えば、<code>v1</code>互換のJSON IRをテスト生成やダッシュボードに流せます。</p>
-        </details>
-        <details class="faq-item">
-          <summary>日本語と英語が混在した仕様書でも動きますか？</summary>
-          <p>はい。1ファイル内に英語と日本語が混在していても解析できます。<code>無料 (Free)</code>のように括弧で識別子を添えると生成ゲートにもそのまま使われ、反例は元の日本語で表示されます。</p>
-        </details>
-      </div>
+    <div>
+      <details id="language">
+        <summary>専用の言語を覚える必要はありますか？</summary>
+        <p>日本語や英語の Markdown で始められます。要件の ID、判定表の矢印列（→）、Mermaid の状態遷移図など、必要な書き方から少しずつ導入できます。</p>
+      </details>
+      <details id="offline">
+        <summary>検査に LLM は必要ですか？</summary>
+        <p>不要です。オフラインで検査でき、同じ入力なら毎回同じ結果を返します。ゲートやワーカーループでは、任意でエージェントなどの外部ツールと連携できます。</p>
+      </details>
+      <details id="limits">
+        <summary>検査に通れば、実装の正しさも保証されますか？</summary>
+        <p>証明の対象は仕様に記述したモデルと入力範囲です。実装も確認するには、<code>照合:</code> でモデルにコマンドを紐づけます。ゲートがテストベクタを流し、出力とモデルを照合します。</p>
+      </details>
+      <details id="editor">
+        <summary>執筆中に検査結果を確認できますか？</summary>
+        <p>macOS では <a href="https://github.com/karamage/cc-harness-studio">CC Harness Studio の Prose Studio</a> が入力のたびに rubicon を実行し、該当する行に検査結果を表示します。</p>
+      </details>
+      <details id="compare">
+        <summary>他のツールとの違いは何ですか？</summary>
+        <p>文章の検査に加え、仕様書内の表や図からモデルを作り、網羅性や到達可能性を検証します。<a href="https://github.com/karamage/rubicon/blob/main/README.ja.md#他ツールとの比較">機能比較表を見る</a></p>
+      </details>
+      <details id="ci">
+        <summary>GitHub Actions で使えますか？</summary>
+        <p><a href="https://github.com/karamage/rubicon/blob/main/action.yml">rubicon のアクション</a>でプルリクエストを検査できます。CLI は GitHub の注釈、コードスキャン用の SARIF、独自ツール向けの JSON に対応しています。</p>
+      </details>
     </div>
   </section>
 </main>
-
-<footer class="site-footer">
-  <div class="container footer-inner">
-    <div>
-      <strong>rubicon</strong> · MIT OR Apache-2.0 · Rust &amp; <a href="https://github.com/karamage/meta-lang">meta-lang</a>
-    </div>
-    <nav class="footer-links" aria-label="フッター">
+<footer>
+  <div class="wrap">
+    <a class="wordmark" href="./"><img src="../favicon.svg" width="40" height="40" alt="">rubicon</a>
+    <div class="resources">
       <a href="guide.html">仕様の書き方</a>
-      <a href="../rules.html">63ルール検索</a>
-      <a href="../">English</a>
-      <a href="https://github.com/karamage/rubicon">GitHub</a>
-      <a href="https://github.com/karamage/rubicon/blob/main/docs/ir-schema.json">IRスキーマ</a>
-      <a href="https://github.com/karamage/cc-harness-studio">CC Harness Studio</a>
+      <a href="../rules.html">ルール一覧</a>
+      <a href="https://github.com/karamage/rubicon/blob/main/docs/ir-schema.json">IR スキーマ</a>
+      <a href="https://github.com/karamage/rubicon">GitHub <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
       <a href="../llms.txt">llms.txt</a>
-    </nav>
+    </div>
+    <a href="#top" class="top">先頭へ <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
   </div>
 </footer>
-
 </body>
 </html>

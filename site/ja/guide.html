@@ -7,7 +7,7 @@
 <meta name="description" content="rubiconが理解するMarkdown仕様書の書き方完全ガイド。front matter、要件と検証/照合句、判定表（デシジョンテーブル）、Mermaid状態遷移、Gherkin/MDG、境界値テスト生成、rubicon compatの使い方を解説。">
 <meta name="keywords" content="rubicon 書き方, Markdown 仕様書 書き方, 判定表 Markdown, 状態遷移表 Mermaid, Gherkin MDG, 境界値分析, rubicon compat, 仕様駆動開発, meta-lang">
 <meta name="robots" content="index, follow">
-<meta name="theme-color" content="#9e2a2b">
+<meta name="theme-color" content="#fcf9f3">
 
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <link rel="canonical" href="https://karamage.github.io/rubicon/ja/guide.html">
@@ -40,11 +40,10 @@
 }
 </script>
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/fonts.css">
 <link rel="stylesheet" href="../assets/style.css">
 <script src="../assets/app.js" defer></script>
+<script defer src="../assets/copy.js"></script>
 </head>
 <body>
 
@@ -58,7 +57,7 @@
       <a href="./">概要</a>
       <a href="guide.html" aria-current="page">仕様の書き方</a>
       <a href="../rules.html">63ルール検索</a>
-      <a href="./#compare">比較</a>
+      <a href="./#showcase">デモ</a>
       <a href="./#ai-agents">AIエージェント</a>
     </nav>
     <div class="nav-actions">
@@ -73,7 +72,7 @@
   <section class="hero" style="padding:44px 0 32px;">
     <div class="container">
       <div class="eyebrow">ガイド · Markdown規約＆CLI</div>
-      <h1>rubiconが読み取れる仕様書の書き方</h1>
+      <h1>Markdown 仕様書の書き方</h1>
       <p class="hero-lead">
         新しい専用言語を覚える必要はありません。仕様書で普段使っているMarkdownの書き方をそのまま日本語・英語の両方で認識します。まず<code>rubicon init</code>を実行すると、全構文入りのサンプル<code>spec.md</code>が生成されます。
       </p>
