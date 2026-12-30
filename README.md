@@ -1,29 +1,61 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-light.svg">
-    <img alt="rubicon — Markdown specification linter, formal verifier for decision tables and state machines, Gherkin/MDG validator, and deterministic meta-lang Quality Gate" src="docs/assets/hero-light.svg" width="100%">
-  </picture>
+  <a href="https://karamage.github.io/rubicon/">
+    <img src="site/og-image.png" width="100%" alt="rubicon — Cross from prose to proof. Markdown spec linter and formal verifier.">
+  </a>
 </p>
 
 <p align="center">
-  <b>Cross from prose to proof.</b> Deterministic Markdown specification linter, formal verifier, and Quality Gate compiler for Spec-Driven Development &amp; AI coding agents.
+  <a href="https://karamage.github.io/rubicon/#showcase"><strong>Try it live →</strong></a> ·
+  <a href="#60-seconds">Quick start</a> ·
+  <a href="https://karamage.github.io/rubicon/guide.html">Guide</a> ·
+  <a href="https://karamage.github.io/rubicon/rules.html">Rules</a> ·
+  <a href="README.ja.md">日本語</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/karamage/rubicon/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/karamage/rubicon/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://github.com/karamage/rubicon/releases"><img alt="Release" src="https://img.shields.io/github/v/release/karamage/rubicon?color=9e2a2b"></a>
-  <img alt="Rust 1.88+" src="https://img.shields.io/badge/rust-1.88%2B-orange">
-  <img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%2FApache--2.0-blue">
-  <a href="https://karamage.github.io/rubicon/"><img alt="Docs &amp; Guide" src="https://img.shields.io/badge/docs-GitHub%20Pages-2f7a3e"></a>
-  <a href="README.ja.md"><img alt="日本語 README" src="https://img.shields.io/badge/README-日本語-red"></a>
+  <a href="https://github.com/karamage/rubicon/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/karamage/rubicon/ci.yml?branch=main&amp;label=CI&amp;labelColor=22211e&amp;style=flat-square"></a>
+  <a href="https://github.com/karamage/rubicon/releases"><img alt="Release" src="https://img.shields.io/github/v/release/karamage/rubicon?color=d93317&amp;label=tag&amp;labelColor=22211e&amp;style=flat-square"></a>
+  <img alt="Rust 1.88+" src="https://img.shields.io/badge/Rust-1.88%2B-5a554e?labelColor=22211e&amp;style=flat-square">
+  <a href="#license"><img alt="MIT OR Apache-2.0" src="https://img.shields.io/badge/MIT%20%2F%20Apache--2.0-5a554e?style=flat-square"></a>
 </p>
 
+# rubicon
+
+rubicon finds gaps and contradictions in Markdown specs and turns those specs into **quality gates for CI**. This Rust CLI runs 63 rules on English and Japanese text and formally verifies **decision tables** and **Mermaid state diagrams**. Checks run offline without an LLM.
+
+In this discount table, a subscription of exactly **12 months** qualifies for two different discounts.
+
 <p align="center">
-  <a href="https://karamage.github.io/rubicon/">Docs &amp; Guide</a> ·
-  <a href="https://karamage.github.io/rubicon/#showcase">Live playground</a> ·
-  <a href="https://karamage.github.io/rubicon/rules.html">63 Rules</a> ·
-  <a href="#60-seconds">Quick Start</a> ·
+  <a href="https://karamage.github.io/rubicon/#showcase">
+    <picture>
+      <source media="(max-width: 640px)" srcset="docs/assets/playground-mobile.webp">
+      <img src="docs/assets/playground.webp" width="100%" alt="rubicon highlights the two rows that overlap at month 12. Open the live playground.">
+    </picture>
+  </a>
+</p>
+
+Change the first row’s upper bound from `12` to `11` to resolve the overlap. [Try it live →](https://karamage.github.io/rubicon/#showcase)
+
+<details>
+<summary>Four findings from a sample subscription spec</summary>
+
+Running `rubicon check` on [the subscription spec](examples/broken-en/spec.md) uncovers these issues among others.
+
+- The discount table omits the `Team` plan.
+- Two rows disagree at `months = 12`.
+- No password can satisfy both length requirements.
+- A subscription can get stuck in `Suspended`. rubicon shows the path that leads there.
+
+![rubicon finding a missing case, an overlapping row, a numeric contradiction and a dead-end state in a plain Markdown spec](docs/demo.svg)
+
+</details>
+
+<details>
+<summary>Spec syntax, quality gates and coding agents</summary>
+
+rubicon turns Markdown into [JSON IR](docs/ir-schema.json) and compiles it into a [meta-lang](https://github.com/karamage/meta-lang) quality gate for CI. It validates Gherkin and MDG examples, checks backward compatibility across Git revisions and locks specs, tests and Lean 4 theorem statements in `rubicon.lock`. A bounded, formally verified worker loop can run Claude Code, Cursor, Codex or Gemini CLI against that contract.
+
+<p>
   <a href="#what-you-write">Spec Syntax</a> ·
   <a href="#worker-loop-orchestration-rubicon-loop">Worker Loop</a> ·
   <a href="#verification-spectrum--schedules">Verification Spectrum</a> ·
@@ -31,23 +63,12 @@
   <a href="#executable-gherkin-example-validation--test-synthesis">Gherkin / MDG</a> ·
   <a href="#backward-compatibility-rubicon-compat">Compat Check</a> ·
   <a href="#how-rubicon-compares">Comparison</a> ·
-  <a href="docs/ir-schema.json">IR Schema</a>
+  <a href="docs/ir-schema.json">IR Schema</a> ·
+  <a href="docs/rules.md">Rule catalogue</a> ·
+  <a href="docs/writing-specs.md">Writing guide</a>
 </p>
 
-# rubicon
-
-**Cross from prose to proof.** `rubicon` is a fast, deterministic **Markdown specification linter**, **formal verifier**, **contract-locked Quality Gate compiler**, and **formally verified AI worker-loop orchestrator** built in Rust for **Spec-Driven Development (SDD)** and AI-assisted engineering. It reads the plain Markdown specs you already write (in English or Japanese), checks 63 structural, linguistic, and logical rules, formally proves your **decision tables** and **state machines** (including Mermaid `stateDiagram`), validates **Gherkin / MDG** examples, checks **backward compatibility** across git refs, locks specs/tests/Lean 4 theorem statements into `rubicon.lock`, and drives coding agents (Claude Code, Cursor, Codex, Gemini CLI) inside a bounded, tamper-proof verification loop.
-
-[Documentation Site](https://karamage.github.io/rubicon/) · [日本語版 README](README.ja.md) · [Rule Catalogue (63 rules)](docs/rules.md) · [Writing Specs Guide](docs/writing-specs.md) · [IR JSON Schema](docs/ir-schema.json)
-
-![rubicon finding a missing case, an overlapping row, a numeric contradiction and a dead-end state in a plain Markdown spec](docs/demo.svg)
-
-The spec above is ordinary Markdown: bullets with ids, a table, a transition table. Nobody wrote a test, and no LLM ran. rubicon found:
-
-- a plan the discount table forgot (`Team`);
-- two rows that disagree at `months = 12`;
-- a password rule that no password can satisfy;
-- a subscription that can get stuck in `Suspended` forever, with the path that leads there.
+</details>
 
 ## Why
 

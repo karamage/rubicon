@@ -1,52 +1,73 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-light.svg">
-    <img alt="rubicon — Markdown仕様書リンター、判定表・状態遷移の形式検証、Gherkin/MDG照合、決定的meta-lang Quality Gate" src="docs/assets/hero-light.svg" width="100%">
-  </picture>
+  <a href="https://karamage.github.io/rubicon/ja/">
+    <img src="site/og-image-ja.png" width="100%" alt="rubicon — 仕様書から、証明へ。Markdown 仕様書のリンター・形式検証 CLI。">
+  </a>
 </p>
 
 <p align="center">
-  <b>Markdown仕様書から、証明と品質ゲートへ。</b> 仕様駆動開発（Spec-Driven Development）とAIコーディングエージェントのための決定的仕様リンター・形式検証CLI。
+  <a href="https://karamage.github.io/rubicon/ja/#showcase"><strong>デモ →</strong></a> ·
+  <a href="#インストール">導入手順</a> ·
+  <a href="https://karamage.github.io/rubicon/ja/guide.html">ガイド</a> ·
+  <a href="https://karamage.github.io/rubicon/rules.html">ルール</a> ·
+  <a href="README.md">English</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/karamage/rubicon/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/karamage/rubicon/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://github.com/karamage/rubicon/releases"><img alt="Release" src="https://img.shields.io/github/v/release/karamage/rubicon?color=9e2a2b"></a>
-  <img alt="Rust 1.88+" src="https://img.shields.io/badge/rust-1.88%2B-orange">
-  <img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%2FApache--2.0-blue">
-  <a href="https://karamage.github.io/rubicon/ja/"><img alt="ドキュメント" src="https://img.shields.io/badge/docs-日本語ガイド-2f7a3e"></a>
-  <a href="README.md"><img alt="English README" src="https://img.shields.io/badge/README-English-blue"></a>
+  <a href="https://github.com/karamage/rubicon/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/karamage/rubicon/ci.yml?branch=main&amp;label=CI&amp;labelColor=22211e&amp;style=flat-square"></a>
+  <a href="https://github.com/karamage/rubicon/releases"><img alt="Release" src="https://img.shields.io/github/v/release/karamage/rubicon?color=d93317&amp;label=tag&amp;labelColor=22211e&amp;style=flat-square"></a>
+  <img alt="Rust 1.88+" src="https://img.shields.io/badge/Rust-1.88%2B-5a554e?labelColor=22211e&amp;style=flat-square">
+  <a href="#ライセンス"><img alt="MIT OR Apache-2.0" src="https://img.shields.io/badge/MIT%20%2F%20Apache--2.0-5a554e?style=flat-square"></a>
 </p>
 
+# rubicon
+
+rubicon は Markdown 仕様書の矛盾や抜け漏れを見つけ、仕様を **CI の品質ゲート**に変える Rust 製 CLI です。日本語と英語の仕様書を 63 のルールで検査し、**判定表**と **Mermaid の状態遷移図**を形式検証します。検査はオフラインで実行でき、LLM は不要です。
+
+下の割引表では、契約がちょうど **12 か月**のときに 2 行が一致し、割引率が一意に決まりません。
+
 <p align="center">
-  <a href="https://karamage.github.io/rubicon/ja/">日本語ガイド</a> ·
-  <a href="https://karamage.github.io/rubicon/ja/#showcase">ブラウザで試す</a> ·
-  <a href="https://karamage.github.io/rubicon/rules.html">63ルール検索</a> ·
-  <a href="#1分で試す">1分で試す</a> ·
+  <a href="https://karamage.github.io/rubicon/ja/#showcase">
+    <picture>
+      <source media="(max-width: 640px)" srcset="docs/assets/playground-mobile-ja.webp">
+      <img src="docs/assets/playground-ja.webp" width="100%" alt="契約月数が 12 のときに重なる 2 行を rubicon が検出した画面。クリックしてブラウザで試す">
+    </picture>
+  </a>
+</p>
+
+最初の行の上限を `12` から `11` に変えると、重複が解消します。[ブラウザで試す →](https://karamage.github.io/rubicon/ja/#showcase)
+
+<details>
+<summary>サブスクリプションの仕様書で見つかった 4 つの問題</summary>
+
+[サンプルの仕様書](examples/broken/spec.md) に `rubicon check` を実行した結果から、4 件を抜粋しました。
+
+- 割引率の表に「チーム」プランの行がない
+- 契約月数がちょうど12のとき、2つの行が別々の割引率を返す
+- 「12文字以上」と「8文字以下」を両方満たすパスワードは存在しない
+- 契約が「停止中」に入ると二度と抜け出せない（そこに至る経路つき）
+
+![普通の Markdown 仕様から、判定表の漏れ・行の重なり・数値の矛盾・行き止まり状態を見つけた rubicon の出力](docs/demo-ja.svg)
+
+</details>
+
+<details>
+<summary>仕様の書き方・品質ゲート・AI エージェント</summary>
+
+Markdown から [JSON IR](docs/ir-schema.json) を生成し、CI で実行できる [meta-lang](https://github.com/karamage/meta-lang) の品質ゲートにコンパイルします。Gherkin・MDG の具体例と仕様の照合や、Git の履歴を使った後方互換性の検査にも対応しています。仕様・テスト・Lean 4 の定理文を `rubicon.lock` に SHA-256 で固定し、形式検証済みのワーカーループで Claude Code、Cursor、Codex、Gemini CLI を実行できます。
+
+<p>
   <a href="#仕様書の書き方">仕様の書き方</a> ·
   <a href="#ワーカーループrubicon-loop">ワーカーループ</a> ·
   <a href="#検証スペクトラムとスケジュール">検証スペクトラム</a> ·
   <a href="#契約ロックrubicon-lockとgit固定--pin">契約ロック</a> ·
   <a href="#gherkinmdg具体例の契約照合テストベクタ自動生成">Gherkin / MDG</a> ·
   <a href="#後方互換性チェックrubicon-compat">後方互換チェック</a> ·
-  <a href="#他ツールとの比較">他ツールとの比較</a>
+  <a href="#他ツールとの比較">他ツールとの比較</a> ·
+  <a href="docs/rules.md">ルール一覧</a> ·
+  <a href="docs/writing-specs.md">仕様作成ガイド</a>
 </p>
 
-# rubicon
-
-rubiconは、普段書いているMarkdownの仕様書を読み、論理構造や曖昧表現・表記ゆれを63ルールで検査し、構造化された1次データ（JSON IR）に変換するRust製CLIです。仕様書内の**判定表（デシジョンテーブル）**や**状態遷移（Mermaid `stateDiagram`・遷移表）**を[meta-lang](https://github.com/karamage/meta-lang)のQuality Gateにコンパイルして形式検証し、仕様・テスト・Lean 4定理文を `rubicon.lock` にSHA-256固定したうえで、コーディングエージェント（Claude Code・Cursor・Codex・Gemini CLI）を形式検証済みの**ワーカーループ（`rubicon loop`）**で反復実行します。
-
-[日本語ドキュメントサイト](https://karamage.github.io/rubicon/ja/) · [English README](README.md) · [ルール一覧（63個）](docs/rules.md) · [仕様の書き方](docs/writing-specs.md) · [IRスキーマ](docs/ir-schema.json)
-
-![普通の Markdown 仕様から、判定表の漏れ・行の重なり・数値の矛盾・行き止まり状態を見つけた rubicon の出力](docs/demo-ja.svg)
-
-上の仕様書は、ID付きの箇条書きと表を並べただけの普通のMarkdownです。テストは1行も書いておらず、LLMも使っていません。それでもrubiconは次の4つを見つけました。
-
-- 割引率の表に「チーム」プランの行がない
-- 契約月数がちょうど12のとき、2つの行が別々の割引率を返す
-- 「12文字以上」と「8文字以下」を両方満たすパスワードは存在しない
-- 契約が「停止中」に入ると二度と抜け出せない（そこに至る経路つき）
+</details>
 
 ## なぜ作ったか
 
@@ -83,7 +104,7 @@ rubicon build spec.md        # Quality Gate（spec.meta）を書き出す
 rubicon gate spec.md         # コードベースに対してゲートを実行
 ```
 
-![問題のない仕様の出力。判定表と状態遷移が証明され、形式化カバレッジは 100%](docs/demo-pass.svg)
+![問題のない仕様の出力。判定表と状態遷移が証明され、形式化カバレッジは 100%](docs/demo-pass-ja.svg)
 
 引数なしの `rubicon check` は `spec.md`、`SPEC.md`、`specs/`、`docs/specs/` を探します。
 
